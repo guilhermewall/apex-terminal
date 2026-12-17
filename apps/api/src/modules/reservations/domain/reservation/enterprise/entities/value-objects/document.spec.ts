@@ -1,3 +1,4 @@
+import { passengerInput } from '@apex/contracts';
 import { describe, expect, it } from 'vitest';
 import { Document } from './document';
 
@@ -46,6 +47,35 @@ describe('Document', () => {
   it('recusa passaporte curto, longo ou com símbolos', () => {
     for (const raw of ['AB123', 'AB12345678', 'AB-12345', '', '   ']) {
       expect(Document.create(raw).isLeft(), raw).toBe(true);
+    }
+  });
+
+  it('aceita passaportes só com dígitos (6 a 9)', () => {
+    expect(ok('123456789').kind).toBe('PASSPORT');
+    expect(ok('123456').value).toBe('123456');
+  });
+
+  it('aceita e recusa exatamente o mesmo que o schema dos contratos', () => {
+    const inputs = [
+      '52998224725',
+      '529.982.247-25',
+      '52998224726',
+      '11111111111',
+      '123456789',
+      '123456',
+      '12345',
+      '1234567890',
+      'fx123456',
+      'AB-12345',
+      'AB12345678',
+      '123.456',
+      '',
+      '   ',
+    ];
+    for (const raw of inputs) {
+      expect(Document.create(raw).isRight(), raw).toBe(
+        passengerInput.shape.document.safeParse(raw).success,
+      );
     }
   });
 

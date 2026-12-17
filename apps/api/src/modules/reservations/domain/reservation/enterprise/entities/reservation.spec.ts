@@ -500,6 +500,16 @@ describe('Reservation', () => {
   });
 
   describe('encapsulamento', () => {
+    it('restore copia as Dates: mutar o original depois não altera a reserva', () => {
+      const createdAt = new Date('2026-12-17T12:00:00Z');
+      const confirmedAt = new Date('2026-12-17T13:00:00Z');
+      const r = makeReservation({ status: 'CONFIRMED', createdAt, confirmedAt });
+      createdAt.setFullYear(1999);
+      confirmedAt.setFullYear(1999);
+      expect(r.createdAt.getFullYear()).toBe(2026);
+      expect(r.confirmedAt?.getFullYear()).toBe(2026);
+    });
+
     it('mutar a Date devolvida pelos getters não altera a reserva', () => {
       const r = makeReservation();
       r.createdAt.setFullYear(1999);

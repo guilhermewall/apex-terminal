@@ -24,13 +24,15 @@ export function makePartySize(n = 4): PartySize {
 export function makePassenger(
   override: Partial<Parameters<typeof Passenger.create>[0]> = {},
 ): Passenger {
-  return Passenger.create({
-    fullName: 'Maria Souza',
-    document: unwrap<Document>(Document.create('52998224725')),
-    email: unwrap<Email>(Email.create('maria@example.com')),
-    aircraftRegistration: 'PR-ABC',
-    ...override,
-  });
+  return unwrap<Passenger>(
+    Passenger.create({
+      fullName: 'Maria Souza',
+      document: unwrap<Document>(Document.create('52998224725')),
+      email: unwrap<Email>(Email.create('maria@example.com')),
+      aircraftRegistration: 'PR-ABC',
+      ...override,
+    }),
+  );
 }
 
 /** Reserva reidratada (sem eventos), por padrão PENDING. */

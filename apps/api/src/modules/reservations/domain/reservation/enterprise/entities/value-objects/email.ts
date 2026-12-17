@@ -1,8 +1,6 @@
-import { passengerInput } from '@apex/contracts';
+import { emailSchema } from '@apex/contracts';
 import { type Either, left, right } from '@/core/either';
 import { InvalidEmailError } from './errors/invalid-email.error';
-
-const emailSchema = passengerInput.shape.email;
 
 /** E-mail normalizado (trim + minúsculas), validado pelo mesmo schema dos contratos. */
 export class Email {

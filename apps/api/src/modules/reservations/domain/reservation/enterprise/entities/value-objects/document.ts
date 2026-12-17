@@ -1,15 +1,12 @@
-import { isValidCpf } from '@apex/contracts';
+import { parseDocument } from '@apex/contracts';
 import { type Either, left, right } from '@/core/either';
 import { InvalidDocumentError } from './errors/invalid-document.error';
 
 export type DocumentKind = 'CPF' | 'PASSPORT';
 
-const PASSPORT = /^[A-Z0-9]{6,9}$/;
-const CPF_SHAPE = /^[\d.-]+$/;
-
 /**
  * CPF ou passaporte, normalizado: CPF guardado só com os 11 dígitos, passaporte em maiúsculas.
- * Mesma regra de `passengerInput` em @apex/contracts (CPF validado pelos dígitos verificadores).
+ * Classificação e normalização vêm de `parseDocument` em @apex/contracts, a mesma usada por `passengerInput`.
  */
 export class Document {
   private constructor(
@@ -22,17 +19,9 @@ export class Document {
   }
 
   static create(raw: string): Either<InvalidDocumentError, Document> {
-    const trimmed = raw.trim();
-
-    if (CPF_SHAPE.test(trimmed)) {
-      const digits = trimmed.replace(/\D/g, '');
-      if (digits.length === 11 && isValidCpf(digits)) return right(new Document(digits, 'CPF'));
-      return left(new InvalidDocumentError());
-    }
-
-    const passport = trimmed.toUpperCase();
-    if (PASSPORT.test(passport)) return right(new Document(passport, 'PASSPORT'));
-    return left(new InvalidDocumentError());
+    const parsed = parseDocument(raw);
+    if (!parsed) return left(new InvalidDocumentError());
+    return right(new Document(parsed.value, parsed.kind));
   }
 
   /** CPF: `***.982.247-**`; passaporte: só os 3 últimos caracteres visíveis. */

@@ -8,7 +8,10 @@ import { ReservationCheckedIn } from '../events/reservation-checked-in.event';
 import { ReservationCompleted } from '../events/reservation-completed.event';
 import { ReservationConfirmed } from '../events/reservation-confirmed.event';
 import { ReservationCreated } from '../events/reservation-created.event';
-import type { ReservationStatusChangedInput } from '../events/reservation-status-changed.event';
+import type {
+  ReservationStatusChangedEvent,
+  ReservationStatusChangedInput,
+} from '../events/reservation-status-changed.event';
 import { CancellationWindowClosedError } from './errors/cancellation-window-closed.error';
 import { CheckInWindowError } from './errors/check-in-window.error';
 import { InvalidStatusTransitionError } from './errors/invalid-status-transition.error';
@@ -20,9 +23,9 @@ import type { PartySize } from './value-objects/party-size';
 import type { ReservationCode } from './value-objects/reservation-code';
 
 const HOUR_MS = 3_600_000;
-/** R7: cancelamento só até 4h antes do início (limite inclusivo). */
+/** R2: cancelamento só até 4h antes do início (limite inclusivo). */
 export const CANCELLATION_DEADLINE_MS = 4 * HOUR_MS;
-/** R8: check-in abre 2h antes do início (limite inclusivo) e fecha no fim do slot (exclusivo). */
+/** Check-in abre 2h antes do início (limite inclusivo) e fecha no fim do slot (exclusivo). */
 export const CHECK_IN_OPENS_BEFORE_MS = 2 * HOUR_MS;
 
 export interface ReservationProps {
@@ -48,6 +51,16 @@ export interface ReservationProps {
 
 type Immutable = ReservationImmutableError;
 type BadStatus = InvalidStatusTransitionError;
+
+const EVENT_BY_STATUS: Record<
+  Exclude<ReservationStatus, 'PENDING'>,
+  new (input: ReservationStatusChangedInput) => ReservationStatusChangedEvent
+> = {
+  CONFIRMED: ReservationConfirmed,
+  CHECKED_IN: ReservationCheckedIn,
+  COMPLETED: ReservationCompleted,
+  CANCELLED: ReservationCancelled,
+};
 
 const copy = (d: Date): Date => new Date(d);
 const copyOrNull = (d: Date | null): Date | null => (d ? new Date(d) : null);
@@ -95,7 +108,18 @@ export class Reservation extends AggregateRoot<ReservationProps> {
 
   /** Reidratação a partir da persistência: não registra eventos. */
   static restore(props: ReservationProps, id?: UniqueEntityId): Reservation {
-    return new Reservation(props, id);
+    return new Reservation(
+      {
+        ...props,
+        createdAt: copy(props.createdAt),
+        updatedAt: copy(props.updatedAt),
+        confirmedAt: copyOrNull(props.confirmedAt),
+        checkedInAt: copyOrNull(props.checkedInAt),
+        completedAt: copyOrNull(props.completedAt),
+        cancelledAt: copyOrNull(props.cancelledAt),
+      },
+      id,
+    );
   }
 
   confirm(
@@ -107,14 +131,7 @@ export class Reservation extends AggregateRoot<ReservationProps> {
     if (invalid) return left(invalid);
     if (now.getTime() >= slotStartsAt.getTime()) return left(new SlotAlreadyStartedError());
 
-    const from = this.status;
-    this.props.status = 'CONFIRMED';
-    this.props.confirmedBy = actor.userId;
-    this.props.confirmedAt = copy(now);
-    this.touch(now);
-    this.addDomainEvent(
-      new ReservationConfirmed(this.eventBase(from, 'CONFIRMED', actor.userId, null, now)),
-    );
+    this.apply('CONFIRMED', actor.userId, null, now);
     return right(undefined);
   }
 
@@ -130,14 +147,7 @@ export class Reservation extends AggregateRoot<ReservationProps> {
       return left(new CheckInWindowError());
     }
 
-    const from = this.status;
-    this.props.status = 'CHECKED_IN';
-    this.props.checkedInBy = actor.userId;
-    this.props.checkedInAt = copy(now);
-    this.touch(now);
-    this.addDomainEvent(
-      new ReservationCheckedIn(this.eventBase(from, 'CHECKED_IN', actor.userId, null, now)),
-    );
+    this.apply('CHECKED_IN', actor.userId, null, now);
     return right(undefined);
   }
 
@@ -150,14 +160,7 @@ export class Reservation extends AggregateRoot<ReservationProps> {
     if (invalid) return left(invalid);
     if (now.getTime() < slotStartsAt.getTime()) return left(new ReservationNotStartedError());
 
-    const from = this.status;
-    this.props.status = 'COMPLETED';
-    this.props.completedBy = actor.userId;
-    this.props.completedAt = copy(now);
-    this.touch(now);
-    this.addDomainEvent(
-      new ReservationCompleted(this.eventBase(from, 'COMPLETED', actor.userId, null, now)),
-    );
+    this.apply('COMPLETED', actor.userId, null, now);
     return right(undefined);
   }
 
@@ -173,19 +176,20 @@ export class Reservation extends AggregateRoot<ReservationProps> {
       return left(new CancellationWindowClosedError());
     }
 
-    this.applyCancellation(actor.userId, reason, now, null);
+    this.apply('CANCELLED', actor.userId, reason, now);
     return right(undefined);
   }
 
   /**
-   * R5: quando outra reserva do mesmo slot é confirmada, as PENDING concorrentes caem.
+   * R12: quando outra reserva do mesmo slot é confirmada, as PENDING concorrentes caem.
    * É uma ação do sistema: não tem ator e a janela de 4h não se aplica.
    */
   cancelDueToConflict(winnerCode: string, now: Date): Either<Immutable | BadStatus, void> {
     const invalid = this.checkSource('CANCELLED', ['PENDING']);
     if (invalid) return left(invalid);
 
-    this.applyCancellation(
+    this.apply(
+      'CANCELLED',
       null,
       `Conflito: slot confirmado para ${winnerCode}`,
       now,
@@ -199,21 +203,39 @@ export class Reservation extends AggregateRoot<ReservationProps> {
     return this.props.status === 'PENDING' && now.getTime() >= slotStartsAt.getTime();
   }
 
-  private applyCancellation(
+  /** Única porta de mutação do ciclo de vida: status, carimbo (*By/*At), updatedAt e um evento. */
+  private apply(
+    to: Exclude<ReservationStatus, 'PENDING'>,
     actorId: string | null,
     reason: string | null,
     now: Date,
-    cause: 'SLOT_CONFLICT' | null,
+    cause?: 'SLOT_CONFLICT',
   ): void {
-    const from = this.status;
-    this.props.status = 'CANCELLED';
-    this.props.cancelledBy = actorId;
-    this.props.cancelledAt = copy(now);
-    this.props.cancellationReason = reason;
-    this.touch(now);
+    const from = this.props.status;
+    this.props.status = to;
+    switch (to) {
+      case 'CONFIRMED':
+        this.props.confirmedBy = actorId;
+        this.props.confirmedAt = copy(now);
+        break;
+      case 'CHECKED_IN':
+        this.props.checkedInBy = actorId;
+        this.props.checkedInAt = copy(now);
+        break;
+      case 'COMPLETED':
+        this.props.completedBy = actorId;
+        this.props.completedAt = copy(now);
+        break;
+      case 'CANCELLED':
+        this.props.cancelledBy = actorId;
+        this.props.cancelledAt = copy(now);
+        this.props.cancellationReason = reason;
+        break;
+    }
+    this.props.updatedAt = copy(now);
     this.addDomainEvent(
-      new ReservationCancelled({
-        ...this.eventBase(from, 'CANCELLED', actorId, reason, now),
+      new EVENT_BY_STATUS[to]({
+        ...this.eventBase(from, to, actorId, reason, now),
         ...(cause ? { cause } : {}),
       }),
     );
@@ -229,10 +251,6 @@ export class Reservation extends AggregateRoot<ReservationProps> {
       return new ReservationImmutableError(status);
     if (!allowedFrom.includes(status)) return new InvalidStatusTransitionError(status, to);
     return null;
-  }
-
-  private touch(now: Date): void {
-    this.props.updatedAt = copy(now);
   }
 
   private eventBase(
