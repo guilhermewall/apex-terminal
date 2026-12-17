@@ -79,37 +79,70 @@ const envObject = z.object({
   ).describe('nível de log do pino | use fatal, error, warn, info, debug, trace ou silent'),
 });
 
-export const envSchema = envObject
-  .superRefine((env, ctx) => {
-    if (env.MAIL_PROVIDER === 'brevo' && !env.BREVO_API_KEY) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['BREVO_API_KEY'],
-        message: 'obrigatória quando MAIL_PROVIDER=brevo.',
-      });
-    }
+const LOCAL_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
 
-    if (env.NODE_ENV === 'production') {
-      if (!env.DATABASE_URL) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['DATABASE_URL'],
-          message: 'obrigatória em produção (não há default fora do ambiente local).',
-        });
-      } else if (['localhost', '127.0.0.1', '[::1]'].includes(new URL(env.DATABASE_URL).hostname)) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['DATABASE_URL'],
+/**
+ * Regras entre campos, avaliadas sobre o input cru para que rodem mesmo quando
+ * outro campo falhou (o Zod pula refinements do objeto se um campo é inválido).
+ */
+function crossFieldIssues(raw: Record<string, unknown>) {
+  const value = (key: string) => (raw[key] === '' ? undefined : raw[key]);
+  const issues: { path: string; message: string }[] = [];
+
+  if (value('MAIL_PROVIDER') === 'brevo' && !value('BREVO_API_KEY')) {
+    issues.push({ path: 'BREVO_API_KEY', message: 'obrigatória quando MAIL_PROVIDER=brevo.' });
+  }
+
+  if (value('NODE_ENV') === 'production') {
+    const url = value('DATABASE_URL');
+    if (!url) {
+      issues.push({
+        path: 'DATABASE_URL',
+        message: 'obrigatória em produção (não há default fora do ambiente local).',
+      });
+    } else if (typeof url === 'string') {
+      let host: string | undefined;
+      try {
+        host = new URL(url).hostname;
+      } catch {
+        // URL inválida já é reportada pelo próprio campo.
+      }
+      if (host && LOCAL_HOSTS.includes(host)) {
+        issues.push({
+          path: 'DATABASE_URL',
           message: 'aponta para localhost, o que não faz sentido em produção.',
         });
       }
     }
-  })
-  .transform((env) => ({
+  }
+  return issues;
+}
+
+export const envSchema = z.unknown().transform((raw, ctx) => {
+  const input = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>;
+  const parsed = envObject.safeParse(input);
+  const cross = crossFieldIssues(input);
+  const fieldIssues = parsed.success ? [] : parsed.error.issues;
+  // Evita duplicar a mesma chave quando o campo já reportou o problema.
+  const reported = new Set(fieldIssues.map((i) => i.path[0]));
+
+  for (const issue of fieldIssues) {
+    ctx.addIssue({ code: 'custom', path: issue.path, message: issue.message });
+  }
+  for (const issue of cross) {
+    if (!reported.has(issue.path)) {
+      ctx.addIssue({ code: 'custom', path: [issue.path], message: issue.message });
+    }
+  }
+  if (!parsed.success || cross.length > 0) return z.NEVER;
+
+  const env = parsed.data;
+  return {
     ...env,
     DATABASE_URL: env.DATABASE_URL ?? LOCAL_DATABASE_URL,
     CORS_ORIGIN: env.CORS_ORIGIN ?? env.WEB_URL,
-  }));
+  };
+});
 
 export type Env = z.output<typeof envSchema>;
 

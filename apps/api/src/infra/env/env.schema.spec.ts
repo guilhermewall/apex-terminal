@@ -72,6 +72,31 @@ describe('envSchema', () => {
   });
 });
 
+describe('envSchema reporta todas as chaves de uma vez', () => {
+  it('campo inválido não esconde a regra cruzada do Brevo', () => {
+    const out = formatEnvError(
+      failure({ REVALIDATE_SECRET: base.REVALIDATE_SECRET, MAIL_PROVIDER: 'brevo' }),
+      envSchema,
+    );
+    expect(out).toContain('JWT_SECRET');
+    expect(out).toContain('BREVO_API_KEY');
+  });
+
+  it('produção sem JWT_SECRET e com DATABASE_URL local reporta as duas', () => {
+    const out = formatEnvError(
+      failure({
+        NODE_ENV: 'production',
+        REVALIDATE_SECRET: base.REVALIDATE_SECRET,
+        DATABASE_URL: 'postgresql://apex:apex@localhost:5433/apex',
+      }),
+      envSchema,
+    );
+    expect(out).toContain('JWT_SECRET');
+    expect(out).toContain('DATABASE_URL');
+    expect(out).toContain('localhost');
+  });
+});
+
 describe('formatEnvError', () => {
   it('nomeia a chave, o motivo e a dica', () => {
     const error = failure({ REVALIDATE_SECRET: base.REVALIDATE_SECRET });
