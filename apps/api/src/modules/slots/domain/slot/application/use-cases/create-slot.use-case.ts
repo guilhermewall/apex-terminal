@@ -1,0 +1,80 @@
+import { type Either, left, right } from '../../../../../../core/either';
+import type { DomainEvents } from '../../../../../../core/events/domain-events';
+import { ForbiddenActionError } from '../../../../../../core/errors/forbidden-action.error';
+import type { DateProvider } from '../../../../../../core/ports/date-provider';
+import type { TransactionManager } from '../../../../../../core/ports/transaction-manager';
+import type { Actor } from '../../../../../../core/types/actor';
+import { UniqueEntityId } from '../../../../../../core/entities/unique-entity-id';
+import { Slot } from '../../enterprise/entities/slot';
+import { TimeWindow } from '../../enterprise/entities/value-objects/time-window';
+import type { ResourcesRepository } from '../repositories/resources.repository';
+import type { SlotsRepository } from '../repositories/slots.repository';
+import { InvalidTimeWindowError } from './errors/invalid-time-window.error';
+import { ResourceNotFoundError } from './errors/resource-not-found.error';
+import { SlotOverlapError } from './errors/slot-overlap.error';
+import { formatSaoPauloTime } from './format-sao-paulo-time';
+
+export interface CreateSlotInput {
+  actor: Actor;
+  resourceId: string;
+  startsAt: Date;
+  endsAt: Date;
+}
+
+export type CreateSlotOutput = Either<
+  ForbiddenActionError | ResourceNotFoundError | InvalidTimeWindowError | SlotOverlapError,
+  { slot: Slot }
+>;
+
+export class CreateSlotUseCase {
+  constructor(
+    private readonly resources: ResourcesRepository,
+    private readonly slots: SlotsRepository,
+    private readonly transactions: TransactionManager,
+    private readonly domainEvents: DomainEvents,
+    private readonly dates: DateProvider,
+  ) {}
+
+  async execute(input: CreateSlotInput): Promise<CreateSlotOutput> {
+    if (input.actor.role !== 'ADMIN') return left(new ForbiddenActionError());
+
+    const resource = await this.resources.findById(input.resourceId);
+    if (!resource) return left(new ResourceNotFoundError());
+
+    const window = TimeWindow.create(input.startsAt, input.endsAt);
+    if (window.isLeft()) return left(window.value);
+
+    const outcome = await this.transactions.run<CreateSlotOutput>(async () => {
+      const clash = await this.slots.findOverlapping(input.resourceId, window.value);
+      if (clash) {
+        const from = formatSaoPauloTime(clash.window.startsAt);
+        const to = formatSaoPauloTime(clash.window.endsAt);
+        return left(
+          new SlotOverlapError(
+            `O ${resource.name} já tem um slot das ${from} às ${to} que sobrepõe este horário.`,
+          ),
+        );
+      }
+
+      const slot = Slot.create(
+        {
+          resourceId: new UniqueEntityId(input.resourceId),
+          window: window.value,
+          createdBy: input.actor.userId,
+        },
+        this.dates.now(),
+      );
+      try {
+        await this.slots.create(slot);
+      } catch (error) {
+        // R10 no banco venceu a corrida contra a checagem acima.
+        if (error instanceof SlotOverlapError) return left(error);
+        throw error;
+      }
+      return right({ slot });
+    });
+
+    if (outcome.isRight()) await this.domainEvents.dispatch(outcome.value.slot, 'post-commit');
+    return outcome;
+  }
+}
