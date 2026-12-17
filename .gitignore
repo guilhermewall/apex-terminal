@@ -1,0 +1,12 @@
+node_modules
+dist
+.next
+.turbo
+coverage
+.env
+.env.local
+!.env.example
+!.env.test
+.superpowers/
+*.log
+.DS_Store
