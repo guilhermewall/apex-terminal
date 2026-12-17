@@ -42,6 +42,12 @@ describe('RemoveSlotUseCase', () => {
     expect(slot.isRemoved).toBe(false);
   });
 
+  it('autorização vem antes de tudo: AGENT com slot inexistente recebe FORBIDDEN_ACTION', async () => {
+    const result = await sut.execute({ actor: agent, slotId: 'nao-existe' });
+
+    expect(result.value).toMatchObject({ code: 'FORBIDDEN_ACTION' });
+  });
+
   it('recusa slot inexistente ou já removido', async () => {
     const removed = makeSlot({ deletedAt: new Date('2026-12-17T10:00:00Z') });
     slots.items.push(removed);

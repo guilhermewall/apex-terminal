@@ -9,7 +9,7 @@ import { Slot } from '../../enterprise/entities/slot';
 import { TimeWindow } from '../../enterprise/entities/value-objects/time-window';
 import type { ResourcesRepository } from '../repositories/resources.repository';
 import type { SlotsRepository } from '../repositories/slots.repository';
-import { InvalidTimeWindowError } from './errors/invalid-time-window.error';
+import { InvalidTimeWindowError } from '../../enterprise/entities/value-objects/errors/invalid-time-window.error';
 import { ResourceNotFoundError } from './errors/resource-not-found.error';
 import { SlotOverlapError } from './errors/slot-overlap.error';
 import { formatSaoPauloTime } from './format-sao-paulo-time';

@@ -1,12 +1,21 @@
 import { type Either, left, right } from '../../../../../../../core/either';
-import { InvalidTimeWindowError } from '../../../application/use-cases/errors/invalid-time-window.error';
+import { InvalidTimeWindowError } from './errors/invalid-time-window.error';
 
 /** Janela de tempo semiaberta [startsAt, endsAt): terminar às 16:00 não conflita com começar às 16:00. */
 export class TimeWindow {
   private constructor(
-    readonly startsAt: Date,
-    readonly endsAt: Date,
+    private readonly _startsAt: Date,
+    private readonly _endsAt: Date,
   ) {}
+
+  /** Cópia: mutar a Date devolvida não altera a janela. */
+  get startsAt(): Date {
+    return new Date(this._startsAt);
+  }
+
+  get endsAt(): Date {
+    return new Date(this._endsAt);
+  }
 
   static create(startsAt: Date, endsAt: Date): Either<InvalidTimeWindowError, TimeWindow> {
     if (
@@ -20,10 +29,10 @@ export class TimeWindow {
   }
 
   overlaps(other: TimeWindow): boolean {
-    return this.startsAt < other.endsAt && other.startsAt < this.endsAt;
+    return this._startsAt < other._endsAt && other._startsAt < this._endsAt;
   }
 
   get durationMs(): number {
-    return this.endsAt.getTime() - this.startsAt.getTime();
+    return this._endsAt.getTime() - this._startsAt.getTime();
   }
 }

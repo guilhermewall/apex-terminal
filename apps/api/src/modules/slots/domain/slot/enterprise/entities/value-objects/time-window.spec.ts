@@ -43,4 +43,14 @@ describe('TimeWindow', () => {
   it('expõe a duração em ms', () => {
     expect(win('14:00', '16:00').durationMs).toBe(2 * 60 * 60 * 1000);
   });
+
+  it('é imutável: mutar as datas devolvidas não altera a janela', () => {
+    const w = win('14:00', '16:00');
+
+    w.startsAt.setTime(0);
+    w.endsAt.setTime(0);
+
+    expect(w.startsAt).toEqual(at('14:00'));
+    expect(w.endsAt).toEqual(at('16:00'));
+  });
 });

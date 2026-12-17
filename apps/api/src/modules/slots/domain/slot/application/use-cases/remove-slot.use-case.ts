@@ -32,8 +32,9 @@ export class RemoveSlotUseCase {
   async execute(input: RemoveSlotInput): Promise<RemoveSlotOutput> {
     if (input.actor.role !== 'ADMIN') return left(new ForbiddenActionError());
 
-    let removed: Slot | null = null;
-    const outcome = await this.transactions.run<RemoveSlotOutput>(async () => {
+    const outcome = await this.transactions.run<
+      Either<SlotNotFoundError | SlotHasReservationsError, { slot: Slot }>
+    >(async () => {
       const slot = await this.slots.findById(input.slotId);
       if (!slot || slot.isRemoved) return left(new SlotNotFoundError());
 
@@ -43,11 +44,11 @@ export class RemoveSlotUseCase {
 
       slot.remove(this.dates.now());
       await this.slots.save(slot);
-      removed = slot;
-      return right(undefined);
+      return right({ slot });
     });
 
-    if (outcome.isRight() && removed) await this.domainEvents.dispatch(removed, 'post-commit');
-    return outcome;
+    if (outcome.isLeft()) return left(outcome.value);
+    await this.domainEvents.dispatch(outcome.value.slot, 'post-commit');
+    return right(undefined);
   }
 }

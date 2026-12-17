@@ -1,4 +1,4 @@
-import { ValidationDomainError } from '../../../../../../../core/errors/validation-domain-error';
+import { ValidationDomainError } from '../../../../../../../../core/errors/validation-domain-error';
 
 export class InvalidTimeWindowError extends ValidationDomainError {
   constructor() {

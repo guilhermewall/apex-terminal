@@ -9,6 +9,8 @@ import { InMemorySlotsRepository } from '../../../../../../../test/in-memory/in-
 import { InMemoryTransactionManager } from '../../../../../../../test/in-memory/in-memory-transaction-manager';
 import { UniqueEntityId } from '../../../../../../core/entities/unique-entity-id';
 import { Slot } from '../../enterprise/entities/slot';
+import { SlotsRepository } from '../repositories/slots.repository';
+import { SlotOverlapError } from './errors/slot-overlap.error';
 import { CreateSlotUseCase } from './create-slot.use-case';
 
 const admin: Actor = { userId: 'admin-1', role: 'ADMIN' };
@@ -189,5 +191,106 @@ describe('CreateSlotUseCase', () => {
 
     expect(slot.domainEvents.map((e) => e.name)).toEqual(['slot.created']);
     expect(slot.domainEvents[0]?.aggregateId().equals(slot.id)).toBe(true);
+  });
+
+  it('autorização vem antes de tudo: AGENT com recurso inexistente e janela invertida recebe FORBIDDEN_ACTION', async () => {
+    const result = await sut.execute({
+      actor: agent,
+      resourceId: 'nao-existe',
+      startsAt: new Date('2026-12-18T19:00:00Z'),
+      endsAt: new Date('2026-12-18T17:00:00Z'),
+    });
+
+    expect(result.value).toMatchObject({ code: 'FORBIDDEN_ACTION' });
+  });
+
+  it('slot removido não bloqueia novo slot na mesma janela', async () => {
+    const hangar = makeResource();
+    resources.items.push(hangar);
+    slots.items.push(
+      makeSlot({
+        resourceId: hangar.id,
+        window: makeWindow(new Date('2026-12-18T17:00:00Z'), new Date('2026-12-18T19:00:00Z')),
+        deletedAt: new Date('2026-12-17T10:00:00Z'),
+      }),
+    );
+
+    const result = await sut.execute({
+      actor: admin,
+      resourceId: hangar.id.toString(),
+      startsAt: new Date('2026-12-18T17:00:00Z'),
+      endsAt: new Date('2026-12-18T19:00:00Z'),
+    });
+
+    expect(result.isRight()).toBe(true);
+  });
+
+  describe('R10: o banco perde a corrida contra a checagem do use case', () => {
+    class RacingSlotsRepository extends SlotsRepository {
+      constructor(private readonly failure: Error) {
+        super();
+      }
+      async findById() {
+        return null;
+      }
+      async findOverlapping() {
+        return null;
+      }
+      async create(): Promise<void> {
+        throw this.failure;
+      }
+      async save(): Promise<void> {}
+    }
+
+    const build = (failure: Error) =>
+      new CreateSlotUseCase(
+        resources,
+        new RacingSlotsRepository(failure),
+        new InMemoryTransactionManager(),
+        domainEvents,
+        dates,
+      );
+
+    it('SlotOverlapError do repositório vira Left e não dispara post-commit', async () => {
+      const hangar = makeResource();
+      resources.items.push(hangar);
+      let fired = false;
+      domainEvents.register(
+        'slot.created',
+        { handle: async () => void (fired = true) },
+        'post-commit',
+      );
+      const overlap = new SlotOverlapError(
+        'O Hangar 3 já tem um slot das 14:00 às 16:00 que sobrepõe este horário.',
+      );
+
+      const result = await build(overlap).execute({
+        actor: admin,
+        resourceId: hangar.id.toString(),
+        startsAt: new Date('2026-12-18T17:00:00Z'),
+        endsAt: new Date('2026-12-18T19:00:00Z'),
+      });
+
+      expect(result.isLeft()).toBe(true);
+      expect(result.value).toMatchObject({
+        code: 'SLOT_OVERLAP',
+        message: 'O Hangar 3 já tem um slot das 14:00 às 16:00 que sobrepõe este horário.',
+      });
+      expect(fired).toBe(false);
+    });
+
+    it('outros erros do repositório são relançados', async () => {
+      const hangar = makeResource();
+      resources.items.push(hangar);
+
+      await expect(
+        build(new Error('conexão perdida')).execute({
+          actor: admin,
+          resourceId: hangar.id.toString(),
+          startsAt: new Date('2026-12-18T17:00:00Z'),
+          endsAt: new Date('2026-12-18T19:00:00Z'),
+        }),
+      ).rejects.toThrow('conexão perdida');
+    });
   });
 });
