@@ -14,7 +14,7 @@
     "format:check": "prettier --check .",
     "test": "turbo run test",
     "test:e2e": "turbo run test:e2e",
-    "db:up": "docker compose up -d",
+    "db:up": "docker compose up -d --wait",
     "db:migrate": "pnpm --filter @apex/api prisma migrate dev",
     "db:seed": "pnpm --filter @apex/api prisma db seed",
     "db:reset": "pnpm --filter @apex/api prisma migrate reset --force",
