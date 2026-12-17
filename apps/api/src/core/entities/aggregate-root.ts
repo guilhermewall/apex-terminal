@@ -4,8 +4,9 @@ import { Entity } from './entity';
 export abstract class AggregateRoot<P> extends Entity<P> {
   private _domainEvents: DomainEvent[] = [];
 
-  get domainEvents(): DomainEvent[] {
-    return this._domainEvents;
+  /** Cópia somente leitura: eventos só mudam via addDomainEvent/clearEvents. */
+  get domainEvents(): readonly DomainEvent[] {
+    return [...this._domainEvents];
   }
 
   protected addDomainEvent(event: DomainEvent): void {

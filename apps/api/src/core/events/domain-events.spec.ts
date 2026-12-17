@@ -30,6 +30,19 @@ describe('UniqueEntityId', () => {
   });
 });
 
+describe('AggregateRoot', () => {
+  it('domainEvents não permite mutar os eventos do agregado por fora', () => {
+    const thing = Thing.create();
+
+    const snapshot = thing.domainEvents as DomainEvent[];
+    // @ts-expect-error o tipo é readonly: push é rejeitado em tempo de compilação
+    thing.domainEvents.push(new ThingHappened(thing.id));
+    snapshot.length = 0;
+
+    expect(thing.domainEvents).toHaveLength(1);
+  });
+});
+
 describe('DomainEvents', () => {
   let logger: { error: ReturnType<typeof vi.fn> };
   let events: DomainEvents;
