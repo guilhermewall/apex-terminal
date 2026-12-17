@@ -16,15 +16,28 @@ export function isValidCpf(digits: string): boolean {
   return check(9) === Number(digits[9]) && check(10) === Number(digits[10]);
 }
 
-function isCpfOrPassport(value: string): boolean {
-  const trimmed = value.trim();
-  // Só dígitos e pontuação de CPF: valida como CPF. Caso contrário, tenta passaporte.
+export interface ParsedDocument {
+  kind: 'CPF' | 'PASSPORT';
+  /** CPF: 11 dígitos sem pontuação. Passaporte: maiúsculas. */
+  value: string;
+}
+
+/**
+ * Única fonte de verdade para classificar e normalizar um documento (API e domínio).
+ * Entrada só com dígitos e pontuação de CPF e 11 dígitos: CPF (validado). Qualquer outra
+ * entrada, inclusive só dígitos com outro tamanho (ex.: 123456789), é tentada como passaporte.
+ */
+export function parseDocument(raw: string): ParsedDocument | null {
+  const trimmed = raw.trim();
   if (/^[\d.-]+$/.test(trimmed)) {
     const digits = trimmed.replace(/\D/g, '');
-    if (digits.length === 11) return isValidCpf(digits);
+    if (digits.length === 11) return isValidCpf(digits) ? { kind: 'CPF', value: digits } : null;
   }
-  return PASSPORT.test(trimmed);
+  if (PASSPORT.test(trimmed)) return { kind: 'PASSPORT', value: trimmed.toUpperCase() };
+  return null;
 }
+
+export const emailSchema = z.email({ error: 'Informe um e-mail válido.' });
 
 export const passengerInput = z.object({
   fullName: z
@@ -32,8 +45,10 @@ export const passengerInput = z.object({
     .trim()
     .min(2, { error: 'O nome precisa ter ao menos 2 caracteres.' })
     .max(120, { error: 'O nome pode ter no máximo 120 caracteres.' }),
-  document: z.string({ error: CPF_MESSAGE }).refine(isCpfOrPassport, { error: CPF_MESSAGE }),
-  email: z.email({ error: 'Informe um e-mail válido.' }),
+  document: z
+    .string({ error: CPF_MESSAGE })
+    .refine((v) => parseDocument(v) !== null, { error: CPF_MESSAGE }),
+  email: emailSchema,
   aircraftRegistration: z
     .string()
     .regex(/^[A-Z]{2}-[A-Z0-9]{3,4}$/i, {

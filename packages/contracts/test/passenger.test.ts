@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { passengerInput } from '../src';
+import { parseDocument, passengerInput } from '../src';
 
 const base = { fullName: 'Maria Souza', email: 'maria@example.com' };
 const CPF_MESSAGE = 'Informe o CPF completo (11 dígitos) ou o número do passaporte.';
@@ -31,5 +31,32 @@ describe('passengerInput', () => {
     const ok = { ...base, document: 'FX123456' };
     expect(passengerInput.safeParse({ ...ok, aircraftRegistration: 'PR-ABC' }).success).toBe(true);
     expect(passengerInput.safeParse({ ...ok, aircraftRegistration: 'XXXX' }).success).toBe(false);
+  });
+});
+
+describe('parseDocument', () => {
+  it.each([
+    ['529.982.247-25', 'CPF', '52998224725'],
+    ['  52998224725 ', 'CPF', '52998224725'],
+    ['123456789', 'PASSPORT', '123456789'],
+    ['123456', 'PASSPORT', '123456'],
+    [' fx123456 ', 'PASSPORT', 'FX123456'],
+  ])('classifica e normaliza %j', (raw, kind, value) => {
+    expect(parseDocument(raw)).toEqual({ kind, value });
+  });
+
+  it.each(['52998224726', '11111111111', '12345', '1234567890', 'AB-12345', '123.456', '', '   '])(
+    'recusa %j',
+    (raw) => {
+      expect(parseDocument(raw)).toBeNull();
+    },
+  );
+
+  it('é a mesma regra usada por passengerInput', () => {
+    for (const raw of ['529.982.247-25', '123456789', 'fx123456', '52998224726', '12345', 'a b']) {
+      expect(passengerInput.shape.document.safeParse(raw).success).toBe(
+        parseDocument(raw) !== null,
+      );
+    }
   });
 });
