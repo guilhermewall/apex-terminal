@@ -90,7 +90,7 @@ Testes unitários ficam ao lado do código (`*.spec.ts`). Integração em `apps/
 
 ---
 
-### Tarefa 1: Esqueleto do monorepo e Postgres local
+### Task 1 (Tarefa 1): Esqueleto do monorepo e Postgres local
 
 **Arquivos:**
 - Criar: `package.json`, `pnpm-workspace.yaml`, `turbo.json`, `tsconfig.base.json`, `eslint.config.mjs`, `.prettierrc`, `.editorconfig`, `.nvmrc` (`22`), `.gitignore`, `docker-compose.yml`, `docker/postgres-init.sql`, `packages/tsconfig/package.json`
@@ -110,7 +110,7 @@ Testes unitários ficam ao lado do código (`*.spec.ts`). Integração em `apps/
 
 ---
 
-### Tarefa 2: `packages/contracts`: enums, erros e schemas Zod 4
+### Task 2 (Tarefa 2): `packages/contracts`: enums, erros e schemas Zod 4
 
 **Arquivos:**
 - Criar:
@@ -159,7 +159,7 @@ Testes unitários ficam ao lado do código (`*.spec.ts`). Integração em `apps/
 
 ---
 
-### Tarefa 3: Esqueleto da API, env validado, logging e Vitest
+### Task 3 (Tarefa 3): Esqueleto da API, env validado, logging e Vitest
 
 **Arquivos:**
 - Criar:
@@ -229,7 +229,7 @@ Testes unitários ficam ao lado do código (`*.spec.ts`). Integração em `apps/
 
 ---
 
-### Tarefa 4: Núcleo de domínio (`core/`)
+### Task 4 (Tarefa 4): Núcleo de domínio (`core/`)
 
 **Arquivos:**
 - Criar:
@@ -274,7 +274,7 @@ Testes unitários ficam ao lado do código (`*.spec.ts`). Integração em `apps/
 
 ---
 
-### Tarefa 5: Domínio de slots (Resource, Slot, TimeWindow, CreateSlot, RemoveSlot)
+### Task 5 (Tarefa 5): Domínio de slots (Resource, Slot, TimeWindow, CreateSlot, RemoveSlot)
 
 **Arquivos:**
 - Criar em `apps/api/src/modules/slots/domain/slot/`:
@@ -323,7 +323,7 @@ Testes unitários ficam ao lado do código (`*.spec.ts`). Integração em `apps/
 
 ---
 
-### Tarefa 6: Entidade Reservation (máquina de estados, VOs, eventos)
+### Task 6 (Tarefa 6): Entidade Reservation (máquina de estados, VOs, eventos)
 
 **Arquivos:**
 - Criar em `apps/api/src/modules/reservations/domain/reservation/enterprise/`:
@@ -375,7 +375,7 @@ Testes unitários ficam ao lado do código (`*.spec.ts`). Integração em `apps/
 
 ---
 
-### Tarefa 7: Use cases de reservas (criar, confirmar com R1/R12, check-in, concluir, cancelar)
+### Task 7 (Tarefa 7): Use cases de reservas (criar, confirmar com R1/R12, check-in, concluir, cancelar)
 
 **Arquivos:**
 - Criar em `apps/api/src/modules/reservations/domain/reservation/application/`:
@@ -434,7 +434,7 @@ Testes unitários ficam ao lado do código (`*.spec.ts`). Integração em `apps/
 
 ---
 
-### Tarefa 8: Consultas de leitura (listar e ver reservas, histórico, recursos, slots livres, board)
+### Task 8 (Tarefa 8): Consultas de leitura (listar e ver reservas, histórico, recursos, slots livres, board)
 
 **Arquivos:**
 - Criar:
@@ -470,7 +470,7 @@ Testes unitários ficam ao lado do código (`*.spec.ts`). Integração em `apps/
 
 ---
 
-### Tarefa 9: Identidade (login, refresh com rotação e tolerância, logout, me)
+### Task 9 (Tarefa 9): Identidade (login, refresh com rotação e tolerância, logout, me)
 
 **Arquivos:**
 - Criar em `apps/api/src/modules/identity/domain/user/`:
@@ -515,7 +515,7 @@ Testes unitários ficam ao lado do código (`*.spec.ts`). Integração em `apps/
 
 ---
 
-### Tarefa 10: Schema Prisma, migrations com constraints e unidade de trabalho
+### Task 10 (Tarefa 10): Schema Prisma, migrations com constraints e unidade de trabalho
 
 **Arquivos:**
 - Criar:
@@ -554,7 +554,7 @@ Testes unitários ficam ao lado do código (`*.spec.ts`). Integração em `apps/
 
 ---
 
-### Tarefa 11: Repositórios Prisma e mappers
+### Task 11 (Tarefa 11): Repositórios Prisma e mappers
 
 **Arquivos:**
 - Criar:
@@ -586,7 +586,7 @@ Testes unitários ficam ao lado do código (`*.spec.ts`). Integração em `apps/
 
 ---
 
-### Tarefa 12: Infra HTTP (pipe Zod, filtro de erros, auth guards, Swagger, rate limit)
+### Task 12 (Tarefa 12): Infra HTTP (pipe Zod, filtro de erros, auth guards, Swagger, rate limit)
 
 **Arquivos:**
 - Criar em `apps/api/src/infra/http/`:
@@ -634,7 +634,7 @@ Testes unitários ficam ao lado do código (`*.spec.ts`). Integração em `apps/
 
 ---
 
-### Tarefa 13: Controllers de auth, recursos e slots
+### Task 13 (Tarefa 13): Controllers de auth, recursos e slots
 
 **Arquivos:**
 - Criar:
@@ -670,7 +670,7 @@ Testes unitários ficam ao lado do código (`*.spec.ts`). Integração em `apps/
 
 ---
 
-### Tarefa 14: Controllers de reservas, presenter com máscara e idempotência
+### Task 14 (Tarefa 14): Controllers de reservas, presenter com máscara e idempotência
 
 **Arquivos:**
 - Criar em `reservations/interfaces/http/`:
@@ -717,7 +717,7 @@ Testes unitários ficam ao lado do código (`*.spec.ts`). Integração em `apps/
 
 ---
 
-### Tarefa 15: Handlers de domain events (histórico, log e e-mail via porta Mailer)
+### Task 15 (Tarefa 15): Handlers de domain events (histórico, log e e-mail via porta Mailer)
 
 **Arquivos:**
 - Criar:
@@ -751,7 +751,7 @@ Testes unitários ficam ao lado do código (`*.spec.ts`). Integração em `apps/
 
 ---
 
-### Tarefa 16: Seed de reset, export do OpenAPI e README da API
+### Task 16 (Tarefa 16): Seed de reset, export do OpenAPI e README da API
 
 **Arquivos:**
 - Criar:
