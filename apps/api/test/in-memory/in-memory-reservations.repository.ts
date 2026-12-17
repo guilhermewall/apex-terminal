@@ -1,6 +1,7 @@
 import type { DomainEvents } from '@/core/events/domain-events';
 import { ReservationsRepository } from '@/modules/reservations/domain/reservation/application/repositories/reservations.repository';
 import { SlotAlreadyBookedError } from '@/modules/reservations/domain/reservation/application/use-cases/errors/slot-already-booked.error';
+import { occupiesSlot } from '@/modules/reservations/domain/reservation/enterprise/entities/reservation-occupancy';
 import { Reservation } from '@/modules/reservations/domain/reservation/enterprise/entities/reservation';
 
 /** Cópia reidratada (sem eventos): o que o repositório guarda e devolve, como um banco isolaria. */
@@ -30,8 +31,6 @@ function copyOf(r: Reservation): Reservation {
   );
 }
 
-const OCCUPYING = ['CONFIRMED', 'CHECKED_IN', 'COMPLETED'];
-
 /**
  * `items` guarda os registros persistidos; find* devolve cópias e create/save guardam cópias,
  * então nada que o use case muta fica visível antes do save.
@@ -54,7 +53,7 @@ export class InMemoryReservationsRepository extends ReservationsRepository {
 
   async hasOccupying(slotId: string, excludeId?: string): Promise<boolean> {
     return this.items.some(
-      (r) => r.slotId === slotId && OCCUPYING.includes(r.status) && r.id.toString() !== excludeId,
+      (r) => r.slotId === slotId && occupiesSlot(r.status) && r.id.toString() !== excludeId,
     );
   }
 
@@ -78,12 +77,10 @@ export class InMemoryReservationsRepository extends ReservationsRepository {
 
   /** Emula o índice único parcial da R1: um slot tem no máximo uma reserva ocupando. */
   private assertSlotFree(reservation: Reservation): void {
-    if (!OCCUPYING.includes(reservation.status)) return;
+    if (!occupiesSlot(reservation.status)) return;
     const clash = this.items.some(
       (r) =>
-        r.slotId === reservation.slotId &&
-        !r.id.equals(reservation.id) &&
-        OCCUPYING.includes(r.status),
+        r.slotId === reservation.slotId && !r.id.equals(reservation.id) && occupiesSlot(r.status),
     );
     if (clash) throw new SlotAlreadyBookedError();
   }

@@ -90,3 +90,20 @@ describe('GetReservationHistoryUseCase', () => {
     expect(result.value).toBeInstanceOf(ReservationNotFoundError);
   });
 });
+
+describe('InMemoryReservationHistoryRepository fixtures', () => {
+  it('lança quando o actor não está cadastrado nos fixtures (não mascara seed faltando)', async () => {
+    const w = makeReservationsReadWorld();
+    await w.history.append({
+      reservationId: 'r1',
+      fromStatus: null,
+      toStatus: 'PENDING',
+      actorId: 'ghost',
+      actorKind: 'USER',
+      reason: null,
+      occurredAt: new Date(),
+    });
+
+    await expect(w.history.listByReservation('r1')).rejects.toThrow(/ghost/);
+  });
+});

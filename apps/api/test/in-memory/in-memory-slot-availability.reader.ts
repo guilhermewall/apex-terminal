@@ -1,3 +1,4 @@
+import { occupiesSlot } from '@/modules/reservations/domain/reservation/enterprise/entities/reservation-occupancy';
 import { saoPauloDayRange } from '@/core/time/sao-paulo-day';
 import {
   type FreeSlotsQuery,
@@ -6,7 +7,7 @@ import {
 import type { InMemoryReservationsRepository } from './in-memory-reservations.repository';
 import type { InMemoryResourcesRepository } from './in-memory-resources.repository';
 import type { InMemorySlotsRepository } from './in-memory-slots.repository';
-import { OCCUPYING_STATUSES, reservationsSnapshot, slotsSnapshot } from './snapshots';
+import { reservationsSnapshot, slotsSnapshot } from './snapshots';
 
 export class InMemorySlotAvailabilityReader extends SlotAvailabilityReader {
   constructor(
@@ -24,9 +25,7 @@ export class InMemorySlotAvailabilityReader extends SlotAvailabilityReader {
       reservationsSnapshot(this.reservations),
     ]);
     const occupied = new Set(
-      reservations
-        .filter((r) => (OCCUPYING_STATUSES as readonly string[]).includes(r.status))
-        .map((r) => r.slotId),
+      reservations.filter((r) => occupiesSlot(r.status)).map((r) => r.slotId),
     );
 
     const items = [];

@@ -1,15 +1,14 @@
-import type { SlotBoardStatus } from '@apex/contracts';
 import { saoPauloDayRange } from '@/core/time/sao-paulo-day';
 import {
   SlotBoardReader,
-  type SlotBoardEntry,
-  type SlotBoardRow,
+  type SlotBoardRawRow,
 } from '@/modules/slots/domain/slot/application/repositories/slot-board.reader';
 import type { InMemoryReservationsRepository } from './in-memory-reservations.repository';
 import type { InMemoryResourcesRepository } from './in-memory-resources.repository';
 import type { InMemorySlotsRepository } from './in-memory-slots.repository';
-import { OCCUPYING_STATUSES, reservationsSnapshot, slotsSnapshot } from './snapshots';
+import { reservationsSnapshot, slotsSnapshot } from './snapshots';
 
+/** Só filtra, ordena e junta dados crus; a precedência de status é do domínio. */
 export class InMemorySlotBoardReader extends SlotBoardReader {
   constructor(
     private readonly slots: InMemorySlotsRepository,
@@ -19,7 +18,7 @@ export class InMemorySlotBoardReader extends SlotBoardReader {
     super();
   }
 
-  async board(date: string): Promise<SlotBoardRow[]> {
+  async board(date: string): Promise<SlotBoardRawRow[]> {
     const { start, end } = saoPauloDayRange(date);
     const [slots, reservations, resources] = await Promise.all([
       slotsSnapshot(this.slots),
@@ -27,10 +26,11 @@ export class InMemorySlotBoardReader extends SlotBoardReader {
       this.resources.list(),
     ]);
 
-    const rows: SlotBoardRow[] = [...resources]
+    return [...resources]
       .sort((a, b) => a.type.localeCompare(b.type) || a.name.localeCompare(b.name, 'pt-BR'))
-      .map((resource) => {
-        const entries: SlotBoardEntry[] = slots
+      .map((resource) => ({
+        resource,
+        slots: slots
           .filter(
             (s) =>
               !s.isRemoved &&
@@ -39,25 +39,12 @@ export class InMemorySlotBoardReader extends SlotBoardReader {
               s.window.startsAt < end,
           )
           .sort((a, b) => a.window.startsAt.getTime() - b.window.startsAt.getTime())
-          .map((slot) => {
-            const mine = reservations.filter((r) => r.slotId === slot.id.toString());
-            const occupant = mine.find((r) =>
-              (OCCUPYING_STATUSES as readonly string[]).includes(r.status),
-            );
-            const pendingCount = mine.filter((r) => r.status === 'PENDING').length;
-            let status: SlotBoardStatus = 'FREE';
-            if (occupant) status = occupant.status as SlotBoardStatus;
-            else if (pendingCount > 0) status = 'PENDING';
-            else if (mine.length > 0) status = 'CANCELLED';
-            return {
-              slot,
-              status,
-              pendingCount,
-              reservationId: occupant ? occupant.id.toString() : null,
-            };
-          });
-        return { resource, slots: entries };
-      });
-    return rows;
+          .map((slot) => ({
+            slot,
+            reservations: reservations
+              .filter((r) => r.slotId === slot.id.toString())
+              .map((r) => ({ id: r.id.toString(), status: r.status })),
+          })),
+      }));
   }
 }

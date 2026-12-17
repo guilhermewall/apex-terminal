@@ -30,7 +30,13 @@ export class InMemoryReservationHistoryRepository extends ReservationHistoryRepo
       .map(({ reservationId: _reservationId, actorId, ...entry }) => ({
         ...entry,
         occurredAt: new Date(entry.occurredAt),
-        actor: actorId ? { id: actorId, name: this.userNames.get(actorId) ?? actorId } : null,
+        actor: actorId ? { id: actorId, name: this.nameOf(actorId) } : null,
       }));
+  }
+
+  private nameOf(userId: string): string {
+    const name = this.userNames.get(userId);
+    if (name === undefined) throw new Error(`Fixture sem usuário cadastrado: ${userId}`);
+    return name;
   }
 }

@@ -25,7 +25,13 @@ export class ListAvailableSlotsUseCase {
   ) {}
 
   async execute(input: ListAvailableSlotsInput): Promise<ListAvailableSlotsOutput> {
-    const items = await this.availability.listFree({ ...input, now: this.dates.now() });
+    const items = await this.availability.listFree({
+      date: input.date,
+      resourceType: input.resourceType,
+      resourceId: input.resourceId,
+      partySize: input.partySize,
+      now: this.dates.now(),
+    });
     return right({ items });
   }
 }

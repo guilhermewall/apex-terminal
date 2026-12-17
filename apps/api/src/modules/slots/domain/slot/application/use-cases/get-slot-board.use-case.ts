@@ -1,6 +1,7 @@
 import { type Either, left, right } from '@/core/either';
 import { ForbiddenActionError } from '@/core/errors/forbidden-action.error';
 import type { Actor } from '@/core/types/actor';
+import { resolveSlotBoardStatus } from '../../enterprise/services/resolve-slot-board-status';
 import type { SlotBoardReader, SlotBoardRow } from '../repositories/slot-board.reader';
 
 export interface GetSlotBoardInput {
@@ -15,6 +16,15 @@ export class GetSlotBoardUseCase {
 
   async execute(input: GetSlotBoardInput): Promise<GetSlotBoardOutput> {
     if (input.actor.role !== 'ADMIN') return left(new ForbiddenActionError());
-    return right({ board: await this.boardReader.board(input.date) });
+
+    const raw = await this.boardReader.board(input.date);
+    const board = raw.map(({ resource, slots }) => ({
+      resource,
+      slots: slots.map(({ slot, reservations }) => ({
+        slot,
+        ...resolveSlotBoardStatus(reservations),
+      })),
+    }));
+    return right({ board });
   }
 }

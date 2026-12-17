@@ -56,14 +56,10 @@ export class InMemoryReservationDetailsReader extends ReservationDetailsReader {
     if (!slot) return null;
     const resource = await this.resources.findById(slot.resourceId.toString());
     if (!resource) return null;
-    return {
-      reservation,
-      slot,
-      resource,
-      createdBy: {
-        id: reservation.createdBy,
-        name: this.userNames.get(reservation.createdBy) ?? reservation.createdBy,
-      },
-    };
+    const name = this.userNames.get(reservation.createdBy);
+    if (name === undefined) {
+      throw new Error(`Fixture sem usuário cadastrado: ${reservation.createdBy}`);
+    }
+    return { reservation, slot, resource, createdBy: { id: reservation.createdBy, name } };
   }
 }

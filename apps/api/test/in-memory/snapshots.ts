@@ -18,5 +18,3 @@ export async function reservationsSnapshot(
   const found = await Promise.all(repo.items.map((r) => repo.findById(r.id.toString())));
   return found.filter((r): r is Reservation => r !== null);
 }
-
-export const OCCUPYING_STATUSES = ['CONFIRMED', 'CHECKED_IN', 'COMPLETED'] as const;
