@@ -11,7 +11,7 @@
 - Os domain events são despachados em duas fases: pré-commit (histórico) e pós-commit (log e e-mail).
 
 **Stack:**
-- Node 22, pnpm 9, Turborepo 2, TypeScript 5 strict;
+- Node 22, pnpm 12 (fixado em `packageManager`), Turborepo 2, TypeScript 5 strict;
 - NestJS 11, Prisma 6, PostgreSQL 16, Zod 4;
 - Vitest 3 + unplugin-swc, supertest;
 - bcryptjs, jose, nestjs-pino, @nestjs/throttler, helmet, @nestjs/swagger.
@@ -783,7 +783,7 @@ Testes unitários ficam ao lado do código (`*.spec.ts`). Integração em `apps/
   - `seed contém 3 PENDING no mesmo slot`.
 - [ ] **Passo 2: Rodar e ver falhar.** `pnpm --filter api test:e2e -- seed`. Esperado: FAIL.
 - [ ] **Passo 3: Implementar o seed e o script de export.** Atualizar o README com a seção **"Rodando localmente"**, testada do zero num clone limpo:
-  - pré-requisitos: Node 22 (`.nvmrc`), pnpm 9 (`corepack enable`), Docker;
+  - pré-requisitos: Node 22 (`.nvmrc`), pnpm 12 (`corepack enable`; a versão vem do `packageManager`), Docker;
   - `pnpm install`
   - `pnpm setup` (gera os `.env` a partir dos `.env.example`)
   - `pnpm db:up`

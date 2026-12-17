@@ -136,7 +136,7 @@ apex-terminal/
   README.md, CREDITS.md
 ```
 
-- **Node 22 LTS e pnpm 9+.** O TypeScript é `strict` em todos os pacotes.
+- **Node 22 LTS e pnpm 12 (versão fixada em `packageManager`).** O TypeScript é `strict` em todos os pacotes.
 - **Execução:** `turbo run lint typecheck test build` executa tudo em paralelo, com cache.
 - **Fluxo de uma requisição autenticada:**
 
