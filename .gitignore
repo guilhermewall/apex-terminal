@@ -10,3 +10,4 @@ coverage
 .superpowers/
 *.log
 .DS_Store
+*.tsbuildinfo
