@@ -10,17 +10,21 @@
     "build": "turbo run build",
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "test": "turbo run test",
     "test:e2e": "turbo run test:e2e",
     "db:up": "docker compose up -d",
     "db:migrate": "pnpm --filter @apex/api prisma migrate dev",
     "db:seed": "pnpm --filter @apex/api prisma db seed",
-    "db:reset": "pnpm --filter @apex/api prisma migrate reset --force"
+    "db:reset": "pnpm --filter @apex/api prisma migrate reset --force",
+    "setup": "node scripts/setup-env.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.0.0",
     "eslint": "^9.0.0",
     "eslint-config-prettier": "^10.0.0",
+    "globals": "^16.0.0",
     "prettier": "^3.0.0",
     "turbo": "^2.0.0",
     "typescript": "^5.6.0",

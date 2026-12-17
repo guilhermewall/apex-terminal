@@ -1,0 +1,92 @@
+import { describe, expect, it } from 'vitest';
+import { formatEnvError } from './format-env-error';
+import { envSchema } from './env.schema';
+
+const base = {
+  JWT_SECRET: 'a'.repeat(40),
+  REVALIDATE_SECRET: 'b'.repeat(20),
+};
+
+const prod = {
+  ...base,
+  NODE_ENV: 'production',
+  DATABASE_URL: 'postgresql://u:p@db.example.com:5432/apex',
+};
+
+function failure(input: Record<string, string>) {
+  const result = envSchema.safeParse(input);
+  if (result.success) throw new Error('esperava falha de validação');
+  return result.error;
+}
+
+describe('envSchema', () => {
+  it('exige BREVO_API_KEY quando MAIL_PROVIDER=brevo', () => {
+    const error = failure({ ...base, MAIL_PROVIDER: 'brevo' });
+    expect(error.issues.some((i) => i.path[0] === 'BREVO_API_KEY')).toBe(true);
+    expect(
+      envSchema.safeParse({ ...base, MAIL_PROVIDER: 'brevo', BREVO_API_KEY: 'k' }).success,
+    ).toBe(true);
+  });
+
+  it('aplica defaults', () => {
+    const env = envSchema.parse(base);
+    expect(env.PORT).toBe(3333);
+    expect(env.ACCESS_TOKEN_TTL_SECONDS).toBe(900);
+    expect(env.REFRESH_TOKEN_TTL_DAYS).toBe(7);
+    expect(env.CORS_ORIGIN).toBe(env.WEB_URL);
+    expect(env.DATABASE_URL).toBe('postgresql://apex:apex@localhost:5433/apex');
+    expect(env.NODE_ENV).toBe('development');
+    expect(env.MAIL_PROVIDER).toBe('console');
+  });
+
+  it('trata chave vazia como ausente', () => {
+    const env = envSchema.parse({ ...base, BREVO_API_KEY: '', PORT: '', CORS_ORIGIN: '' });
+    expect(env.BREVO_API_KEY).toBeUndefined();
+    expect(env.PORT).toBe(3333);
+    expect(env.CORS_ORIGIN).toBe(env.WEB_URL);
+  });
+
+  it('exige DATABASE_URL em produção', () => {
+    const { DATABASE_URL: _omit, ...withoutDb } = prod;
+    const error = failure(withoutDb);
+    expect(error.issues.some((i) => i.path[0] === 'DATABASE_URL')).toBe(true);
+    expect(envSchema.safeParse(prod).success).toBe(true);
+  });
+
+  it('recusa DATABASE_URL apontando para localhost em produção', () => {
+    const error = failure({ ...prod, DATABASE_URL: 'postgresql://apex:apex@localhost:5433/apex' });
+    expect(error.issues.some((i) => i.path[0] === 'DATABASE_URL')).toBe(true);
+  });
+
+  it('recusa segredo de exemplo em produção', () => {
+    const placeholder = '__GENERATE__'.repeat(3);
+    const error = failure({ ...prod, JWT_SECRET: placeholder, REVALIDATE_SECRET: placeholder });
+    const paths = error.issues.map((i) => i.path[0]);
+    expect(paths).toContain('JWT_SECRET');
+    expect(paths).toContain('REVALIDATE_SECRET');
+  });
+
+  it('recusa o placeholder também fora de produção', () => {
+    const error = failure({ ...base, JWT_SECRET: '__GENERATE__'.repeat(3) });
+    expect(error.issues.some((i) => i.path[0] === 'JWT_SECRET')).toBe(true);
+  });
+});
+
+describe('formatEnvError', () => {
+  it('nomeia a chave, o motivo e a dica', () => {
+    const error = failure({ REVALIDATE_SECRET: base.REVALIDATE_SECRET });
+    const out = formatEnvError(error, envSchema);
+    expect(out).toContain('Configuração inválida da API');
+    expect(out).toContain('JWT_SECRET');
+    expect(out).toContain('obrigatória');
+    expect(out).toContain('openssl rand -base64 48');
+    expect(out).toContain('pnpm setup');
+  });
+
+  it('lista todas as chaves com problema de uma vez', () => {
+    const out = formatEnvError(failure({}), envSchema);
+    expect(out).toContain('JWT_SECRET');
+    expect(out).toContain('REVALIDATE_SECRET');
+    expect(out).toContain('openssl rand -hex 16');
+  });
+});
