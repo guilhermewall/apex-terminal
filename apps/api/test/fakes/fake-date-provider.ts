@@ -1,4 +1,4 @@
-import { DateProvider } from '../../src/core/ports/date-provider';
+import { DateProvider } from '@/core/ports/date-provider';
 
 export class FakeDateProvider extends DateProvider {
   constructor(private current: Date = new Date('2026-12-17T12:00:00.000Z')) {

@@ -1,6 +1,6 @@
-import { UniqueEntityId } from '../../src/core/entities/unique-entity-id';
-import { Slot } from '../../src/modules/slots/domain/slot/enterprise/entities/slot';
-import { TimeWindow } from '../../src/modules/slots/domain/slot/enterprise/entities/value-objects/time-window';
+import { UniqueEntityId } from '@/core/entities/unique-entity-id';
+import { Slot } from '@/modules/slots/domain/slot/enterprise/entities/slot';
+import { TimeWindow } from '@/modules/slots/domain/slot/enterprise/entities/value-objects/time-window';
 
 export type SlotProps = Parameters<typeof Slot.restore>[0];
 

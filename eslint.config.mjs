@@ -22,5 +22,22 @@ export default tseslint.config(
       ],
     },
   },
+  {
+    files: ['apps/api/src/**/*.ts'],
+    ignores: ['apps/api/src/**/*.spec.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['@test/*'],
+              message: '@test/* só pode ser importado por arquivos *.spec.ts e pela pasta test/.',
+            },
+          ],
+        },
+      ],
+    },
+  },
   prettier,
 );

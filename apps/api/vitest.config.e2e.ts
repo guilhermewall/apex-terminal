@@ -14,5 +14,8 @@ export default defineConfig({
     passWithNoTests: true,
     env: parseEnv(readFileSync(join(__dirname, '.env.test'), 'utf8')),
   },
-  plugins: [swc.vite({ module: { type: 'es6' } })],
+  resolve: {
+    alias: { '@test': join(__dirname, 'test'), '@': join(__dirname, 'src') },
+  },
+  plugins: [swc.vite({ swcrc: false, module: { type: 'es6' } })],
 });

@@ -1,6 +1,6 @@
 import type { ResourceType } from '@apex/contracts';
-import { ResourcesRepository } from '../../src/modules/slots/domain/slot/application/repositories/resources.repository';
-import type { Resource } from '../../src/modules/slots/domain/slot/enterprise/entities/resource';
+import { ResourcesRepository } from '@/modules/slots/domain/slot/application/repositories/resources.repository';
+import type { Resource } from '@/modules/slots/domain/slot/enterprise/entities/resource';
 
 export class InMemoryResourcesRepository extends ResourcesRepository {
   items: Resource[] = [];

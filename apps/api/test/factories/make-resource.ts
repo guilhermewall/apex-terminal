@@ -1,8 +1,8 @@
-import { UniqueEntityId } from '../../src/core/entities/unique-entity-id';
+import { UniqueEntityId } from '@/core/entities/unique-entity-id';
 import {
   Resource,
   type ResourceProps,
-} from '../../src/modules/slots/domain/slot/enterprise/entities/resource';
+} from '@/modules/slots/domain/slot/enterprise/entities/resource';
 
 export function makeResource(override: Partial<ResourceProps> = {}, id?: UniqueEntityId): Resource {
   return Resource.restore(

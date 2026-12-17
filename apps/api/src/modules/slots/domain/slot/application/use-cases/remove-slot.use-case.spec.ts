@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { DomainEvents } from '../../../../../../core/events/domain-events';
-import type { Actor } from '../../../../../../core/types/actor';
-import { makeSlot, makeWindow } from '../../../../../../../test/factories/make-slot';
-import { FakeDateProvider } from '../../../../../../../test/fakes/fake-date-provider';
-import { InMemorySlotReservationsCounter } from '../../../../../../../test/in-memory/in-memory-slot-reservations-counter';
-import { InMemorySlotsRepository } from '../../../../../../../test/in-memory/in-memory-slots.repository';
-import { InMemoryTransactionManager } from '../../../../../../../test/in-memory/in-memory-transaction-manager';
+import { DomainEvents } from '@/core/events/domain-events';
+import type { Actor } from '@/core/types/actor';
+import { makeSlot, makeWindow } from '@test/factories/make-slot';
+import { FakeDateProvider } from '@test/fakes/fake-date-provider';
+import { InMemorySlotReservationsCounter } from '@test/in-memory/in-memory-slot-reservations-counter';
+import { InMemorySlotsRepository } from '@test/in-memory/in-memory-slots.repository';
+import { InMemoryTransactionManager } from '@test/in-memory/in-memory-transaction-manager';
 import { RemoveSlotUseCase } from './remove-slot.use-case';
 
 const admin: Actor = { userId: 'admin-1', role: 'ADMIN' };

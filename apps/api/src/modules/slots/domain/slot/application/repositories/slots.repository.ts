@@ -1,5 +1,5 @@
-import type { Slot } from '../../enterprise/entities/slot';
-import type { TimeWindow } from '../../enterprise/entities/value-objects/time-window';
+import type { Slot } from '@/modules/slots/domain/slot/enterprise/entities/slot';
+import type { TimeWindow } from '@/modules/slots/domain/slot/enterprise/entities/value-objects/time-window';
 
 export abstract class SlotsRepository {
   abstract findById(id: string): Promise<Slot | null>;

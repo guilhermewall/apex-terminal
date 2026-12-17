@@ -4,6 +4,8 @@
   "sourceRoot": "src",
   "compilerOptions": {
     "deleteOutDir": true,
-    "tsConfigPath": "tsconfig.build.json"
+    "tsConfigPath": "tsconfig.build.json",
+    "builder": { "type": "swc", "options": { "swcrcPath": ".swcrc", "stripLeadingPaths": true } },
+    "typeCheck": false
   }
 }

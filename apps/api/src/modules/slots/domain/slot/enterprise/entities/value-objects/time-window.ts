@@ -1,4 +1,4 @@
-import { type Either, left, right } from '../../../../../../../core/either';
+import { type Either, left, right } from '@/core/either';
 import { InvalidTimeWindowError } from './errors/invalid-time-window.error';
 
 /** Janela de tempo semiaberta [startsAt, endsAt): terminar às 16:00 não conflita com começar às 16:00. */

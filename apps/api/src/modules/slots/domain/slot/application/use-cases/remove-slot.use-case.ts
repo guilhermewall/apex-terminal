@@ -1,10 +1,10 @@
-import { type Either, left, right } from '../../../../../../core/either';
-import type { DomainEvents } from '../../../../../../core/events/domain-events';
-import { ForbiddenActionError } from '../../../../../../core/errors/forbidden-action.error';
-import type { DateProvider } from '../../../../../../core/ports/date-provider';
-import type { TransactionManager } from '../../../../../../core/ports/transaction-manager';
-import type { Actor } from '../../../../../../core/types/actor';
-import type { Slot } from '../../enterprise/entities/slot';
+import { type Either, left, right } from '@/core/either';
+import type { DomainEvents } from '@/core/events/domain-events';
+import { ForbiddenActionError } from '@/core/errors/forbidden-action.error';
+import type { DateProvider } from '@/core/ports/date-provider';
+import type { TransactionManager } from '@/core/ports/transaction-manager';
+import type { Actor } from '@/core/types/actor';
+import type { Slot } from '@/modules/slots/domain/slot/enterprise/entities/slot';
 import type { SlotReservationsCounter } from '../repositories/slot-reservations-counter';
 import type { SlotsRepository } from '../repositories/slots.repository';
 import { SlotHasReservationsError } from './errors/slot-has-reservations.error';

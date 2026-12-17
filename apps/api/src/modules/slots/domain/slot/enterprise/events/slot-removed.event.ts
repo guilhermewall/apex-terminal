@@ -1,5 +1,5 @@
-import type { DomainEvent } from '../../../../../../core/events/domain-event';
-import type { UniqueEntityId } from '../../../../../../core/entities/unique-entity-id';
+import type { DomainEvent } from '@/core/events/domain-event';
+import type { UniqueEntityId } from '@/core/entities/unique-entity-id';
 import type { Slot } from '../entities/slot';
 
 export class SlotRemoved implements DomainEvent {

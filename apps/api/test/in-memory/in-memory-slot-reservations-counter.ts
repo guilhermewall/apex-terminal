@@ -1,4 +1,4 @@
-import { SlotReservationsCounter } from '../../src/modules/slots/domain/slot/application/repositories/slot-reservations-counter';
+import { SlotReservationsCounter } from '@/modules/slots/domain/slot/application/repositories/slot-reservations-counter';
 
 export class InMemorySlotReservationsCounter extends SlotReservationsCounter {
   private readonly counts = new Map<string, number>();

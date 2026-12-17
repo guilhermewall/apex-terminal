@@ -1,8 +1,8 @@
-import type { DomainEvents } from '../../src/core/events/domain-events';
-import { SlotsRepository } from '../../src/modules/slots/domain/slot/application/repositories/slots.repository';
-import { SlotOverlapError } from '../../src/modules/slots/domain/slot/application/use-cases/errors/slot-overlap.error';
-import type { Slot } from '../../src/modules/slots/domain/slot/enterprise/entities/slot';
-import type { TimeWindow } from '../../src/modules/slots/domain/slot/enterprise/entities/value-objects/time-window';
+import type { DomainEvents } from '@/core/events/domain-events';
+import { SlotsRepository } from '@/modules/slots/domain/slot/application/repositories/slots.repository';
+import { SlotOverlapError } from '@/modules/slots/domain/slot/application/use-cases/errors/slot-overlap.error';
+import type { Slot } from '@/modules/slots/domain/slot/enterprise/entities/slot';
+import type { TimeWindow } from '@/modules/slots/domain/slot/enterprise/entities/value-objects/time-window';
 
 export class InMemorySlotsRepository extends SlotsRepository {
   items: Slot[] = [];

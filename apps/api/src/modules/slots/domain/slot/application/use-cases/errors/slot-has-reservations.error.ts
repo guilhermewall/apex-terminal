@@ -1,5 +1,5 @@
 import { ErrorCode } from '@apex/contracts';
-import { DomainError } from '../../../../../../../core/errors/domain-error';
+import { DomainError } from '@/core/errors/domain-error';
 
 export class SlotHasReservationsError extends DomainError {
   readonly code = ErrorCode.SLOT_HAS_RESERVATIONS;

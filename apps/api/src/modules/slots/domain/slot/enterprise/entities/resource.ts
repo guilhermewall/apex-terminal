@@ -1,6 +1,6 @@
 import type { ResourceType } from '@apex/contracts';
-import { Entity } from '../../../../../../core/entities/entity';
-import type { UniqueEntityId } from '../../../../../../core/entities/unique-entity-id';
+import { Entity } from '@/core/entities/entity';
+import type { UniqueEntityId } from '@/core/entities/unique-entity-id';
 
 export interface ResourceProps {
   slug: string;

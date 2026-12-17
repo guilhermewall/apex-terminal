@@ -30,6 +30,7 @@
     "@apex/tsconfig": "workspace:*",
     "@nestjs/cli": "^11.0.0",
     "@nestjs/testing": "^11.0.0",
+    "@swc/cli": "^0.8.2",
     "@swc/core": "^1.7.0",
     "@types/express": "^5.0.0",
     "@types/node": "^22.0.0",

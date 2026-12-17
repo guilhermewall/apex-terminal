@@ -1,5 +1,5 @@
 import type { ResourceType } from '@apex/contracts';
-import type { Resource } from '../../enterprise/entities/resource';
+import type { Resource } from '@/modules/slots/domain/slot/enterprise/entities/resource';
 
 export abstract class ResourcesRepository {
   abstract findById(id: string): Promise<Resource | null>;

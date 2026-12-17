@@ -1,5 +1,5 @@
-import { AggregateRoot } from '../../../../../../core/entities/aggregate-root';
-import type { UniqueEntityId } from '../../../../../../core/entities/unique-entity-id';
+import { AggregateRoot } from '@/core/entities/aggregate-root';
+import type { UniqueEntityId } from '@/core/entities/unique-entity-id';
 import { SlotCreated } from '../events/slot-created.event';
 import { SlotRemoved } from '../events/slot-removed.event';
 import type { TimeWindow } from './value-objects/time-window';
