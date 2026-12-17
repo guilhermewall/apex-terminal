@@ -39,7 +39,7 @@ describe('RemoveSlotUseCase', () => {
     const result = await sut.execute({ actor: agent, slotId: slot.id.toString() });
 
     expect(result.value).toMatchObject({ code: 'FORBIDDEN_ACTION' });
-    expect(slot.isRemoved).toBe(false);
+    expect((await slots.findById(slot.id.toString()))!.isRemoved).toBe(false);
   });
 
   it('autorização vem antes de tudo: AGENT com slot inexistente recebe FORBIDDEN_ACTION', async () => {
@@ -72,7 +72,7 @@ describe('RemoveSlotUseCase', () => {
       code: 'SLOT_HAS_RESERVATIONS',
       message: 'Este slot tem reservas ativas e não pode ser removido.',
     });
-    expect(slot.isRemoved).toBe(false);
+    expect((await slots.findById(slot.id.toString()))!.isRemoved).toBe(false);
   });
 
   it('remove logicamente slot sem reservas e some de findOverlapping', async () => {
@@ -94,8 +94,8 @@ describe('RemoveSlotUseCase', () => {
     const result = await sut.execute({ actor: admin, slotId: slot.id.toString() });
 
     expect(result.isRight()).toBe(true);
-    expect(slot.isRemoved).toBe(true);
-    expect(slot.deletedAt).toEqual(dates.now());
+    expect((await slots.findById(slot.id.toString()))!.isRemoved).toBe(true);
+    expect((await slots.findById(slot.id.toString()))!.deletedAt).toEqual(dates.now());
     expect(await slots.findOverlapping(slot.resourceId.toString(), window)).toBeNull();
     expect(seen).toEqual(['pre', 'post']);
   });

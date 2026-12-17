@@ -30,6 +30,16 @@ describe('ConfirmReservationUseCase', () => {
       world.dates,
     );
 
+  async function expectLoserUntouchedAndSlotSingleOccupied(loserId: string) {
+    const reloaded = await world.reservations.findById(loserId);
+    expect(reloaded?.status).toBe('PENDING');
+    expect(reloaded?.domainEvents).toHaveLength(0);
+    const occupying = world.reservations.items.filter((r) =>
+      ['CONFIRMED', 'CHECKED_IN', 'COMPLETED'].includes(r.status),
+    );
+    expect(occupying).toHaveLength(1);
+  }
+
   beforeEach(() => {
     world = makeReservationsWorld();
     sut = build();
@@ -41,7 +51,7 @@ describe('ConfirmReservationUseCase', () => {
     const result = await sut.execute({ actor: viewer, reservationId: r.id.toString() });
 
     expect(result.value).toMatchObject({ code: 'FORBIDDEN_ACTION' });
-    expect(r.status).toBe('PENDING');
+    expect((await world.stored(r)).status).toBe('PENDING');
   });
 
   it('autorização vem antes do lookup: VIEWER com id inexistente recebe FORBIDDEN_ACTION', async () => {
@@ -72,7 +82,7 @@ describe('ConfirmReservationUseCase', () => {
     const result = await sut.execute({ actor, reservationId: r.id.toString() });
 
     expect(result.isRight() && result.value.rejectedCount).toBe(0);
-    expect(r).toMatchObject({ status: 'CONFIRMED', confirmedBy: actor.userId });
+    expect(await world.stored(r)).toMatchObject({ status: 'CONFIRMED', confirmedBy: actor.userId });
   });
 
   it('recusa quando outra reserva já ocupa o slot (SlotAlreadyBookedError)', async () => {
@@ -83,8 +93,7 @@ describe('ConfirmReservationUseCase', () => {
     const result = await sut.execute({ actor: agent, reservationId: loser.id.toString() });
 
     expect(result.value).toMatchObject({ code: 'SLOT_ALREADY_BOOKED' });
-    expect(world.reservations.items[0]!.status).toBe('CONFIRMED');
-    expect(world.reservations.items).toHaveLength(2);
+    await expectLoserUntouchedAndSlotSingleOccupied(loser.id.toString());
     expect(confirmed).toEqual({ pre: 0, post: 0 });
   });
 
@@ -108,9 +117,9 @@ describe('ConfirmReservationUseCase', () => {
     const result = await sut.execute({ actor: agent, reservationId: winner.id.toString() });
 
     expect(result.isRight() && result.value.rejectedCount).toBe(2);
-    expect(winner.status).toBe('CONFIRMED');
+    expect((await world.stored(winner)).status).toBe('CONFIRMED');
     for (const loser of [a, b]) {
-      expect(loser).toMatchObject({
+      expect(await world.stored(loser)).toMatchObject({
         status: 'CANCELLED',
         cancelledBy: null,
         cancellationReason: 'Conflito: slot confirmado para APX-KWNR',
@@ -127,8 +136,8 @@ describe('ConfirmReservationUseCase', () => {
     const result = await sut.execute({ actor: agent, reservationId: winner.id.toString() });
 
     expect(result.isRight() && result.value.rejectedCount).toBe(0);
-    expect(elsewhere.status).toBe('PENDING');
-    expect(cancelled.status).toBe('CANCELLED');
+    expect((await world.stored(elsewhere)).status).toBe('PENDING');
+    expect((await world.stored(cancelled)).status).toBe('CANCELLED');
   });
 
   it('despacha reservation.confirmed pós-commit uma vez, e cancelled uma vez por perdedora', async () => {
@@ -138,11 +147,11 @@ describe('ConfirmReservationUseCase', () => {
     const confirmed = world.spy('reservation.confirmed');
     const cancelled = world.spy('reservation.cancelled');
 
-    await sut.execute({ actor: agent, reservationId: winner.id.toString() });
+    const result = await sut.execute({ actor: agent, reservationId: winner.id.toString() });
 
+    expect(result.isRight() && result.value.reservation.domainEvents).toHaveLength(0);
     expect(confirmed).toEqual({ pre: 1, post: 1 });
     expect(cancelled).toEqual({ pre: 2, post: 2 });
-    expect(world.reservations.items.every((r) => r.domainEvents.length === 0)).toBe(true);
   });
 
   it('o pós-commit só roda depois do commit: dentro da transação ele ainda não disparou', async () => {
@@ -181,7 +190,8 @@ describe('ConfirmReservationUseCase', () => {
     expect(result.value).toMatchObject({ code: 'SLOT_ALREADY_BOOKED' });
     expect(confirmed).toEqual({ pre: 0, post: 0 });
     expect(cancelled).toEqual({ pre: 0, post: 0 });
-    expect(other.status).toBe('CONFIRMED');
+    expect((await world.stored(other)).status).toBe('CONFIRMED');
+    await expectLoserUntouchedAndSlotSingleOccupied(loser.id.toString());
   });
 
   it('erro inesperado no save propaga (não vira left) e não despacha pós-commit', async () => {
@@ -204,7 +214,7 @@ describe('ConfirmReservationUseCase', () => {
     const result = await sut.execute({ actor: agent, reservationId: r.id.toString() });
 
     expect(result.value).toMatchObject({ code: 'SLOT_ALREADY_STARTED' });
-    expect(r.status).toBe('PENDING');
+    expect((await world.stored(r)).status).toBe('PENDING');
   });
 
   it.each(['CONFIRMED', 'CANCELLED'] as const)(
@@ -229,6 +239,6 @@ describe('ConfirmReservationUseCase', () => {
     const retry = await sut.execute({ actor: agent, reservationId: loser.id.toString() });
 
     expect(retry.isLeft()).toBe(true);
-    expect(loser.status).toBe('CANCELLED');
+    expect((await world.stored(loser)).status).toBe('CANCELLED');
   });
 });

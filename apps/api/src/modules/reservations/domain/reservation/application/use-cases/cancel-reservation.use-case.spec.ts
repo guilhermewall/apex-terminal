@@ -58,7 +58,10 @@ describe('CancelReservationUseCase', () => {
       const result = await sut.execute({ actor, reservationId: r.id.toString(), reason: null });
 
       expect(result.isRight()).toBe(true);
-      expect(r).toMatchObject({ status: 'CANCELLED', cancelledBy: actor.userId });
+      expect(await world.stored(r)).toMatchObject({
+        status: 'CANCELLED',
+        cancelledBy: actor.userId,
+      });
     }
   });
 
@@ -83,7 +86,7 @@ describe('CancelReservationUseCase', () => {
     const result = await sut.execute({ actor: agent, reservationId: r.id.toString(), reason: 'x' });
 
     expect(result.value).toMatchObject({ code: 'CANCELLATION_WINDOW_CLOSED' });
-    expect(r.status).toBe('CONFIRMED');
+    expect((await world.stored(r)).status).toBe('CONFIRMED');
     expect(events).toEqual({ pre: 0, post: 0 });
   });
 
@@ -96,7 +99,7 @@ describe('CancelReservationUseCase', () => {
       reason: '  Passageiro desistiu  ',
     });
 
-    expect(r.cancellationReason).toBe('Passageiro desistiu');
+    expect((await world.stored(r)).cancellationReason).toBe('Passageiro desistiu');
   });
 
   it.each([null, '', '   '])('motivo %j vira null', async (reason) => {
@@ -104,7 +107,7 @@ describe('CancelReservationUseCase', () => {
 
     await sut.execute({ actor: agent, reservationId: r.id.toString(), reason });
 
-    expect(r.cancellationReason).toBeNull();
+    expect((await world.stored(r)).cancellationReason).toBeNull();
   });
 
   it('reserva já cancelada: RESERVATION_IMMUTABLE', async () => {

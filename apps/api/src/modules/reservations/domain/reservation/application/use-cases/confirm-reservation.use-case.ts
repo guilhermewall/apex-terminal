@@ -63,13 +63,14 @@ export class ConfirmReservationUseCase {
       const { reservation, slot } = context.value;
       const now = this.dates.now();
 
-      const confirmed = reservation.confirm(input.actor, now, slot.window.startsAt);
-      if (confirmed.isLeft()) return left(confirmed.value);
-
-      // R1: checagem amigável; o índice único do banco é a garantia contra a corrida.
+      // R1: checagem amigável antes de mutar (o left não deixa rastro); o índice único do banco
+      // é a garantia contra a corrida.
       if (await this.reservations.hasOccupying(reservation.slotId, reservation.id.toString())) {
         return left(new SlotAlreadyBookedError());
       }
+
+      const confirmed = reservation.confirm(input.actor, now, slot.window.startsAt);
+      if (confirmed.isLeft()) return left(confirmed.value);
 
       try {
         await this.reservations.save(reservation);

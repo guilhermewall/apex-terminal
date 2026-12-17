@@ -52,7 +52,7 @@ describe('CompleteReservationUseCase', () => {
     const result = await sut.execute({ actor, reservationId: r.id.toString() });
 
     expect(result.isRight()).toBe(true);
-    expect(r).toMatchObject({ status: 'COMPLETED', completedBy: actor.userId });
+    expect(await world.stored(r)).toMatchObject({ status: 'COMPLETED', completedBy: actor.userId });
   });
 
   it('antes do início do slot: RESERVATION_NOT_STARTED e nada despachado', async () => {
@@ -63,7 +63,7 @@ describe('CompleteReservationUseCase', () => {
     const result = await sut.execute({ actor: agent, reservationId: r.id.toString() });
 
     expect(result.value).toMatchObject({ code: 'RESERVATION_NOT_STARTED' });
-    expect(r.status).toBe('CHECKED_IN');
+    expect((await world.stored(r)).status).toBe('CHECKED_IN');
     expect(events).toEqual({ pre: 0, post: 0 });
   });
 

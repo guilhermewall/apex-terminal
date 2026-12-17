@@ -84,9 +84,6 @@ export class CreateReservationUseCase {
       requested = partySize.value;
     }
 
-    const code = await this.allocateCode();
-    if (code.isLeft()) return left(code.value);
-
     const outcome = await this.transactions.run<CreateReservationOutput>(async () => {
       const slot = await this.slots.findById(input.slotId);
       if (!slot) return left(new SlotNotFoundError());
@@ -108,9 +105,10 @@ export class CreateReservationUseCase {
         partySize = requested;
       }
 
+      const code = await this.allocateCode();
       const reservation = Reservation.create(
         {
-          code: code.value,
+          code,
           slotId: input.slotId,
           passenger: passenger.value,
           partySize,
@@ -128,12 +126,15 @@ export class CreateReservationUseCase {
     return outcome;
   }
 
-  /** Até 3 tentativas pulando códigos já usados; esgotar é inesperado (espaço de códigos saturado). */
-  private async allocateCode(): Promise<Either<ValidationDomainError, ReservationCode>> {
+  /**
+   * Gerado só depois de todas as validações. Até 3 tentativas pulando códigos já usados; esgotar
+   * ou receber um código fora do formato são defeitos do servidor, não erros do cliente.
+   */
+  private async allocateCode(): Promise<ReservationCode> {
     for (let attempt = 0; attempt < MAX_CODE_ATTEMPTS; attempt += 1) {
       const code = ReservationCode.create(this.codes.generate());
-      if (code.isLeft()) return left(code.value);
-      if (!(await this.reservations.existsByCode(code.value.value))) return right(code.value);
+      if (code.isLeft()) throw code.value;
+      if (!(await this.reservations.existsByCode(code.value.value))) return code.value;
     }
     throw new Error(
       `Não foi possível gerar um código de reserva único em ${MAX_CODE_ATTEMPTS} tentativas.`,

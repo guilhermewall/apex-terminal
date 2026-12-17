@@ -1,10 +1,41 @@
 import type { DomainEvents } from '@/core/events/domain-events';
 import { ReservationsRepository } from '@/modules/reservations/domain/reservation/application/repositories/reservations.repository';
 import { SlotAlreadyBookedError } from '@/modules/reservations/domain/reservation/application/use-cases/errors/slot-already-booked.error';
-import type { Reservation } from '@/modules/reservations/domain/reservation/enterprise/entities/reservation';
+import { Reservation } from '@/modules/reservations/domain/reservation/enterprise/entities/reservation';
+
+/** Cópia reidratada (sem eventos): o que o repositório guarda e devolve, como um banco isolaria. */
+function copyOf(r: Reservation): Reservation {
+  return Reservation.restore(
+    {
+      code: r.code,
+      slotId: r.slotId,
+      passenger: r.passenger,
+      partySize: r.partySize,
+      status: r.status,
+      notes: r.notes,
+      createdBy: r.createdBy,
+      confirmedBy: r.confirmedBy,
+      checkedInBy: r.checkedInBy,
+      completedBy: r.completedBy,
+      cancelledBy: r.cancelledBy,
+      cancellationReason: r.cancellationReason,
+      createdAt: r.createdAt,
+      updatedAt: r.updatedAt,
+      confirmedAt: r.confirmedAt,
+      checkedInAt: r.checkedInAt,
+      completedAt: r.completedAt,
+      cancelledAt: r.cancelledAt,
+    },
+    r.id,
+  );
+}
 
 const OCCUPYING = ['CONFIRMED', 'CHECKED_IN', 'COMPLETED'];
 
+/**
+ * `items` guarda os registros persistidos; find* devolve cópias e create/save guardam cópias,
+ * então nada que o use case muta fica visível antes do save.
+ */
 export class InMemoryReservationsRepository extends ReservationsRepository {
   items: Reservation[] = [];
 
@@ -13,11 +44,12 @@ export class InMemoryReservationsRepository extends ReservationsRepository {
   }
 
   async findById(id: string): Promise<Reservation | null> {
-    return this.items.find((r) => r.id.toString() === id) ?? null;
+    const found = this.items.find((r) => r.id.toString() === id);
+    return found ? copyOf(found) : null;
   }
 
   async findPendingBySlot(slotId: string): Promise<Reservation[]> {
-    return this.items.filter((r) => r.slotId === slotId && r.status === 'PENDING');
+    return this.items.filter((r) => r.slotId === slotId && r.status === 'PENDING').map(copyOf);
   }
 
   async hasOccupying(slotId: string, excludeId?: string): Promise<boolean> {
@@ -32,7 +64,7 @@ export class InMemoryReservationsRepository extends ReservationsRepository {
 
   async create(reservation: Reservation): Promise<void> {
     this.assertSlotFree(reservation);
-    this.items.push(reservation);
+    this.items.push(copyOf(reservation));
     await this.domainEvents.dispatch(reservation, 'pre-commit');
   }
 
@@ -40,7 +72,7 @@ export class InMemoryReservationsRepository extends ReservationsRepository {
     this.assertSlotFree(reservation);
     const index = this.items.findIndex((r) => r.id.equals(reservation.id));
     if (index >= 0) this.items[index] = reservation;
-    else this.items.push(reservation);
+    else this.items.push(copyOf(reservation));
     await this.domainEvents.dispatch(reservation, 'pre-commit');
   }
 

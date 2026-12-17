@@ -112,7 +112,7 @@ describe('CreateReservationUseCase', () => {
       }
     });
 
-    it('código gerado fora do formato é recusado', async () => {
+    it('código gerado fora do formato é erro de programação (lança, não vira 422)', async () => {
       codes = new FakeCodeGenerator(['ZZZ']);
       sut = new CreateReservationUseCase(
         world.reservations,
@@ -124,9 +124,33 @@ describe('CreateReservationUseCase', () => {
         world.dates,
       );
 
-      const result = await sut.execute({ actor: agent, slotId: slotId(), partySize: 4, passenger });
+      await expect(
+        sut.execute({ actor: agent, slotId: slotId(), partySize: 4, passenger }),
+      ).rejects.toThrow(/inválido/);
+      expect(world.reservations.items).toHaveLength(0);
+    });
 
-      expect(result.value).toMatchObject({ code: 'VALIDATION_ERROR' });
+    it('o gerador de código só é consultado depois de todas as validações', async () => {
+      const removed = makeSlot({
+        resourceId: world.resource.id,
+        deletedAt: new Date('2026-12-17T10:00:00Z'),
+      });
+      world.slots.items.push(removed);
+      const attempt = (id: string, partySize?: number) =>
+        sut.execute({ actor: agent, slotId: id, partySize, passenger });
+
+      expect((await attempt('nao-existe', 4)).value).toMatchObject({ code: 'SLOT_NOT_FOUND' });
+      expect((await attempt(removed.id.toString(), 4)).value).toMatchObject({
+        code: 'SLOT_NOT_AVAILABLE',
+      });
+      expect((await attempt(slotId())).value).toMatchObject({ code: 'PARTY_SIZE_REQUIRED' });
+      expect((await attempt(slotId(), 13)).value).toMatchObject({
+        code: 'PARTY_SIZE_EXCEEDS_CAPACITY',
+      });
+      world.dates.set(new Date('2026-12-18T17:00:00Z'));
+      expect((await attempt(slotId(), 4)).value).toMatchObject({ code: 'SLOT_ALREADY_STARTED' });
+
+      expect(codes.calls).toBe(0);
     });
 
     it('slot inexistente: SLOT_NOT_FOUND', async () => {

@@ -1,5 +1,6 @@
 import { DomainEvents } from '@/core/events/domain-events';
 import type { Actor } from '@/core/types/actor';
+import type { Reservation } from '@/modules/reservations/domain/reservation/enterprise/entities/reservation';
 import type { Resource } from '@/modules/slots/domain/slot/enterprise/entities/resource';
 import type { Slot } from '@/modules/slots/domain/slot/enterprise/entities/slot';
 import { makeResource } from '@test/factories/make-resource';
@@ -36,5 +37,23 @@ export function makeReservationsWorld(resourceOverride: Parameters<typeof makeRe
     return calls;
   }
 
-  return { domainEvents, dates, slots, resources, reservations, transactions, resource, slot, spy };
+  /** Relê do repositório: com cópias, só o que foi salvo é visível. */
+  async function stored(r: Reservation) {
+    const found = await reservations.findById(r.id.toString());
+    if (!found) throw new Error('reserva não persistida');
+    return found;
+  }
+
+  return {
+    stored,
+    domainEvents,
+    dates,
+    slots,
+    resources,
+    reservations,
+    transactions,
+    resource,
+    slot,
+    spy,
+  };
 }

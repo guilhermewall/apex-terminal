@@ -53,7 +53,10 @@ describe('CheckInReservationUseCase', () => {
     const result = await sut.execute({ actor, reservationId: r.id.toString() });
 
     expect(result.isRight()).toBe(true);
-    expect(r).toMatchObject({ status: 'CHECKED_IN', checkedInBy: actor.userId });
+    expect(await world.stored(r)).toMatchObject({
+      status: 'CHECKED_IN',
+      checkedInBy: actor.userId,
+    });
   });
 
   it('antes da abertura da janela: CHECK_IN_WINDOW e nada despachado', async () => {
@@ -64,7 +67,7 @@ describe('CheckInReservationUseCase', () => {
     const result = await sut.execute({ actor: agent, reservationId: r.id.toString() });
 
     expect(result.value).toMatchObject({ code: 'CHECK_IN_WINDOW' });
-    expect(r.status).toBe('CONFIRMED');
+    expect((await world.stored(r)).status).toBe('CONFIRMED');
     expect(events).toEqual({ pre: 0, post: 0 });
   });
 
