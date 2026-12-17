@@ -170,39 +170,61 @@ Testes unitários ficam ao lado do código (`*.spec.ts`). Integração em `apps/
   - `src/infra/logging/logging.module.ts`;
   - `vitest.config.ts` (unplugin-swc, `include: ['src/**/*.spec.ts']`);
   - `vitest.config.e2e.ts` (`include: ['test/integration/**/*.e2e-spec.ts']`, `fileParallelism: false`, `setupFiles: ['test/setup-e2e.ts']`);
-  - `.env.example`, `.env.test`.
+  - `.env.example` (versionado; cada chave com um comentário de uma linha dizendo o que é e como obter), `.env.test` (versionado; só valores locais de teste, nada secreto de verdade).
+  - `src/infra/env/format-env-error.ts`.
+  - `scripts/setup-env.mjs` (na raiz do repo).
+- Modificar: `package.json` da raiz (script `setup`), `.gitignore` (`.env`, `.env.local`, `!.env.example`, `!.env.test`).
 - Teste: `src/infra/env/env.schema.spec.ts`
 
 **Interfaces:**
 - Produz:
-  - `envSchema` (Zod) com:
+  - **Política de env (decisão do usuário):** variável que tem um valor seguro para rodar local ganha **default**; variável sem default seguro **derruba o boot com uma mensagem que diz qual é, por que falhou e como resolver**. Nenhuma env real fica no repo: só `.env.example` e `.env.test`.
+  - `envSchema` (Zod). Toda chave tem `.describe('<o que é> | <como obter>')`, usado na mensagem de erro:
     - `NODE_ENV` (`development|test|production`, default `development`)
     - `PORT` (default 3333)
-    - `DATABASE_URL` (url)
-    - `JWT_SECRET` (min 32)
+    - `DATABASE_URL` (url; default `postgresql://apex:apex@localhost:5432/apex` **só fora de produção**, igual ao docker-compose; obrigatória em produção)
+    - `JWT_SECRET` (min 32; **sem default**; dica: `openssl rand -base64 48`)
     - `ACCESS_TOKEN_TTL_SECONDS` (default 900)
     - `REFRESH_TOKEN_TTL_DAYS` (default 7)
     - `REFRESH_REUSE_GRACE_SECONDS` (default 10)
-    - `WEB_URL` (url)
-    - `CORS_ORIGIN` (url)
+    - `WEB_URL` (url, default `http://localhost:3000`)
+    - `CORS_ORIGIN` (url, default igual a `WEB_URL`)
     - `MAIL_PROVIDER` (`console|brevo`, default `console`)
     - `BREVO_API_KEY` (opcional; obrigatório se `MAIL_PROVIDER=brevo`, via `superRefine`)
-    - `MAIL_FROM` (email)
-    - `REVALIDATE_SECRET` (min 16)
+    - `MAIL_FROM` (email, default `nao-responda@apex.dev`)
+    - `REVALIDATE_SECRET` (min 16; **sem default**; dica: `openssl rand -hex 16`)
     - `LOG_LEVEL` (default `info`)
+  - **Guarda de produção** (`superRefine`): com `NODE_ENV=production`, recusar `JWT_SECRET` e `REVALIDATE_SECRET` iguais aos valores de `.env.example`, e `DATABASE_URL` apontando para `localhost`.
+  - `formatEnvError(error: z.ZodError, schema): string`. Formato exato:
+    ```
+    ✖ Configuração inválida da API (apps/api/.env)
+
+      • JWT_SECRET: obrigatória e não foi definida.
+        O que é: segredo para assinar os access tokens (mín. 32 caracteres).
+        Como resolver: gere com `openssl rand -base64 48` ou rode `pnpm setup`.
+
+    Veja apps/api/.env.example e a seção "Rodando localmente" do README.
+    ```
+  - `loadEnv(raw: NodeJS.ProcessEnv): Env`. Em falha, escreve `formatEnvError` no stderr e chama `process.exit(1)`, **antes** do Nest subir (sem stack trace gigante).
   - `EnvService.get<K extends keyof Env>(key: K): Env[K]`
+  - `scripts/setup-env.mjs`, via `pnpm setup`: para cada `apps/*/.env.example`, copia para `.env` se não existir e substitui os placeholders `__GENERATE__` por segredos aleatórios (`crypto.randomBytes`). Nunca sobrescreve um `.env` existente. Imprime o que fez.
   - `main.ts`: `helmet()`, CORS para `CORS_ORIGIN` com credentials, `app.useLogger` do pino, porta `PORT`.
 
 - [ ] **Passo 1: Escrever o teste que falha.**
   - `envSchema exige BREVO_API_KEY quando MAIL_PROVIDER=brevo`;
-  - `envSchema aplica defaults`: `PORT === 3333`, `ACCESS_TOKEN_TTL_SECONDS === 900`.
+  - `envSchema aplica defaults`: `PORT === 3333`, `ACCESS_TOKEN_TTL_SECONDS === 900`, `CORS_ORIGIN === WEB_URL`, `DATABASE_URL` local fora de produção;
+  - `envSchema exige DATABASE_URL em produção`;
+  - `envSchema recusa segredo de exemplo em produção`;
+  - `formatEnvError nomeia a chave, o motivo e a dica`: sem `JWT_SECRET`, a saída contém `JWT_SECRET`, `obrigatória` e `openssl rand -base64 48`.
 - [ ] **Passo 2: Rodar e ver falhar.** `pnpm --filter api test -- env.schema`. Esperado: FAIL.
 - [ ] **Passo 3: Implementar.**
-  - O schema e o `EnvModule` global, com `ConfigModule.forRoot({ validate: (c) => envSchema.parse(c) })`. Se o env for inválido, o boot falha listando as chaves.
+  - O schema e o `EnvModule` global, com `ConfigModule.forRoot({ validate: loadEnv })`. Se o env for inválido, o boot falha com a mensagem formatada, listando **todas** as chaves com problema de uma vez.
   - O `LoggingModule` usa `nestjs-pino` com `genReqId` lendo `x-request-id` (ou gerando um UUID) e devolve o header na resposta.
 - [ ] **Passo 4: Verificar.**
   - `pnpm --filter api test -- env.schema`: PASS.
   - `pnpm --filter api build`: compila.
+  - `env -u JWT_SECRET node apps/api/dist/main.js` (sem `.env`): sai com código 1 e a mensagem formatada, sem stack trace.
+  - `pnpm setup` duas vezes: a primeira cria `apps/api/.env`; a segunda diz que já existe e não toca nele.
 - [ ] **Passo 5: Commit.** `feat(api): nest 11 skeleton with zod-validated env and pino logging`
 
 ---
@@ -760,14 +782,18 @@ Testes unitários ficam ao lado do código (`*.spec.ts`). Integração em `apps/
   - `seed cria 4 usuários, 13 recursos, reservas em todos os status e é reexecutável`: rodar duas vezes seguidas, sem erro e com as mesmas contagens.
   - `seed contém 3 PENDING no mesmo slot`.
 - [ ] **Passo 2: Rodar e ver falhar.** `pnpm --filter api test:e2e -- seed`. Esperado: FAIL.
-- [ ] **Passo 3: Implementar o seed e o script de export.** Atualizar o README com:
+- [ ] **Passo 3: Implementar o seed e o script de export.** Atualizar o README com a seção **"Rodando localmente"**, testada do zero num clone limpo:
+  - pré-requisitos: Node 22 (`.nvmrc`), pnpm 9 (`corepack enable`), Docker;
   - `pnpm install`
+  - `pnpm setup` (gera os `.env` a partir dos `.env.example`)
   - `pnpm db:up`
   - `pnpm db:migrate`
   - `pnpm db:seed`
   - `pnpm --filter api dev`
   - o link `/docs`
   - as credenciais
+  - tabela de variáveis de ambiente: nome, obrigatória ou default, o que é;
+  - "Problemas comuns": porta 5432 ocupada, Docker parado, env inválida (mostrando a mensagem de erro do boot).
 - [ ] **Passo 4: Verificar.**
   - `pnpm --filter api test:e2e -- seed`: PASS.
   - `pnpm turbo lint typecheck test && pnpm --filter api test:e2e`: tudo verde.
