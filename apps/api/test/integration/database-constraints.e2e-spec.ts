@@ -184,6 +184,53 @@ describe('constraints do banco e unidade de trabalho', () => {
       expect(r.location).toBe('Terminal');
     });
 
+    it('violação de constraint dentro do run propaga como throw e desfaz a escrita anterior', async () => {
+      await makeSlot(at('09:00'), at('11:00'));
+      await expect(
+        tm.run(async () => {
+          await prisma.client.resource.update({ where: { id: resourceId }, data: { name: 'A' } });
+          await prisma.client.slot.create({
+            data: {
+              resourceId,
+              startsAt: at('10:00'),
+              endsAt: at('12:00'),
+              createdById: userId,
+            },
+          });
+        }),
+      ).rejects.toThrow(/slot_no_overlap/);
+      const r = await prisma.resource.findUniqueOrThrow({ where: { id: resourceId } });
+      expect(r.name).toBe('aurora');
+      expect(await prisma.slot.count()).toBe(1);
+    });
+
+    it('continuação agendada dentro do run, executada após o commit, usa o cliente raiz', async () => {
+      let late!: Promise<boolean>;
+      await tm.run(async () => {
+        late = new Promise<boolean>((resolve) =>
+          setTimeout(() => resolve(prisma.client === prisma), 50),
+        );
+      });
+      expect(await late).toBe(true);
+    });
+
+    it('run após o commit, a partir de contexto herdado, abre uma transação nova e grava', async () => {
+      let late!: Promise<void>;
+      await tm.run(async () => {
+        late = new Promise<void>((resolve, reject) => {
+          setTimeout(() => {
+            tm.run(() =>
+              prisma.client.resource.update({ where: { id: resourceId }, data: { name: 'Tarde' } }),
+            ).then(() => resolve(), reject);
+          }, 50);
+        });
+      });
+      await late;
+      expect((await prisma.resource.findUniqueOrThrow({ where: { id: resourceId } })).name).toBe(
+        'Tarde',
+      );
+    });
+
     it('o cliente dentro do run é o tx; fora dele é o cliente base', async () => {
       expect(prisma.client === prisma).toBe(true);
       await tm.run(async () => {

@@ -31,3 +31,6 @@ export const SlotBoardStatus = z.enum([
   'CANCELLED',
 ]);
 export type SlotBoardStatus = z.infer<typeof SlotBoardStatus>;
+
+export const ActorKind = z.enum(['USER', 'SYSTEM']);
+export type ActorKind = z.infer<typeof ActorKind>;

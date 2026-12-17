@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { isoDateTime, localDate, paginationQuery, uuid } from './common';
-import { ReservationStatus } from './enums';
+import { ActorKind, ReservationStatus } from './enums';
 import { passengerInput } from './passenger';
 import { resourceResponse } from './resources';
 import { slotResponse } from './slots';
@@ -72,7 +72,7 @@ export const reservationHistoryResponse = z.object({
       fromStatus: ReservationStatus.nullable(),
       toStatus: ReservationStatus,
       actor: z.object({ id: z.string(), name: z.string() }).nullable(),
-      actorKind: z.enum(['USER', 'SYSTEM']),
+      actorKind: ActorKind,
       reason: z.string().nullable(),
       occurredAt: isoDateTime,
     }),

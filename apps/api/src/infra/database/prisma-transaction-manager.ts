@@ -15,6 +15,10 @@ const TRANSACTION_OPTIONS = {
  * Convenção (R10): se `work` RESOLVE, a transação confirma, inclusive quando o valor é um
  * `Either` left; só uma exceção desfaz. Use cases que precisam persistir algo e ainda assim
  * devolver erro de domínio (ex.: revogar a família de refresh tokens) dependem disso.
+ *
+ * Violação de constraint do banco aborta a transação do Postgres: os repositórios devem deixar
+ * o erro propagar (mapeado para um DomainError tipado) e nunca capturá-lo dentro de `run` para
+ * devolver um left. O use case converte o erro em left FORA do `run`.
  */
 @Injectable()
 export class PrismaTransactionManager extends TransactionManager {
@@ -24,10 +28,14 @@ export class PrismaTransactionManager extends TransactionManager {
 
   run<T>(work: () => Promise<T>): Promise<T> {
     // Aninhado: reaproveita a transação externa em vez de abrir outra.
-    if (this.prisma.transactionContext.getStore()) return work();
-    return this.prisma.$transaction(
-      (tx) => this.prisma.transactionContext.run(tx, work),
-      TRANSACTION_OPTIONS,
-    );
+    if (this.prisma.activeTransaction()) return work();
+    return this.prisma.$transaction(async (tx) => {
+      const holder = { tx, open: true };
+      try {
+        return await this.prisma.transactionContext.run(holder, work);
+      } finally {
+        holder.open = false;
+      }
+    }, TRANSACTION_OPTIONS);
   }
 }
