@@ -71,7 +71,7 @@ export class InMemoryReservationsRepository extends ReservationsRepository {
   async save(reservation: Reservation): Promise<void> {
     this.assertSlotFree(reservation);
     const index = this.items.findIndex((r) => r.id.equals(reservation.id));
-    if (index >= 0) this.items[index] = reservation;
+    if (index >= 0) this.items[index] = copyOf(reservation);
     else this.items.push(copyOf(reservation));
     await this.domainEvents.dispatch(reservation, 'pre-commit');
   }

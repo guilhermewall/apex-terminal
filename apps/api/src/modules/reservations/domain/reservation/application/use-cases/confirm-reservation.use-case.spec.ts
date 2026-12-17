@@ -207,6 +207,18 @@ describe('ConfirmReservationUseCase', () => {
     expect(confirmed.post).toBe(0);
   });
 
+  it('o que foi salvo não muda quando o chamador segue mutando o agregado que segurava', async () => {
+    const winner = pending('APX-KWNR');
+
+    const result = await sut.execute({ actor: agent, reservationId: winner.id.toString() });
+    const held = result.isRight() ? result.value.reservation : null;
+    held!.cancel(agent, world.dates.now(), world.slot.window.startsAt, 'sem salvar');
+
+    expect(held!.status).toBe('CANCELLED');
+    const persisted = await world.reservations.findById(winner.id.toString());
+    expect(persisted).toMatchObject({ status: 'CONFIRMED', cancellationReason: null });
+  });
+
   it('PENDING expirada (slot já começou) não pode ser confirmada', async () => {
     const r = pending('APX-AAAA');
     world.dates.set(new Date('2026-12-18T17:00:00Z'));
