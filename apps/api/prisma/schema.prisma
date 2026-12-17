@@ -1,0 +1,179 @@
+// Schema do Apex Terminal (spec, seção 7).
+//
+// Garantias que o Prisma não expressa ficam na migration escrita à mão
+// `0002_domain_constraints/migration.sql` (o schema não as declara, mas dependemos delas):
+//   - slot_window_valid: CHECK ("endsAt" > "startsAt").
+//   - slot_no_overlap (R10): EXCLUDE USING gist em ("resourceId" =, tstzrange("startsAt","endsAt",'[)') &&)
+//     WHERE ("deletedAt" IS NULL), via extensão btree_gist. Slots que só se tocam são aceitos.
+//   - reservation_one_occupant_per_slot (R1): índice único parcial em ("slotId")
+//     WHERE status IN ('CONFIRMED','CHECKED_IN','COMPLETED'). Várias PENDING convivem.
+// Todas as datas são timestamptz (UTC).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Role {
+  ADMIN
+  AGENT
+  VIEWER
+}
+
+enum ResourceType {
+  VIP_LOUNGE
+  GATE
+  HANGAR
+  FUEL
+  CATERING
+  HANDLING
+}
+
+enum ReservationStatus {
+  PENDING
+  CONFIRMED
+  CHECKED_IN
+  COMPLETED
+  CANCELLED
+}
+
+enum ActorKind {
+  USER
+  SYSTEM
+}
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  name         String
+  /// Sempre em minúsculas (o domínio normaliza antes de gravar).
+  email        String   @unique
+  /// Nulo para usuários que entram só pelo Google.
+  passwordHash String?
+  role         Role
+  googleId     String?  @unique
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+
+  refreshTokens   RefreshToken[]
+  idempotencyKeys IdempotencyKey[]
+}
+
+model RefreshToken {
+  id           String    @id @default(uuid()) @db.Uuid
+  userId       String    @db.Uuid
+  /// Só o hash do token é guardado.
+  tokenHash    String    @unique
+  /// Tokens descendentes de um mesmo login compartilham a família.
+  familyId     String    @db.Uuid
+  expiresAt    DateTime  @db.Timestamptz(3)
+  rotatedAt    DateTime? @db.Timestamptz(3)
+  replacedById String?   @db.Uuid
+  revokedAt    DateTime? @db.Timestamptz(3)
+  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([familyId])
+  @@index([userId])
+}
+
+model Resource {
+  id            String       @id @default(uuid()) @db.Uuid
+  slug          String       @unique
+  name          String
+  type          ResourceType
+  capacity      Int?
+  capacityLabel String?
+  location      String
+  description   String
+  amenities     String[]
+  coverImage    String
+  gallery       String[]
+
+  slots Slot[]
+}
+
+model Slot {
+  id          String    @id @default(uuid()) @db.Uuid
+  resourceId  String    @db.Uuid
+  startsAt    DateTime  @db.Timestamptz(3)
+  endsAt      DateTime  @db.Timestamptz(3)
+  createdById String    @db.Uuid
+  deletedAt   DateTime? @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+
+  resource     Resource      @relation(fields: [resourceId], references: [id])
+  reservations Reservation[]
+
+  @@index([resourceId, startsAt])
+  @@index([startsAt])
+}
+
+model Reservation {
+  id                   String            @id @default(uuid()) @db.Uuid
+  code                 String            @unique
+  slotId               String            @db.Uuid
+  status               ReservationStatus @default(PENDING)
+  /// Nulo para recursos sem capacidade (serviços).
+  partySize            Int?
+  notes                String?
+  // O passageiro é parte do agregado: colunas embutidas, o mapper monta a entidade.
+  passengerName        String
+  passengerDocument    String
+  passengerEmail       String
+  aircraftRegistration String?
+  createdById          String            @db.Uuid
+  confirmedById        String?           @db.Uuid
+  checkedInById        String?           @db.Uuid
+  completedById        String?           @db.Uuid
+  cancelledById        String?           @db.Uuid
+  cancellationReason   String?
+  confirmedAt          DateTime?         @db.Timestamptz(3)
+  checkedInAt          DateTime?         @db.Timestamptz(3)
+  completedAt          DateTime?         @db.Timestamptz(3)
+  cancelledAt          DateTime?         @db.Timestamptz(3)
+  createdAt            DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt            DateTime          @default(now()) @updatedAt @db.Timestamptz(3)
+
+  slot          Slot                      @relation(fields: [slotId], references: [id])
+  statusChanges ReservationStatusChange[]
+
+  @@index([status])
+  @@index([slotId])
+  @@index([createdAt])
+}
+
+model ReservationStatusChange {
+  id            String             @id @default(uuid()) @db.Uuid
+  reservationId String             @db.Uuid
+  fromStatus    ReservationStatus?
+  toStatus      ReservationStatus
+  /// Nulo nas entradas do sistema (actorKind SYSTEM).
+  actorId       String?            @db.Uuid
+  actorKind     ActorKind
+  reason        String?
+  occurredAt    DateTime           @default(now()) @db.Timestamptz(3)
+
+  reservation Reservation @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+
+  @@index([reservationId, occurredAt])
+}
+
+model IdempotencyKey {
+  userId         String   @db.Uuid
+  key            String
+  requestHash    String
+  responseStatus Int
+  responseBody   Json
+  createdAt      DateTime @default(now()) @db.Timestamptz(3)
+  expiresAt      DateTime @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, key])
+  @@index([expiresAt])
+}
