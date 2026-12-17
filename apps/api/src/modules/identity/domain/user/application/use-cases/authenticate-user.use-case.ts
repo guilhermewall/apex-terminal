@@ -15,7 +15,9 @@ import type { SessionOptions, SessionTokens } from './session-tokens';
 /**
  * Hash bcrypt (custo 10) de uma senha descartável. Quando o e-mail não existe, comparamos contra
  * ele só para gastar o mesmo tempo de um login real e não revelar quais e-mails existem.
- * Precisa ser um hash bcrypt válido, com o mesmo custo usado pelo Hasher de produção.
+ * Precisa ser um hash bcrypt válido, e o Hasher de infra DEVE usar bcrypt com custo 10: com
+ * custo diferente o tempo da comparação difere e a anti-enumeração por tempo se perde
+ * (a Tarefa 12 adiciona um teste de infra que trava esse acoplamento).
  */
 export const DUMMY_PASSWORD_HASH = '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy';
 

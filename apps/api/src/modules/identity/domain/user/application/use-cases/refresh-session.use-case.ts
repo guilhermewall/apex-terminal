@@ -2,6 +2,7 @@ import { type Either, left, right } from '@/core/either';
 import type { DateProvider } from '@/core/ports/date-provider';
 import type { TransactionManager } from '@/core/ports/transaction-manager';
 import { RefreshToken } from '../../enterprise/entities/refresh-token';
+import type { User } from '../../enterprise/entities/user';
 import type { Encrypter } from '../cryptography/encrypter';
 import type { TokenGenerator } from '../cryptography/token-generator';
 import type { TokenHasher } from '../cryptography/token-hasher';
@@ -22,7 +23,7 @@ export type RefreshSessionOutput = Either<
 
 type Outcome = Either<
   InvalidRefreshTokenError | RefreshTokenRotatedError,
-  { newRaw: string; userId: string }
+  { newRaw: string; user: User }
 >;
 
 export class RefreshSessionUseCase {
@@ -49,8 +50,8 @@ export class RefreshSessionUseCase {
         return left(new InvalidRefreshTokenError());
       }
 
-      if (current.rotatedAt) {
-        const elapsed = now.getTime() - current.rotatedAt.getTime();
+      if (current.isRotated) {
+        const elapsed = now.getTime() - current.rotatedAt!.getTime();
         if (elapsed <= this.options.refreshReuseGraceSeconds * 1000) {
           return left(new RefreshTokenRotatedError());
         }
@@ -59,7 +60,11 @@ export class RefreshSessionUseCase {
       }
 
       const user = await this.users.findById(current.userId);
-      if (!user) return left(new InvalidRefreshTokenError());
+      if (!user) {
+        // Usuário apagado: nenhuma sessão da família deve sobreviver.
+        await this.refreshTokens.revokeFamily(current.familyId, now);
+        return left(new InvalidRefreshTokenError());
+      }
 
       const newRaw = this.tokenGenerator.random();
       const next = RefreshToken.create(
@@ -71,23 +76,23 @@ export class RefreshSessionUseCase {
         },
         now,
       );
-      current.markRotated(now, next.id.toString());
-      await this.refreshTokens.save(current);
+      // Rotação condicional antes de criar o filho: se outra aba chegou primeiro, não bifurcamos a família.
+      const rotated = await this.refreshTokens.markRotated(current.id.toString(), next.id.toString(), now);
+      if (!rotated) return left(new RefreshTokenRotatedError());
       await this.refreshTokens.create(next);
-      return right({ newRaw, userId: current.userId });
+      return right({ newRaw, user });
     });
 
     if (outcome.isLeft()) return left(outcome.value);
 
-    const user = await this.users.findById(outcome.value.userId);
-    if (!user) return left(new InvalidRefreshTokenError());
+    const { user, newRaw } = outcome.value;
     const accessToken = await this.encrypter.sign(
       { sub: user.id.toString(), role: user.role, name: user.name },
       this.options.accessTokenTtlSeconds,
     );
     return right({
       accessToken,
-      refreshToken: outcome.value.newRaw,
+      refreshToken: newRaw,
       user: { id: user.id.toString(), name: user.name, email: user.email, role: user.role },
     });
   }

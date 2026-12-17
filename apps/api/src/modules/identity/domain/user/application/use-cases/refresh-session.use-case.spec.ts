@@ -1,4 +1,6 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { RefreshToken } from '@/modules/identity/domain/user/enterprise/entities/refresh-token';
+import { InMemoryRefreshTokensRepository } from '@test/in-memory/in-memory-refresh-tokens.repository';
 import { FakeEncrypter } from '@test/fakes/fake-encrypter';
 import { makeIdentityWorld } from '@test/support/identity-world';
 import { AuthenticateUserUseCase } from './authenticate-user.use-case';
@@ -105,7 +107,7 @@ describe('RefreshSessionUseCase', () => {
     expect(w.refreshTokens.items).toHaveLength(1);
   });
 
-  it('usuário apagado: inválido, sem rotacionar', async () => {
+  it('usuário apagado: inválido, sem rotacionar, e a família é revogada', async () => {
     w.users.items = [];
 
     const result = await sut.execute({ refreshToken: login });
@@ -113,6 +115,47 @@ describe('RefreshSessionUseCase', () => {
     expect(result.isLeft() && result.value.code).toBe('INVALID_REFRESH_TOKEN');
     expect(w.refreshTokens.items).toHaveLength(1);
     expect(w.refreshTokens.items[0]!.rotatedAt).toBeNull();
+    expect(w.refreshTokens.items.every((t) => t.revokedAt?.getTime() === w.dates.now().getTime())).toBe(
+      true,
+    );
+  });
+
+  it('carrega o usuário uma única vez por refresh', async () => {
+    const spy = vi.spyOn(w.users, 'findById');
+
+    await sut.execute({ refreshToken: login });
+
+    expect(spy).toHaveBeenCalledTimes(1);
+  });
+
+  it('corrida: se outra aba rotaciona entre a leitura e a rotação, responde ROTATED e não cria filho', async () => {
+    class RacingRepo extends InMemoryRefreshTokensRepository {
+      override async findByTokenHash(hash: string): Promise<RefreshToken | null> {
+        const found = await super.findByTokenHash(hash);
+        // A "outra aba" vence a corrida logo depois da nossa leitura.
+        const stored = this.items.find((t) => t.tokenHash === hash);
+        if (stored && !stored.rotatedAt) stored.markRotated(w.dates.now(), 'filho-da-outra-aba');
+        return found;
+      }
+    }
+    const racing = new RacingRepo();
+    racing.items = w.refreshTokens.items;
+    const racer = new RefreshSessionUseCase(
+      w.users,
+      racing,
+      w.encrypter,
+      w.tokenGenerator,
+      w.tokenHasher,
+      w.transactions,
+      w.dates,
+      w.options,
+    );
+
+    const result = await racer.execute({ refreshToken: login });
+
+    expect(result.isLeft() && result.value.code).toBe('REFRESH_TOKEN_ROTATED');
+    expect(racing.items).toHaveLength(1);
+    expect(racing.items[0]!.replacedById).toBe('filho-da-outra-aba');
   });
 
   describe('reuso de token já rotacionado', () => {

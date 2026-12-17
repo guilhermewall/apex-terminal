@@ -30,10 +30,11 @@ export class InMemoryRefreshTokensRepository extends RefreshTokensRepository {
     this.items.push(copyOf(token));
   }
 
-  async save(token: RefreshToken): Promise<void> {
-    const index = this.items.findIndex((t) => t.id.equals(token.id));
-    if (index >= 0) this.items[index] = copyOf(token);
-    else this.items.push(copyOf(token));
+  async markRotated(id: string, replacedById: string, now: Date): Promise<boolean> {
+    const stored = this.items.find((t) => t.id.toString() === id);
+    if (!stored || stored.isRotated || stored.isRevoked) return false;
+    stored.markRotated(now, replacedById);
+    return true;
   }
 
   async revokeFamily(familyId: string, now: Date): Promise<void> {
