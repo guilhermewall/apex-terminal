@@ -46,7 +46,7 @@
 - **Erros HTTP:** sempre no formato `{ statusCode, code, message, fields? }`, com `code` do catálogo `ErrorCode` de `@apex/contracts`.
 - **Commits:** Conventional Commits, um por tarefa no mínimo, terminando com `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 - **Senha do seed** para todos os usuários: `Apex@2026!`.
-- **Portas locais:** API em `3333`, Postgres em `5432`. Bancos `apex` (dev) e `apex_test` (testes).
+- **Portas locais:** API em `3333`, Postgres na porta do host `5433` (configurável por `APEX_DB_PORT`; o container usa 5432). Bancos `apex` (dev) e `apex_test` (testes).
 
 ## Foco de revisão
 
@@ -102,7 +102,7 @@ Testes unitários ficam ao lado do código (`*.spec.ts`). Integração em `apps/
   - workspaces `apps/*` e `packages/*`.
 
 - [ ] **Passo 1: Criar os arquivos de configuração.**
-  - O `docker-compose.yml` tem o serviço `postgres` com a imagem `postgres:16-alpine`, a porta `5432:5432`, `POSTGRES_USER=apex`, `POSTGRES_PASSWORD=apex`, `POSTGRES_DB=apex`, um volume nomeado e um healthcheck com `pg_isready`.
+  - O `docker-compose.yml` tem o serviço `postgres` com a imagem `postgres:16-alpine`, a porta `${APEX_DB_PORT:-5433}:5432`, `POSTGRES_USER=apex`, `POSTGRES_PASSWORD=apex`, `POSTGRES_DB=apex`, um volume nomeado e um healthcheck com `pg_isready`.
   - O `docker/postgres-init.sql` faz `CREATE DATABASE apex_test;` e é montado em `/docker-entrypoint-initdb.d/`.
   - O `turbo.json` define `build` (`dependsOn: ["^build"]`, `outputs: ["dist/**", ".next/**"]`), `typecheck` e `lint` (dependendo de `^build`), `test` e `test:e2e` (`cache: false` para e2e) e `dev` (`persistent: true`, `cache: false`).
 - [ ] **Passo 2: Verificar.** Rodar `pnpm install && pnpm db:up && docker compose exec postgres psql -U apex -lqt | cut -d '|' -f1 | grep -w apex_test`. Esperado: imprime `apex_test`.
@@ -182,7 +182,7 @@ Testes unitários ficam ao lado do código (`*.spec.ts`). Integração em `apps/
   - `envSchema` (Zod). Toda chave tem `.describe('<o que é> | <como obter>')`, usado na mensagem de erro:
     - `NODE_ENV` (`development|test|production`, default `development`)
     - `PORT` (default 3333)
-    - `DATABASE_URL` (url; default `postgresql://apex:apex@localhost:5432/apex` **só fora de produção**, igual ao docker-compose; obrigatória em produção)
+    - `DATABASE_URL` (url; default `postgresql://apex:apex@localhost:5433/apex` **só fora de produção**, igual ao docker-compose; obrigatória em produção)
     - `JWT_SECRET` (min 32; **sem default**; dica: `openssl rand -base64 48`)
     - `ACCESS_TOKEN_TTL_SECONDS` (default 900)
     - `REFRESH_TOKEN_TTL_DAYS` (default 7)
@@ -539,7 +539,7 @@ Testes unitários ficam ao lado do código (`*.spec.ts`). Integração em `apps/
   - `ALTER TABLE "Slot" ADD CONSTRAINT slot_no_overlap EXCLUDE USING gist ("resourceId" WITH =, tstzrange("startsAt","endsAt",'[)') WITH &&) WHERE ("deletedAt" IS NULL);`
   - `CREATE UNIQUE INDEX reservation_one_occupant_per_slot ON "Reservation" ("slotId") WHERE status IN ('CONFIRMED','CHECKED_IN','COMPLETED');`
   - Os nomes de tabela e coluna seguem o schema gerado; ajustar as aspas conforme `@@map`, se usado.
-- O `test/setup-e2e.ts` carrega `.env.test` (`DATABASE_URL=postgresql://apex:apex@localhost:5432/apex_test`) e roda `prisma migrate deploy` uma vez (`globalSetup`).
+- O `test/setup-e2e.ts` carrega `.env.test` (`DATABASE_URL=postgresql://apex:apex@localhost:5433/apex_test`) e roda `prisma migrate deploy` uma vez (`globalSetup`).
 
 - [ ] **Passo 1: Escrever o teste de integração que falha.**
   - `banco recusa dois slots sobrepostos do mesmo recurso`: INSERT direto via Prisma, esperando o erro de exclusion constraint.
@@ -793,7 +793,7 @@ Testes unitários ficam ao lado do código (`*.spec.ts`). Integração em `apps/
   - o link `/docs`
   - as credenciais
   - tabela de variáveis de ambiente: nome, obrigatória ou default, o que é;
-  - "Problemas comuns": porta 5432 ocupada, Docker parado, env inválida (mostrando a mensagem de erro do boot).
+  - "Problemas comuns": porta 5433 ocupada (trocar com `APEX_DB_PORT`), Docker parado, env inválida (mostrando a mensagem de erro do boot).
 - [ ] **Passo 4: Verificar.**
   - `pnpm --filter api test:e2e -- seed`: PASS.
   - `pnpm turbo lint typecheck test && pnpm --filter api test:e2e`: tudo verde.
