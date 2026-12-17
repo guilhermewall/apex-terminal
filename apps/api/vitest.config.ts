@@ -8,7 +8,7 @@ export default defineConfig({
   test: {
     globals: false,
     environment: 'node',
-    include: ['src/**/*.spec.ts'],
+    include: ['src/**/*.spec.ts', 'test/unit/**/*.spec.ts'],
     env: parseEnv(readFileSync(join(__dirname, '.env.test'), 'utf8')),
   },
   plugins: [swc.vite({ module: { type: 'es6' } })],
