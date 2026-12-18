@@ -24,7 +24,7 @@ import { AuthRateLimit, LoginRateLimit } from '@/infra/http/auth-rate-limit.deco
 import { CurrentUser } from '@/infra/http/auth/current-user.decorator';
 import { Public } from '@/infra/http/auth/public.decorator';
 import { Roles } from '@/infra/http/auth/roles.decorator';
-import { unwrap } from '@/infra/http/domain-error-http.exception';
+import { DomainErrorHttpException, unwrap } from '@/infra/http/domain-error-http.exception';
 import { errorStatusMap } from '@/infra/http/error-status.map';
 import { ZodValidationPipe } from '@/infra/http/zod-validation.pipe';
 import { createTestApp } from './helpers/create-test-app';
@@ -163,11 +163,17 @@ class TestController {
     throw new MethodNotAllowedException();
   }
 
+  /** Simula o login: só a senha `certa` passa; as demais são INVALID_CREDENTIALS. */
   @Public()
   @LoginRateLimit()
   @Post('login')
-  login(@Body() body: unknown) {
-    return { ok: true, body: typeof body };
+  login(@Body() body: { password?: unknown } | undefined) {
+    if (body?.password !== 'certa') {
+      throw new DomainErrorHttpException(
+        new TestDomainError(ErrorCode.INVALID_CREDENTIALS, 'E-mail ou senha incorretos.'),
+      );
+    }
+    return { ok: true };
   }
 
   @Public()
@@ -700,7 +706,7 @@ describe('infra HTTP', () => {
   });
 });
 
-describe('rate limit (throttlers "auth" e "login")', () => {
+describe('rate limit (throttler "auth" e balde de falhas do login)', () => {
   let app: INestApplication;
   const server = () => app.getHttpServer();
 
@@ -755,13 +761,13 @@ describe('rate limit (throttlers "auth" e "login")', () => {
     }
   });
 
-  it('o login limita por e-mail normalizado: o 6º bloqueia mesmo vindo de IPs diferentes', async () => {
-    const login = (email: string, ip: string) =>
+  it('o login limita falhas por e-mail normalizado: a 6ª bloqueia mesmo vinda de IPs diferentes', async () => {
+    const login = (email: string, ip: string, password = 'errada') =>
       request(server())
         .post('/t/login')
         .set('x-apex-bff-secret', BFF_SECRET)
         .set('x-apex-client-ip', ip)
-        .send({ email, password: 'qualquer' });
+        .send({ email, password });
 
     const variants = [
       'ana@apex.dev',
@@ -771,17 +777,28 @@ describe('rate limit (throttlers "auth" e "login")', () => {
       'ANA@APEX.DEV',
     ];
     for (const [i, email] of variants.entries()) {
-      expect((await login(email, `203.0.113.${i + 1}`)).status, email).toBe(201);
+      expect((await login(email, `203.0.113.${i + 1}`)).status, email).toBe(401);
     }
-    const blocked = await login('ana@apex.dev', '203.0.113.50');
+    const blocked = await login('ana@apex.dev', '203.0.113.50', 'certa');
     expect(blocked.status).toBe(429);
     expect(blocked.body.code).toBe('RATE_LIMITED');
-    expect((await login('outra@apex.dev', '203.0.113.50')).status).toBe(201);
+    expect(Number(blocked.headers['retry-after'])).toBeGreaterThan(0);
+    expect((await login('outra@apex.dev', '203.0.113.50', 'certa')).status).toBe(201);
   });
 
-  it('login sem e-mail no corpo cai no balde do IP', async () => {
+  it('login certo não consome o balde por e-mail; só o do IP', async () => {
+    const login = (ip: string) =>
+      request(server())
+        .post('/t/login')
+        .set('x-apex-bff-secret', BFF_SECRET)
+        .set('x-apex-client-ip', ip)
+        .send({ email: 'demo@apex.dev', password: 'certa' });
+    for (let i = 0; i < 12; i++) expect((await login(`198.51.100.${i + 1}`)).status).toBe(201);
+  });
+
+  it('login sem e-mail no corpo não toca o balde por e-mail: só o limite por IP vale', async () => {
     const noEmail = () => request(server()).post('/t/login').send({});
-    for (let i = 0; i < 5; i++) expect((await noEmail()).status).toBe(201);
+    for (let i = 0; i < 10; i++) expect((await noEmail()).status).toBe(401);
     expect((await noEmail()).status).toBe(429);
   });
 });

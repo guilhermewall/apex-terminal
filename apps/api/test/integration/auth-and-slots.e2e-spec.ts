@@ -268,6 +268,59 @@ describe('rate limit do login', () => {
     }
   });
 
+  it('6 logins bem-sucedidos seguidos no mesmo e-mail passam (só falhas contam no balde por e-mail)', async () => {
+    const limited = await freshApp();
+    try {
+      const user = await seedLoginUser(limited.get(PrismaService), { email: 'demo@apex.dev' });
+      for (let n = 1; n <= 6; n += 1) {
+        const res = await request(limited.getHttpServer())
+          .post('/auth/login')
+          .send({ email: user.email, password: SEED_PASSWORD });
+        expect(res.status, `login ${n}`).toBe(200);
+      }
+    } finally {
+      await limited.close();
+    }
+  });
+
+  it('5 falhas bloqueiam o e-mail: a 6ª tentativa dá 429 mesmo com a senha certa', async () => {
+    const limited = await freshApp();
+    try {
+      await seedLoginUser(limited.get(PrismaService), { email: 'alvo@apex.dev' });
+      const attempt = (password: string) =>
+        request(limited.getHttpServer())
+          .post('/auth/login')
+          .send({ email: 'Alvo@Apex.dev', password });
+      for (let n = 1; n <= 5; n += 1) {
+        expect((await attempt('Senha@Errada1')).status, `falha ${n}`).toBe(401);
+      }
+      const blocked = await attempt(SEED_PASSWORD);
+      expect(blocked.status).toBe(429);
+      expect(blocked.body).toMatchObject({ statusCode: 429, code: 'RATE_LIMITED' });
+      expect(blocked.headers['retry-after']).toBeDefined();
+    } finally {
+      await limited.close();
+    }
+  });
+
+  it('falhas no e-mail A não afetam o e-mail B', async () => {
+    const limited = await freshApp();
+    try {
+      const prisma = limited.get(PrismaService);
+      await seedLoginUser(prisma, { email: 'a@apex.dev' });
+      const b = await seedLoginUser(prisma, { email: 'b@apex.dev' });
+      const login = (email: string, password: string) =>
+        request(limited.getHttpServer()).post('/auth/login').send({ email, password });
+      for (let n = 1; n <= 5; n += 1) {
+        expect((await login('a@apex.dev', 'Senha@Errada1')).status).toBe(401);
+      }
+      expect((await login(b.email, SEED_PASSWORD)).status).toBe(200);
+      expect((await login('a@apex.dev', SEED_PASSWORD)).status).toBe(429);
+    } finally {
+      await limited.close();
+    }
+  });
+
   it('tentativas repetidas para o mesmo e-mail (6ª em 1 min) dão 429 antes do limite por IP', async () => {
     const limited = await freshApp();
     try {

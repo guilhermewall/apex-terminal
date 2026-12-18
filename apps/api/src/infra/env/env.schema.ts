@@ -89,7 +89,7 @@ const envObject = z.object({
     'duração da janela do rate limit, em segundos | informe um inteiro positivo',
   ),
   LOGIN_EMAIL_RATE_LIMIT: blankAsUnset(z.coerce.number().int().positive().default(5)).describe(
-    'tentativas de login por janela para o mesmo e-mail | informe um inteiro positivo',
+    'falhas de login por janela para o mesmo e-mail | informe um inteiro positivo',
   ),
   LOG_LEVEL: blankAsUnset(
     z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),

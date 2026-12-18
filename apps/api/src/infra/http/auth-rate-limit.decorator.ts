@@ -1,11 +1,10 @@
-import { applyDecorators, UseGuards } from '@nestjs/common';
-import { SkipThrottle } from '@nestjs/throttler';
+import { applyDecorators, UseGuards, UseInterceptors } from '@nestjs/common';
 import { AuthThrottlerGuard } from './auth-throttler.guard';
-import { LOGIN_THROTTLER } from './rate-limit.constants';
+import { LoginFailureThrottleInterceptor } from './login-failure-throttle.interceptor';
 
-/** Limite por IP do cliente (throttler `auth`). Opt-in por rota, nunca global. */
-export const AuthRateLimit = () =>
-  applyDecorators(UseGuards(AuthThrottlerGuard), SkipThrottle({ [LOGIN_THROTTLER]: true }));
+/** Limite por IP do cliente (throttler `auth`): conta toda requisição. Opt-in por rota. */
+export const AuthRateLimit = () => applyDecorators(UseGuards(AuthThrottlerGuard));
 
-/** Para o login: o limite por IP (`auth`) mais o limite por e-mail (`login`). */
-export const LoginRateLimit = () => applyDecorators(UseGuards(AuthThrottlerGuard));
+/** Para o login: o limite por IP (`auth`) mais o balde por e-mail, que conta só as falhas. */
+export const LoginRateLimit = () =>
+  applyDecorators(AuthRateLimit(), UseInterceptors(LoginFailureThrottleInterceptor));

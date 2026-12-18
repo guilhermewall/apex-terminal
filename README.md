@@ -98,7 +98,7 @@ Ficam em `apps/api/.env` (criado pelo `pnpm setup`; o modelo é `apps/api/.env.e
 | `BFF_SHARED_SECRET`           | **obrigatória** (gerada pelo `pnpm setup`)            | Segredo que o BFF envia à API para ela confiar no IP do cliente no rate limit (mínimo 32). O front usa o mesmo.    |
 | `AUTH_RATE_LIMIT`             | `10`                                                  | Requisições por janela, por IP, nas rotas de auth.                                                                 |
 | `AUTH_RATE_TTL_SECONDS`       | `60`                                                  | Duração da janela do rate limit, em segundos.                                                                      |
-| `LOGIN_EMAIL_RATE_LIMIT`      | `5`                                                   | Tentativas de login por janela para o mesmo e-mail.                                                                |
+| `LOGIN_EMAIL_RATE_LIMIT`      | `5`                                                   | Falhas de login (credenciais inválidas) por janela para o mesmo e-mail; login certo não conta.                    |
 | `LOG_LEVEL`                   | `info`                                                | Nível de log: `fatal`, `error`, `warn`, `info`, `debug`, `trace` ou `silent`.                                      |
 
 Fora do schema da API (usadas pelas ferramentas):
@@ -181,7 +181,7 @@ O PDF define o núcleo; o que segue foi decidido além dele ou em desacordo com 
 ### Rate limit
 
 - Nas rotas de auth, por **IP do cliente**. O tráfego chega pelo BFF (o servidor do front), então o IP real viaja num header, e só é aceito quando acompanhado do `BFF_SHARED_SECRET` (comparação em tempo constante); sem o segredo, usa-se o IP da conexão. Do contrário qualquer cliente forjaria o próprio balde.
-- No login há um segundo balde **por e-mail**, que segura tentativa de adivinhar a senha de uma conta mesmo vinda de vários IPs.
+- No login há um segundo balde **por e-mail** que conta **só as falhas** (`INVALID_CREDENTIALS`): segura quem tenta adivinhar a senha de uma conta mesmo vindo de vários IPs, sem bloquear várias pessoas entrando certo na mesma conta de demonstração. Atingido o limite, o e-mail fica bloqueado até a janela (aberta pela primeira falha) fechar, inclusive para a senha certa. Um login certo não zera o balde, para um acerto no meio não devolver tentativas a quem está adivinhando. O balde por IP continua contando toda requisição.
 - O contador é **em memória**: vale para uma instância só. Com várias réplicas, cada uma teria o seu limite; trocar o armazenamento por Redis resolve.
 
 ### Banco
