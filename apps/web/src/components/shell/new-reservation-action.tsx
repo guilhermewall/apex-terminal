@@ -9,7 +9,7 @@ import Link from 'next/link';
 export function NewReservationAction({ role }: { role: Role }) {
   if (role === 'VIEWER') {
     return (
-      <span className="rounded-button bg-white/10 px-3.5 py-2.5 text-sm text-on-navy-subtle">
+      <span className="rounded-button bg-white/10 px-3.5 py-2.5 text-sm/[normal] text-on-navy-subtle">
         Acesso de leitura
       </span>
     );

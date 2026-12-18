@@ -23,13 +23,25 @@ const TONE_CLASSES: Record<StatusTone, { badge: string; dot: string }> = {
   },
 };
 
+/** Ponto de cada status (também nas abas de filtro da listagem). */
+export const STATUS_DOT_CLASS: Record<StatusTone, string> = {
+  pending: TONE_CLASSES.pending.dot,
+  confirmed: TONE_CLASSES.confirmed.dot,
+  'checked-in': TONE_CLASSES['checked-in'].dot,
+  completed: TONE_CLASSES.completed.dot,
+  cancelled: TONE_CLASSES.cancelled.dot,
+};
+
 /**
  * Selo de status: ponto + rótulo (nunca só a cor), raio 999, 500.
- * - `sm`: mobile (MobileDetail/MobileList), 12px, ponto 6, 5px 10px.
+ * - `xs`: cartão da listagem no celular (MobileList.dc.html:95-96), 12px, ponto 6, 4px 10px, altura
+ *   de linha normal.
+ * - `sm`: mobile (MobileDetail), 12px, ponto 6, 5px 10px.
  * - `md`: tabela da listagem, 13px, ponto 7, 5px 11px.
  * - `lg`: canhoto do Detalhe, 14px, ponto 8, 7px 14px.
  */
 const SIZES = {
+  xs: { badge: 'gap-1.5 px-2.5 py-1 text-[12px] leading-[normal]', dot: 'size-1.5' },
   sm: { badge: 'gap-1.5 px-2.5 py-[5px] text-xs', dot: 'size-1.5' },
   md: { badge: 'gap-[7px] px-[11px] py-[5px] text-[13px]', dot: 'size-[7px]' },
   lg: { badge: 'gap-2 px-3.5 py-[7px] text-sm', dot: 'size-2' },

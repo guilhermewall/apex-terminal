@@ -18,3 +18,14 @@ describe('StatusBadge', () => {
     },
   );
 });
+
+describe('StatusBadge tamanhos', () => {
+  it('xs (cartão do MobileList): 4px 10px e altura de linha normal', () => {
+    render(<StatusBadge status="PENDING" size="xs" />);
+    const badge = screen.getByText('Pendente');
+    expect(badge.className).toContain('py-1');
+    expect(badge.className).toContain('px-2.5');
+    expect(badge.className).toContain('leading-[normal]');
+    expect(badge.className).not.toContain('py-[5px]');
+  });
+});
