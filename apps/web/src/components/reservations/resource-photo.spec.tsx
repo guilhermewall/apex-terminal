@@ -149,4 +149,47 @@ describe('ResourcePhoto', () => {
     expect(frame.querySelector('svg')).toHaveAttribute('width', '56');
     expect(frame.querySelector('svg')).toHaveAttribute('stroke-width', '1.2');
   });
+
+  it('peça do mosaico (`.ph`, ResourceGallery.dc.html:13): enche a célula, 13px, respiro 8px', () => {
+    render(
+      <ResourcePhoto
+        variant="tile"
+        photo={{ src: null, alt: 'A — foto 1 de 3', caption: 'A — foto 1 de 3' }}
+      />,
+    );
+    const slot = document.querySelector('[data-picture-slot]') as HTMLElement;
+    expect(slot.parentElement).toHaveClass('size-full');
+    expect(slot).toHaveClass('bg-photo-placeholder', 'p-2', 'text-[13px]', 'text-center');
+  });
+
+  it('slide do carrossel (`.cs`, MobileResource.dc.html:16): 14px, respiro 16px, encaixe no início', () => {
+    render(
+      <ResourcePhoto
+        variant="slide"
+        photo={{ src: null, alt: 'A — foto 1 de 3', caption: 'A — foto 1 de 3' }}
+      />,
+    );
+    const slot = document.querySelector('[data-picture-slot]') as HTMLElement;
+    expect(slot.parentElement).toHaveClass('h-full', 'shrink-0', 'basis-full', 'snap-start');
+    expect(slot).toHaveClass('bg-photo-placeholder', 'p-4', 'text-[14px]');
+  });
+
+  it('lightbox (`.lbph`, ResourceGallery.dc.html:14): placeholder escuro e foto inteira (contain)', () => {
+    const { rerender } = render(
+      <ResourcePhoto
+        variant="lightbox"
+        photo={{ src: null, alt: 'A — foto 2 de 3', caption: 'A — foto 2 de 3' }}
+      />,
+    );
+    const slot = document.querySelector('[data-picture-slot]') as HTMLElement;
+    expect(slot).toHaveClass(
+      'bg-lightbox-placeholder',
+      'text-photo-placeholder-dark-text',
+      'text-[15px]',
+    );
+    rerender(
+      <ResourcePhoto variant="lightbox" photo={{ src: '/a/2.webp', alt: 'A — foto 2 de 3' }} />,
+    );
+    expect(screen.getByRole('img', { name: 'A — foto 2 de 3' })).toHaveClass('object-contain');
+  });
 });

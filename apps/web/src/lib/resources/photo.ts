@@ -41,6 +41,24 @@ export function resolveResourcePhoto(
   };
 }
 
+/**
+ * Fotos da galeria do recurso (ResourceGallery.dc.html, MobileResource.dc.html), na ordem do
+ * `gallery`; sem galeria, a capa vira a única foto. Mesma checagem de arquivo em public/ da capa:
+ * o que ainda não existe (Plano 5) vira o placeholder. Sem legenda por foto até o Plano 5, o
+ * texto alternativo e a legenda do placeholder são "{nome} — foto {i} de {n}". Serviços também
+ * mostram as fotos aqui (o ícone do tipo é só da capa dos cards).
+ */
+export function resolveGalleryPhotos(
+  resource: Pick<ResourceResponse, 'name' | 'coverImage' | 'gallery'>,
+  { publicDir = join(process.cwd(), 'public') }: { publicDir?: string } = {},
+): ResourcePhotoData[] {
+  const paths = resource.gallery.length > 0 ? resource.gallery : [resource.coverImage];
+  return paths.map((path, index) => {
+    const alt = `${resource.name} — foto ${index + 1} de ${paths.length}`;
+    return { src: existsInPublic(publicDir, path) ? path : null, alt, caption: alt };
+  });
+}
+
 /** Foto cheia da Home (Home.dc.html:53): entra quando o arquivo existir em public/ (Plano 5). */
 export const HOME_PHOTO = '/terminal/patio.webp';
 const HOME_CAPTION = 'Terminal E — pátio ao entardecer, jato executivo no gate';
