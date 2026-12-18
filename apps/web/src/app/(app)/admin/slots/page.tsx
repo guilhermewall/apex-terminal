@@ -28,6 +28,7 @@ import {
   parseBoardQuery,
   type BoardSelection,
   type RawSearchParams,
+  rawHref,
   rawTimes,
   reconcileSelection,
 } from '@/lib/admin/board-query';
@@ -131,6 +132,9 @@ export default async function AdminSlotsPage({
   // Um limite de Suspense novo a cada resposta (não só a cada URL): um refresh da mesma URL também
   // travava a transição quando reaproveitava o limite.
   const regionKey = `${boardHref(query.date, selection, query.focusResourceId)}#${result.fetchedAt}`;
+  // O endereço cru que esta resposta leu: o provedor reconhece por ele a página que uma mutação
+  // pediu (e ignora a resposta da própria action, no endereço de origem).
+  const renderedHref = rawHref(params);
   // A proposta do mapa sem novo slot na URL: a seleção `new` reconciliada, ou a janela que o
   // painel de novo slot sugere sem seleção (desktop): o mapa e o formulário sempre concordam.
   const proposal: LiveProposalProps = {
@@ -210,6 +214,7 @@ export default async function AdminSlotsPage({
               selection={selection}
               stateHref={stateHref}
               regionKey={regionKey}
+              renderedHref={renderedHref}
             />
           </Suspense>
         </div>
@@ -223,6 +228,7 @@ export default async function AdminSlotsPage({
               selection={selection}
               stateHref={stateHref}
               regionKey={regionKey}
+              renderedHref={renderedHref}
               proposal={proposal}
             />
           </Suspense>
@@ -242,6 +248,7 @@ async function DesktopData({
   selection,
   stateHref,
   regionKey,
+  renderedHref,
   proposal,
 }: RegionProps & { proposal: LiveProposalProps }) {
   return (
@@ -267,7 +274,7 @@ async function DesktopData({
         />
       </aside>
       {/* Depois do PanelFocus: o foco já viu esta resposta quando o provedor destrava. */}
-      <RegionArrived token={regionKey} />
+      <RegionArrived token={regionKey} href={renderedHref} />
     </>
   );
 }
@@ -279,6 +286,7 @@ type RegionProps = {
   stateHref: string;
   /** A chave da região: `RegionArrived` avisa o provedor que esta resposta chegou. */
   regionKey: string;
+  renderedHref: string;
 };
 
 /** O <aside> do painel: `PanelFocus` sabe se o foco estava dentro dele antes de remontar. */
@@ -289,10 +297,17 @@ const PANEL_CONTAINER_ID = 'selection-panel';
  * (MobileAdminSlots.dc.html:44-78). A folha do slot ou do novo slot abre por cima quando há
  * seleção (:80-161); fechar volta ao dia, com o mesmo recurso em foco.
  */
-async function MobileData({ view, panel, selection, stateHref, regionKey }: RegionProps) {
+async function MobileData({
+  view,
+  panel,
+  selection,
+  stateHref,
+  regionKey,
+  renderedHref,
+}: RegionProps) {
   return (
     <>
-      <RegionArrived token={regionKey} />
+      <RegionArrived token={regionKey} href={renderedHref} />
       <PanelSheet
         open={selection.kind !== 'none'}
         closeHref={boardHref(view.date, { kind: 'none' }, view.focus?.resourceId ?? null)}

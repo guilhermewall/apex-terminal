@@ -25,7 +25,7 @@ import {
   RegionArrived,
   usePanelAction,
 } from './panel-feedback';
-import { PanelFocus } from './panel/panel-focus';
+import { PanelFocus, takeSheetMutation } from './panel/panel-focus';
 
 const action = vi.fn<(prev: AdminActionResult, data: FormData) => Promise<AdminActionResult>>();
 
@@ -51,7 +51,7 @@ function Region({ href }: { href: string | null }) {
   return (
     <>
       {href && <p>Página nova</p>}
-      <RegionArrived token={href ?? 'inicial'} />
+      <RegionArrived token={href ?? 'inicial'} href={href ?? ORIGIN} />
     </>
   );
 }
@@ -69,6 +69,9 @@ const region = (href: string | null) => (
     <Region href={href} />
   </Suspense>
 );
+
+/** O endereço em que a mutação é disparada (a página que a resposta da action relê). */
+const ORIGIN = '/admin/slots?date=2026-12-17&slot=a';
 
 const agir = () => screen.getByRole('button', { name: 'Agir' });
 
@@ -219,7 +222,7 @@ describe('usePanelAction (navegação no cliente, sem redirect)', () => {
             targetId="panel-heading"
             feedbackIds={['aside-panel-feedback', 'aside-panel-notice']}
           />
-          <RegionArrived token={href ?? 'inicial'} />
+          <RegionArrived token={href ?? 'inicial'} href={href ?? ORIGIN} />
         </>
       );
     }
@@ -265,7 +268,7 @@ describe('usePanelAction (navegação no cliente, sem redirect)', () => {
             <AdminFeedbackProvider selectionKey="slot:a">
               <Button selection="slot:a" />
               {href && <p>Página nova</p>}
-              <RegionArrived token={href ?? 'inicial'} />
+              <RegionArrived token={href ?? 'inicial'} href={href ?? ORIGIN} />
             </AdminFeedbackProvider>
           )}
         </HeldRouter>
@@ -285,7 +288,7 @@ describe('usePanelAction (navegação no cliente, sem redirect)', () => {
       render(
         <AdminFeedbackProvider selectionKey="slot:a">
           <Button selection="slot:a" />
-          <RegionArrived token="inicial" />
+          <RegionArrived token="inicial" href={ORIGIN} />
         </AdminFeedbackProvider>,
       );
       await act(async () => {
@@ -300,6 +303,94 @@ describe('usePanelAction (navegação no cliente, sem redirect)', () => {
       expect(replace).toHaveBeenCalledWith('/admin/slots?date=2026-12-17&slot=b', {
         scroll: false,
       });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('a resposta da própria action (outro token, mesmo endereço) chega no meio: continua travado e empurrando', async () => {
+    let ready = false;
+    const never = new Promise<void>(() => {});
+    let respond: () => void = () => {};
+    /** A região que a resposta revalidada da action monta: token novo, endereço de origem. */
+    function ActionResponse() {
+      const [n, setN] = useState(0);
+      respond = () => setN((v) => v + 1);
+      return n > 0 ? <RegionArrived token={`acao-${n}`} href={ORIGIN} /> : null;
+    }
+    function HeldRouter({ children }: { children: (href: string | null) => ReactNode }) {
+      const [href, setHref] = useState<string | null>(null);
+      navigateTo = setHref;
+      if (href && !ready) use(never);
+      return <>{children(href)}</>;
+    }
+    action.mockResolvedValue({ ok: true, href: '/admin/slots?date=2026-12-17&slot=b' });
+    render(
+      <Suspense fallback={<p>Carregando</p>}>
+        <HeldRouter>
+          {(href) => (
+            <AdminFeedbackProvider selectionKey="slot:a">
+              <Button selection="slot:a" />
+              <ActionResponse />
+              {href && <p>Página nova</p>}
+              <RegionArrived token={href ?? 'inicial'} href={href ?? ORIGIN} />
+            </AdminFeedbackProvider>
+          )}
+        </HeldRouter>
+      </Suspense>,
+    );
+    await userEvent.setup().click(agir());
+    await waitFor(() => expect(replace).toHaveBeenCalledOnce());
+    await act(async () => respond());
+    expect(agir()).toBeDisabled();
+    ready = true;
+    expect(await screen.findByText('Página nova', {}, { timeout: 1000 })).toBeInTheDocument();
+    await waitFor(() => expect(agir()).toBeEnabled());
+  });
+
+  it('o usuário abre outra página no meio da navegação: destrava e a mutação não vale mais', async () => {
+    let other: () => void = () => {};
+    function Elsewhere() {
+      const [shown, setShown] = useState(false);
+      other = () => setShown(true);
+      return shown ? (
+        <RegionArrived token="outra" href="/admin/slots?date=2026-12-17&slot=c" />
+      ) : null;
+    }
+    const target = '/admin/slots?date=2026-12-17&slot=b';
+    action.mockResolvedValue({ ok: true, href: target });
+    render(
+      <AdminFeedbackProvider selectionKey="slot:a">
+        <Button selection="slot:a" />
+        <Elsewhere />
+        <RegionArrived token="inicial" href={ORIGIN} />
+      </AdminFeedbackProvider>,
+    );
+    await userEvent.setup().click(agir());
+    await waitFor(() => expect(replace).toHaveBeenCalledOnce());
+    expect(agir()).toBeDisabled();
+    await act(async () => other());
+    await waitFor(() => expect(agir()).toBeEnabled());
+    // A cópia da folha também foi descartada: a página pedida não abre mais "como resultado".
+    expect(takeSheetMutation(target)).toBe(false);
+  });
+
+  it('o teto de tempo descarta as duas cópias da mutação (desktop e folha)', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const target = '/admin/slots?date=2026-12-17&slot=b';
+      action.mockResolvedValue({ ok: true, href: target });
+      render(
+        <AdminFeedbackProvider selectionKey="slot:a">
+          <Button selection="slot:a" />
+          <RegionArrived token="inicial" href={ORIGIN} />
+        </AdminFeedbackProvider>,
+      );
+      await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).click(agir());
+      await waitFor(() => expect(replace).toHaveBeenCalledOnce());
+      await act(async () => vi.advanceTimersByTime(NAVIGATION_TIMEOUT_MS));
+      expect(agir()).toBeEnabled();
+      expect(takeSheetMutation(target)).toBe(false);
     } finally {
       vi.useRealTimers();
     }

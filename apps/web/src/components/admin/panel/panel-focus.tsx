@@ -47,21 +47,13 @@ export function expectPanelAt(href: string) {
   if (sheetMutation) sheetMutation = { target: href };
 }
 
-/** A action voltou sem trocar a página (rede, 403): nada vai remontar, nada a fazer depois. */
+/**
+ * A mutação não vale mais (as duas cópias, desktop e folha): a action voltou sem trocar a página
+ * (rede, 403), a página pedida não chegou no teto de tempo, ou o usuário abriu outra no meio.
+ */
 export function clearPanelMutation() {
   mutation = null;
   sheetMutation = null;
-}
-
-/**
- * A página pedida depois da action não chegou no teto de tempo (o provedor avisa): a mutação não
- * vale para remontagens futuras. Não é chamado na chegada de uma região: a transição do roteador
- * termina já com o esqueleto da região nova, antes de `PanelFocus` montar, e limpar ali levava o
- * foco ao título em vez da nota (rodada 2). Uma mutação cujo destino nunca chega só valeria se o
- * mesmo endereço voltasse; a próxima mutação a substitui.
- */
-export function endPanelNavigation() {
-  mutation = null;
 }
 
 /** Os controles do painel que relêem a página (Recurso, Data) chamam antes de navegar. */

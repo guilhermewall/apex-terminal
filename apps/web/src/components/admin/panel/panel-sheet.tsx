@@ -71,14 +71,14 @@ export function PanelSheet({
               // digitar (ex.: trocou o recurso) e o foco fica no primeiro controle.
               // Depois de uma mutação sem banner nem aviso (ex.: criar), o título da folha, como
               // o título do card no desktop (R10); sem mutação, o padrão do Radix.
-              const mutation = takeSheetMutation(stateHref);
-              const result =
-                document.getElementById(feedbackId('sheet')) ??
-                document.getElementById(noticeId('sheet')) ??
-                (mutation
-                  ? (document.getElementById('sheet-ns-err') ??
-                    document.getElementById(PANEL_HEADING_ID.sheet))
-                  : null);
+              // Só logo depois de uma mutação (`takeSheetMutation`): fora disso, um banner ou aviso
+              // que ainda esteja na tela não rouba o foco do diálogo.
+              const result = takeSheetMutation(stateHref)
+                ? (document.getElementById(feedbackId('sheet')) ??
+                  document.getElementById(noticeId('sheet')) ??
+                  document.getElementById('sheet-ns-err') ??
+                  document.getElementById(PANEL_HEADING_ID.sheet))
+                : null;
               if (!result) return;
               event.preventDefault();
               result.focus({ preventScroll: true });

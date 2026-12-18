@@ -179,11 +179,11 @@ describe('PanelFocus', () => {
   });
 
   it('a navegação terminou sem chegar ao destino: a mutação não vale para depois', async () => {
-    const { PanelFocus, markPanelMutation, expectPanelAt, endPanelNavigation } = await loadModule();
+    const { PanelFocus, markPanelMutation, expectPanelAt, clearPanelMutation } = await loadModule();
     render(region(PanelFocus, 'slot:a')).unmount();
     markPanelMutation();
     expectPanelAt('/admin/slots?date=d&slot=b');
-    endPanelNavigation();
+    clearPanelMutation();
     render(region(PanelFocus, 'slot:a', { feedback: true }));
     expect(document.body).toHaveFocus();
   });

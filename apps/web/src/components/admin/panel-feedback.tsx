@@ -17,12 +17,7 @@ import { cx } from '@/components/ui/cx';
 import { sameBoardHref } from '@/lib/admin/board-query';
 import type { AdminActionResult } from '@/lib/admin/mutations';
 import type { PanelVariant } from '@/lib/admin/panel';
-import {
-  clearPanelMutation,
-  endPanelNavigation,
-  expectPanelAt,
-  markPanelMutation,
-} from './panel/panel-focus';
+import { clearPanelMutation, expectPanelAt, markPanelMutation } from './panel/panel-focus';
 import { feedbackId } from './panel/styles';
 
 /**
@@ -52,8 +47,8 @@ type Ctx = {
   settle: (key: string, result: AdminActionResult) => void;
   /** Vai para o estado que a action pediu (`router.replace`, depois do commit da resposta dela). */
   navigate: (href: string) => void;
-  /** Uma região da página montou com este token (uma resposta do servidor chegou). */
-  regionArrived: (token: string) => void;
+  /** Uma região da página montou: o token da resposta e o endereço que ela leu. */
+  regionArrived: (token: string, href: string) => void;
 };
 
 const AdminFeedbackContext = createContext<Ctx>({
@@ -72,12 +67,12 @@ const NUDGE_MS = 150;
 
 /**
  * Fica dentro da região com chave da página: monta a cada resposta do servidor e avisa o provedor
- * (`token` = a chave da região). É o sinal de que a navegação depois de uma mutação chegou, sem
- * depender do fim de uma transição.
+ * (`token` = a chave da região; `href` = o endereço cru que a página leu, com o aviso). É o sinal
+ * de que a navegação depois de uma mutação chegou, sem depender do fim de uma transição.
  */
-export function RegionArrived({ token }: { token: string }) {
+export function RegionArrived({ token, href }: { token: string; href: string }) {
   const { regionArrived } = useAdminFeedback();
-  useEffect(() => regionArrived(token), [regionArrived, token]);
+  useEffect(() => regionArrived(token, href), [regionArrived, token, href]);
   return null;
 }
 
@@ -92,12 +87,11 @@ export function AdminFeedbackProvider({
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   // Otimista: a action roda numa transição, e um setState comum só apareceria no fim dela.
   const [acting, setBusy] = useOptimistic(false);
-  // A navegação que a action pediu: `href` até ser disparada; depois, o token da região que
-  // estava na tela (`from`), à espera de uma região nova.
-  const [nav, setNav] = useState<{ href: string | null; from: string | null } | null>(null);
-  // O token da última região que montou (`RegionArrived`): uma resposta do servidor chegou.
-  const [arrived, setArrived] = useState<string | null>(null);
-  const arrivedRef = useRef<string | null>(null);
+  // A navegação que a action pediu: o destino (`target`), o endereço em que a mutação foi
+  // disparada (`origin`) e se o `router.replace` já saiu (`sent`).
+  const [nav, setNav] = useState<{ target: string; origin: string; sent: boolean } | null>(null);
+  // A última região que montou (`RegionArrived`): o token da resposta e o endereço que ela leu.
+  const [arrived, setArrived] = useState<{ token: string; href: string } | null>(null);
   const busy = acting || nav !== null;
 
   // A navegação começa depois do commit da resposta da action (a fila do roteador já terminou a
@@ -109,14 +103,20 @@ export function AdminFeedbackProvider({
   const dispatch = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => clearTimeout(dispatch.current ?? undefined), []);
   useEffect(() => {
-    if (!nav?.href) return;
-    const href = nav.href;
-    setNav({ href: null, from: arrivedRef.current });
-    dispatch.current = setTimeout(() => router.replace(href, { scroll: false }), 0);
+    if (!nav || nav.sent) return;
+    const { target } = nav;
+    setNav({ ...nav, sent: true });
+    dispatch.current = setTimeout(() => router.replace(target, { scroll: false }), 0);
   }, [nav, router]);
 
-  // Destrava quando uma região nova monta depois do disparo (a página pedida, ou outra que o
-  // usuário abriu no meio). Enquanto espera:
+  // Quando destravar, pelo ENDEREÇO que a região que chegou leu (não pelo token: a resposta
+  // revalidada da própria action também monta uma região nova, no endereço de origem, e pode
+  // chegar antes ou depois do disparo):
+  // - o destino chegou: destrava;
+  // - o endereço de origem (a resposta da action, ou outra releitura dele): continua esperando;
+  // - outro endereço (o usuário abriu outra página no meio): destrava, e a mutação não vale mais
+  //   para o foco.
+  // Enquanto espera:
   // - um "empurrão" a cada NUDGE_MS: a sonda de produção mostrou a navegação de "criar" parada
   //   com o RSC já recebido, até QUALQUER outra atualização acontecer (o setState do teto de tempo
   //   a soltava em exatos 10 s; um resize da janela soltava um "remover" preso). Toda atualização
@@ -125,15 +125,20 @@ export function AdminFeedbackProvider({
   // - o teto de tempo: se nada chegar, os botões destravam e nunca ficam presos.
   const [, nudge] = useState(0);
   useEffect(() => {
-    if (!nav || nav.href !== null) return;
-    if (arrived !== nav.from) {
+    if (!nav?.sent) return;
+    if (arrived && sameBoardHref(arrived.href, nav.target)) {
       setNav(null);
+      return;
+    }
+    if (arrived && !sameBoardHref(arrived.href, nav.origin)) {
+      setNav(null);
+      clearPanelMutation();
       return;
     }
     const ticker = setInterval(() => nudge((n) => n + 1), NUDGE_MS);
     const timer = setTimeout(() => {
       setNav(null);
-      endPanelNavigation();
+      clearPanelMutation();
     }, NAVIGATION_TIMEOUT_MS);
     return () => {
       clearInterval(ticker);
@@ -159,11 +164,14 @@ export function AdminFeedbackProvider({
     setFeedback(result.ok ? null : { key, result });
   }, []);
 
-  const navigate = useCallback((href: string) => setNav({ href, from: null }), []);
-  const regionArrived = useCallback((token: string) => {
-    arrivedRef.current = token;
-    setArrived(token);
-  }, []);
+  const navigate = useCallback(
+    (target: string) => setNav({ target, origin: here(), sent: false }),
+    [],
+  );
+  const regionArrived = useCallback(
+    (token: string, href: string) => setArrived({ token, href }),
+    [],
+  );
 
   const value = useMemo(
     () => ({ feedback, busy, begin, settle, navigate, regionArrived }),

@@ -157,7 +157,13 @@ describe('PanelSheet (celular)', () => {
     expect(screen.getByRole('button', { name: 'Fechar' })).toBeInTheDocument();
   });
 
+  it('aviso na tela sem mutação agora (ex.: reabriu a mesma URL): o foco não pula para ele', () => {
+    renderSheet({ ...NEW, notice: 'Slot das 14:00 às 16:00 removido do Hangar 3.' });
+    expect(screen.getByRole('status')).not.toHaveFocus();
+  });
+
   it('depois de remover: a folha abre com o foco na nota verde (raio 12)', () => {
+    markPanelMutation();
     renderSheet({ ...NEW, notice: 'Slot das 14:00 às 16:00 removido do Hangar 3.' });
     const note = screen.getByRole('status');
     expect(note).toHaveAttribute('id', 'sheet-panel-notice');

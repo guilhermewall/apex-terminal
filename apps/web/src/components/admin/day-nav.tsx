@@ -31,6 +31,7 @@ export function DayNav({
   const params = useSearchParams();
   const live = parseBoardQuery(Object.fromEntries(params.entries()), new Date());
   // Com início ou fim na URL, ela manda (inclusive o horário inválido, que não segue como slot).
+  // Numa URL inválida aberta direto, o mapa mostra a janela sugerida e as setas não levam slot.
   const urlHasTimes = params.has('start') || params.has('end');
   const current = selection.kind !== 'slot' && urlHasTimes ? live.selection : selection;
   return (
