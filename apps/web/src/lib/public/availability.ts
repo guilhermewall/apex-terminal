@@ -1,0 +1,160 @@
+import 'server-only';
+import {
+  type LocalDate,
+  type ResourceResponse,
+  type ResourceType,
+  type SlotResponse,
+  slotResponse,
+} from '@apex/contracts';
+import { z } from 'zod';
+import type { ResourcePhotoData } from '@/components/reservations/resource-photo';
+import { publicCache } from '@/lib/api/cache-policy';
+import { apiFetch } from '@/lib/api/server';
+import { formatTime, noonInSaoPaulo, toLocalDate } from '@/lib/format/datetime';
+import { fetchResources } from '@/lib/reservations/new-data';
+import { resolveResourcePhoto } from '@/lib/resources/photo';
+import type { DayPeriod, PublicSearch, PublicType } from './search';
+
+/**
+ * Loaders da página pública. Só falam com `/resources` e `GET /slots?` (públicos, sem token,
+ * com `publicCache`): o único dado de ocupação que existe aqui é o `available` do slot, nunca
+ * reserva, passageiro ou pedido pendente.
+ */
+
+type GroupKey = Exclude<PublicType, 'ALL'>;
+export type PublicResourceCard = {
+  resource: ResourceResponse;
+  photo: ResourcePhotoData;
+  /** Mais pessoas do que a capacidade: o card fica esmaecido, mas os horários continuam. */
+  overCapacity: boolean;
+  times: { slotId: string; time: string }[];
+  /** Primeiro dia (até 7 à frente) com horário livre, quando o dia buscado não tem. */
+  nextDay: { date: LocalDate; time: string } | null;
+};
+export type ResourceGroup = { key: GroupKey; resources: PublicResourceCard[] };
+export type NextFree = {
+  slotId: string;
+  resourceId: string;
+  startsAt: string;
+  date: LocalDate;
+  time: string;
+};
+export type PublicAvailability = {
+  groups: ResourceGroup[];
+  nextFree: NextFree | null;
+  fetchedAt: string;
+};
+
+/** Ordem do protótipo. */
+const GROUP_ORDER: readonly GroupKey[] = ['VIP', 'GATE', 'HANGAR', 'SERV'];
+const GROUP_OF: Record<ResourceType, GroupKey> = {
+  VIP_LOUNGE: 'VIP',
+  GATE: 'GATE',
+  HANGAR: 'HANGAR',
+  FUEL: 'SERV',
+  CATERING: 'SERV',
+  HANDLING: 'SERV',
+};
+const NEXT_DAY_LOOKAHEAD = 7;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+const PERIOD_HOURS: Record<Exclude<DayPeriod, 'any'>, readonly [number, number]> = {
+  morning: [6, 12],
+  afternoon: [12, 18],
+  night: [18, 24],
+};
+
+/** Hora de início em São Paulo dentro do período: início inclusivo, fim exclusivo. */
+export function periodMatches(startsAtIso: string, period: DayPeriod): boolean {
+  if (period === 'any') return true;
+  const hour = Number(formatTime(startsAtIso).slice(0, 2));
+  const [from, to] = PERIOD_HOURS[period];
+  return hour >= from && hour < to;
+}
+
+const addDays = (date: LocalDate, days: number): LocalDate =>
+  toLocalDate(new Date(noonInSaoPaulo(date).getTime() + days * DAY_MS).toISOString());
+
+/**
+ * Horários livres do dia, de todos os recursos. Sem `partySize` de propósito: um recurso pequeno
+ * demais para o grupo aparece esmaecido, mas continua mostrando seus horários, então o
+ * esmaecimento é calculado aqui a partir da `capacity` e não pela API. O cache público vale
+ * 60 s, por isso o que já começou é filtrado de novo.
+ */
+async function fetchFreeSlots(date: LocalDate, now: Date): Promise<SlotResponse[]> {
+  const slots = await apiFetch(`/slots?date=${date}&availability=free`, {
+    schema: z.array(slotResponse),
+    ...publicCache(['slots']),
+  });
+  return slots
+    .filter((slot) => new Date(slot.startsAt).getTime() > now.getTime())
+    .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+}
+
+const byResource = (slots: SlotResponse[]) => {
+  const map = new Map<string, SlotResponse[]>();
+  for (const slot of slots) map.set(slot.resourceId, [...(map.get(slot.resourceId) ?? []), slot]);
+  return map;
+};
+
+export async function getPublicAvailability(
+  search: PublicSearch,
+  now: Date,
+): Promise<PublicAvailability> {
+  const [resources, daySlots] = await Promise.all([
+    fetchResources(),
+    fetchFreeSlots(search.date, now),
+  ]);
+  const visible = resources.filter(
+    (resource) => search.type === 'ALL' || GROUP_OF[resource.type] === search.type,
+  );
+  const slotsByResource = byResource(daySlots);
+
+  const cards = visible.map((resource): PublicResourceCard => {
+    const slots = (slotsByResource.get(resource.id) ?? []).filter((slot) =>
+      periodMatches(slot.startsAt, search.period),
+    );
+    return {
+      resource,
+      photo: resolveResourcePhoto(resource, 'cover'),
+      overCapacity: resource.capacity !== null && search.people > resource.capacity,
+      times: slots.map((slot) => ({ slotId: slot.id, time: formatTime(slot.startsAt) })),
+      nextDay: null,
+    };
+  });
+
+  // Um dia por vez, uma chamada para todos os recursos sem horário; para quando ninguém falta.
+  let pending = cards.filter((card) => card.times.length === 0);
+  for (let offset = 1; offset <= NEXT_DAY_LOOKAHEAD && pending.length > 0; offset += 1) {
+    const date = addDays(search.date, offset);
+    const found = byResource(await fetchFreeSlots(date, now));
+    for (const card of pending) {
+      const first = found
+        .get(card.resource.id)
+        ?.find((slot) => periodMatches(slot.startsAt, search.period));
+      if (first) card.nextDay = { date, time: formatTime(first.startsAt) };
+    }
+    pending = pending.filter((card) => card.nextDay === null);
+  }
+
+  // Próximo livre: o início mais cedo do dia buscado entre os recursos visíveis (o filtro de
+  // período é só de exibição; o card de destaque quer o primeiro horário que existe).
+  const visibleIds = new Set(visible.map((resource) => resource.id));
+  const earliest = daySlots.find((slot) => visibleIds.has(slot.resourceId));
+  const nextFree: NextFree | null = earliest
+    ? {
+        slotId: earliest.id,
+        resourceId: earliest.resourceId,
+        startsAt: earliest.startsAt,
+        date: toLocalDate(earliest.startsAt),
+        time: formatTime(earliest.startsAt),
+      }
+    : null;
+
+  const groups = GROUP_ORDER.map((key) => ({
+    key,
+    resources: cards.filter((card) => GROUP_OF[card.resource.type] === key),
+  })).filter((group) => group.resources.length > 0);
+
+  return { groups, nextFree, fetchedAt: now.toISOString() };
+}
