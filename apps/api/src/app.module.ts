@@ -7,6 +7,7 @@ import { LoggingModule } from './infra/logging/logging.module';
 import { TimeModule } from './infra/time/time.module';
 import { HealthModule } from './modules/health/health.module';
 import { IdentityModule } from './modules/identity/interfaces/http/identity.module';
+import { ReservationsModule } from './modules/reservations/interfaces/http/reservations.module';
 import { SlotsModule } from './modules/slots/interfaces/http/slots.module';
 
 @Module({
@@ -20,6 +21,7 @@ import { SlotsModule } from './modules/slots/interfaces/http/slots.module';
     HealthModule,
     IdentityModule,
     SlotsModule,
+    ReservationsModule,
   ],
 })
 export class AppModule {}
