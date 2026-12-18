@@ -115,9 +115,9 @@ describe('RefreshSessionUseCase', () => {
     expect(result.isLeft() && result.value.code).toBe('INVALID_REFRESH_TOKEN');
     expect(w.refreshTokens.items).toHaveLength(1);
     expect(w.refreshTokens.items[0]!.rotatedAt).toBeNull();
-    expect(w.refreshTokens.items.every((t) => t.revokedAt?.getTime() === w.dates.now().getTime())).toBe(
-      true,
-    );
+    expect(
+      w.refreshTokens.items.every((t) => t.revokedAt?.getTime() === w.dates.now().getTime()),
+    ).toBe(true);
   });
 
   it('carrega o usuário uma única vez por refresh', async () => {
@@ -173,7 +173,9 @@ describe('RefreshSessionUseCase', () => {
       const reuse = await sut.execute({ refreshToken: login });
 
       expect(reuse.isLeft() && reuse.value.code).toBe('REFRESH_TOKEN_ROTATED');
-      expect(reuse.isLeft() && reuse.value.message).toBe('Sessão atualizada em outra aba. Tente novamente.');
+      expect(reuse.isLeft() && reuse.value.message).toBe(
+        'Sessão atualizada em outra aba. Tente novamente.',
+      );
       expect(w.refreshTokens.items.every((t) => t.revokedAt === null)).toBe(true);
       expect((await sut.execute({ refreshToken: fresh })).isRight()).toBe(true);
     });

@@ -77,7 +77,11 @@ export class RefreshSessionUseCase {
         now,
       );
       // Rotação condicional antes de criar o filho: se outra aba chegou primeiro, não bifurcamos a família.
-      const rotated = await this.refreshTokens.markRotated(current.id.toString(), next.id.toString(), now);
+      const rotated = await this.refreshTokens.markRotated(
+        current.id.toString(),
+        next.id.toString(),
+        now,
+      );
       if (!rotated) return left(new RefreshTokenRotatedError());
       await this.refreshTokens.create(next);
       return right({ newRaw, user });

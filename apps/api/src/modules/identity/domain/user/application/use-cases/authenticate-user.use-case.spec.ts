@@ -62,7 +62,9 @@ describe('AuthenticateUserUseCase', () => {
     const wrongPassword = await sut.execute({ email: 'ana@apex.test', password: 'errada' });
     const unknownEmail = await sut.execute({ email: 'x@apex.test', password: 'Apex@2026!' });
 
-    expect(wrongPassword.isLeft() && wrongPassword.value.message).toBe('E-mail ou senha incorretos.');
+    expect(wrongPassword.isLeft() && wrongPassword.value.message).toBe(
+      'E-mail ou senha incorretos.',
+    );
     expect(unknownEmail.isLeft() && unknownEmail.value.message).toBe('E-mail ou senha incorretos.');
     expect(unknownEmail.isLeft() && unknownEmail.value.code).toBe('INVALID_CREDENTIALS');
     expect(w.refreshTokens.items).toHaveLength(0);

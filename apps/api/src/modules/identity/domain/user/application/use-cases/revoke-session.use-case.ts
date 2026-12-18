@@ -20,7 +20,9 @@ export class RevokeSessionUseCase {
   ) {}
 
   async execute(input: RevokeSessionInput): Promise<RevokeSessionOutput> {
-    const token = await this.refreshTokens.findByTokenHash(this.tokenHasher.hash(input.refreshToken));
+    const token = await this.refreshTokens.findByTokenHash(
+      this.tokenHasher.hash(input.refreshToken),
+    );
     if (token) {
       await this.transactions.run(() =>
         this.refreshTokens.revokeFamily(token.familyId, this.dates.now()),
