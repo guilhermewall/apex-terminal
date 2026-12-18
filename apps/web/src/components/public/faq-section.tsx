@@ -4,7 +4,7 @@ import { FAQ_DESKTOP, FAQ_MOBILE } from './faq-content';
 /**
  * "Dúvidas sobre reservas": Home.dc.html:219-238 a partir de md, MobileHome.dc.html:117-127
  * abaixo. As duas listas existem no HTML (textos longos e curtos), cada uma visível no seu
- * breakpoint, como as composições do Plano 2.
+ * breakpoint (CSS decide qual aparece, sem detectar o dispositivo no servidor).
  *
  * Desktop: `.wrap` de 1144px de conteúdo (content-box no protótipo: 1144 + 2×48 de respiro) com o
  * título à esquerda (1 1 280px) e a lista à direita (999 1 560px).
