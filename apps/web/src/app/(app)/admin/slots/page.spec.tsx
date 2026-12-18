@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AURORA, board, H3, S_H3_FREE } from '@/lib/admin/board.fixtures';
+import { AURORA, board, H3, S_H3_FREE, S_PENDING } from '@/lib/admin/board.fixtures';
+import type { PanelModel } from '@/lib/admin/panel';
 import { resolveServerTree } from '../../../../../test/resolve-server-tree';
 
 class RedirectSignal extends Error {
@@ -20,6 +21,10 @@ const loadSlotBoard = vi.fn();
 vi.mock('@/lib/admin/board-data', () => ({
   loadSlotBoard: (...args: unknown[]) => loadSlotBoard(...args),
 }));
+const loadPanel = vi.fn();
+vi.mock('@/lib/admin/panel-data', () => ({
+  loadPanel: (...args: unknown[]) => loadPanel(...args),
+}));
 const requireRole = vi.fn();
 vi.mock('@/lib/auth/require-role', () => ({
   requireRole: (...args: unknown[]) => requireRole(...args),
@@ -35,6 +40,38 @@ const call = (params: Params = {}) => AdminSlotsPage({ searchParams: Promise.res
 const renderPage = async (params: Params = {}) =>
   render(await resolveServerTree(await call(params)));
 
+const NEW_PANEL: PanelModel = {
+  kind: 'new',
+  date: '2026-12-17',
+  resourceId: AURORA,
+  resourceName: 'Sala VIP Aurora',
+  start: '16:00',
+  end: '17:00',
+  resources: [{ id: AURORA, name: 'Sala VIP Aurora' }],
+};
+const PENDING_PANEL: PanelModel = {
+  kind: 'pending',
+  slotId: S_PENDING,
+  header: {
+    label: 'Pendente',
+    tone: 'pending',
+    resourceName: 'Sala VIP Aurora',
+    start: '15:00',
+    end: '16:00',
+    newSlotHref: `/admin/slots?date=2026-12-17&resource=${AURORA}&start=16:00&end=17:00`,
+  },
+  title: '1 pedido para este horário',
+  requests: [
+    {
+      id: 'q1',
+      name: 'Otávio Mendes',
+      pax: '4 pessoas',
+      code: 'APX-5K1M',
+      requestedAt: '16 dez, 18:02',
+    },
+  ],
+};
+
 const ok = (b = board) => ({ kind: 'ok', board: b, fetchedAt: '2026-12-17T17:52:00.000Z' });
 
 beforeEach(() => {
@@ -42,6 +79,7 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date('2026-12-17T17:52:00Z'));
   loadSlotBoard.mockReset().mockResolvedValue(ok());
+  loadPanel.mockReset().mockResolvedValue(NEW_PANEL);
   requireRole.mockReset().mockResolvedValue({ userId: 'u', role: 'ADMIN', accessToken: 'at' });
   push.mockReset();
   replace.mockReset();
@@ -161,5 +199,66 @@ describe('AdminSlotsPage', () => {
   it('API fora do ar: erro (a tela de erro do shell, com "Tentar novamente")', async () => {
     loadSlotBoard.mockResolvedValue({ kind: 'network' });
     await expect(call()).rejects.toThrow('Não foi possível carregar o mapa de slots.');
+  });
+
+  describe('painel contextual', () => {
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    it('carrega o painel da seleção reconciliada, com o token e o recurso em foco', async () => {
+      await call({ slot: S_PENDING, resource: H3 });
+      expect(loadPanel).toHaveBeenCalledWith(
+        { kind: 'slot', slotId: S_PENDING },
+        board,
+        { accessToken: 'at' },
+        { focusResourceId: H3, now: new Date('2026-12-17T17:52:00Z') },
+      );
+    });
+
+    it('slot de fora do board: o painel recebe "nenhuma" seleção', async () => {
+      await call({ slot: '11111111-2222-4333-8444-555555555555' });
+      expect(loadPanel.mock.calls[0]![0]).toEqual({ kind: 'none' });
+    });
+
+    it('desktop: o painel entra no <aside> "Detalhes da seleção"', async () => {
+      loadPanel.mockResolvedValue(PENDING_PANEL);
+      await renderPage({ slot: S_PENDING });
+      const aside = screen.getByRole('complementary', { name: 'Detalhes da seleção' });
+      expect(
+        within(aside).getByRole('heading', { level: 2, name: 'Sala VIP Aurora' }),
+      ).toHaveAttribute('tabindex', '-1');
+      expect(
+        within(aside).getByRole('heading', { level: 3, name: '1 pedido para este horário' }),
+      ).toBeInTheDocument();
+    });
+
+    it('sem seleção, o desktop mostra o novo slot (como o protótipo); o celular, nada aberto', async () => {
+      vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('max-width') }));
+      await renderPage();
+      const aside = screen.getByRole('complementary', { name: 'Detalhes da seleção' });
+      expect(
+        within(aside).getByRole('heading', { level: 2, name: 'Novo slot' }),
+      ).toBeInTheDocument();
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it('celular com seleção: a folha abre; fechar volta ao dia com o mesmo recurso em foco', async () => {
+      vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('max-width') }));
+      loadPanel.mockResolvedValue(PENDING_PANEL);
+      await renderPage({ slot: S_PENDING });
+      const dialog = screen.getByRole('dialog', { name: 'Sala VIP Aurora' });
+      within(dialog).getByRole('button', { name: 'Fechar' }).click();
+      expect(push).toHaveBeenCalledWith(`/admin/slots?date=2026-12-17&resource=${AURORA}`, {
+        scroll: false,
+      });
+    });
+
+    it('token recusado ao ler o painel: login "expirado" voltando para a mesma seleção', async () => {
+      loadPanel.mockResolvedValue({ kind: 'unauthenticated' });
+      await expect(call({ slot: S_PENDING })).rejects.toMatchObject({
+        to: `/login?reason=expired&next=${encodeURIComponent(`/admin/slots?date=2026-12-17&slot=${S_PENDING}`)}`,
+      });
+    });
   });
 });

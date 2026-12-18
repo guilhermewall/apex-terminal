@@ -347,8 +347,11 @@ function listItem(
   };
 }
 
-/** Primeira hora cheia do eixo que passa em `validateProposal`; senão, a primeira célula. */
-function suggestWindow(board: SlotBoardResponse, resourceId: string, now?: Date) {
+/**
+ * Primeira hora cheia do eixo que passa em `validateProposal`; senão, a primeira célula. É o
+ * horário do "Novo slot" do celular e do painel de novo slot sem seleção (Tarefa 7).
+ */
+export function suggestWindow(board: SlotBoardResponse, resourceId: string, now?: Date) {
   for (let i = 0; i < AXIS_HOURS; i++) {
     const window = cellWindow(i);
     if (validateProposal(board, resourceId, window.start, window.end, now).ok) return window;

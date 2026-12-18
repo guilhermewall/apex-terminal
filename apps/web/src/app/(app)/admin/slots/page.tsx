@@ -7,6 +7,9 @@ import { MobileBoardSummary, ResourceChips, SlotBoard } from '@/components/admin
 import { BoardRegionSkeleton, MobileRegionSkeleton } from '@/components/admin/board-skeleton';
 import { PushButton } from '@/components/admin/board-click';
 import { MobileSlotList, SlotList } from '@/components/admin/slot-list';
+import { Panel } from '@/components/admin/panel/panel';
+import { PanelFocus } from '@/components/admin/panel/panel-focus';
+import { PanelSheet } from '@/components/admin/panel/panel-sheet';
 import { roleLabel } from '@/components/shell/user-identity';
 import { buildBoardView, type BoardView } from '@/lib/admin/board';
 import { loadSlotBoard } from '@/lib/admin/board-data';
@@ -14,9 +17,12 @@ import {
   ADMIN_SLOTS_PATH,
   boardHref,
   parseBoardQuery,
+  type BoardSelection,
   type RawSearchParams,
   reconcileSelection,
 } from '@/lib/admin/board-query';
+import { PANEL_HEADING_ID, type PanelModel, selectionKey } from '@/lib/admin/panel';
+import { loadPanel } from '@/lib/admin/panel-data';
 import { getShellUser } from '@/lib/auth/current-user';
 import { loginRedirect } from '@/lib/auth/middleware-decision';
 import { requireRole } from '@/lib/auth/require-role';
@@ -40,7 +46,11 @@ export const metadata: Metadata = { title: 'Slots' };
  * tinham chegado), e esta tela navega a cada clique no mapa e a cada troca de dia.
  *
  * O painel contextual (Tarefa 7) entra no <aside> "Detalhes da seleção" do desktop e numa folha
- * no celular, dentro da mesma região com chave.
+ * no celular, dentro da mesma região com chave. Os dados dele (`loadPanel`: pedidos do slot
+ * pendente, a reserva do slot ocupado) são lidos aqui, depois do board, para que a região chegue
+ * inteira numa linha do payload; uma falha deles vira aviso no painel, nunca a tela de erro.
+ * Como a região remonta a cada resposta, o foco do teclado cairia no <body> depois de cada clique
+ * no mapa: `PanelFocus` o leva ao título do painel no desktop (R10); no celular a folha cuida.
  */
 export default async function AdminSlotsPage({
   searchParams,
@@ -77,6 +87,16 @@ export default async function AdminSlotsPage({
     focusResourceId: query.focusResourceId,
     now,
   });
+  const panel = await loadPanel(
+    selection,
+    result.board,
+    { accessToken: session.accessToken },
+    {
+      focusResourceId: query.focusResourceId,
+      now,
+    },
+  );
+  if (panel.kind === 'unauthenticated') redirect(loginRedirect(requested, true));
   const user = shellUser ?? { name: session.name ?? 'Sua conta', role: session.role };
   // Um limite de Suspense novo a cada resposta (não só a cada URL): um refresh da mesma URL também
   // travava a transição quando reaproveitava o limite.
@@ -136,14 +156,14 @@ export default async function AdminSlotsPage({
       {/* Celular, dados (MobileAdminSlots.dc.html:44-78) */}
       <div className="flex flex-1 flex-col md:hidden">
         <Suspense key={regionKey} fallback={<MobileRegionSkeleton />}>
-          <MobileData view={view} />
+          <MobileData view={view} panel={panel} selection={selection} />
         </Suspense>
       </div>
 
       {/* Desktop, dados (AdminSlots.dc.html:74-206) */}
       <div className="-mt-[72px] box-border hidden max-w-[1240px] flex-wrap items-start gap-6 px-12 pb-10 md:flex">
         <Suspense key={regionKey} fallback={<BoardRegionSkeleton />}>
-          <DesktopData view={view} />
+          <DesktopData view={view} panel={panel} selection={selection} />
         </Suspense>
       </div>
     </div>
@@ -154,30 +174,42 @@ export default async function AdminSlotsPage({
 // numa linha própria do payload, como na listagem.
 
 /** Desktop: mapa e lista à esquerda, o painel da seleção à direita (AdminSlots.dc.html:74-206). */
-async function DesktopData({ view }: { view: BoardView }) {
+async function DesktopData({ view, panel, selection }: RegionProps) {
   return (
     <>
       <div className="flex min-w-0 flex-[3_1_520px] flex-col gap-5">
         <SlotBoard view={view} />
         {view.focus && <SlotList focus={view.focus} dayShort={view.dayShort} />}
       </div>
-      {/* Lugar do painel contextual (Tarefa 7): novo slot, livre, pendente, reserva. */}
+      {/* Painel contextual: novo slot, livre, pendente, reserva, só leitura (AdminSlots :126-205). */}
       <aside
         aria-live="polite"
         aria-label="Detalhes da seleção"
         className="min-w-0 flex-[2_1_320px] drop-shadow-ticket"
-      />
+      >
+        <Panel model={panel} variant="aside" />
+        <PanelFocus selectionKey={selectionKey(selection)} targetId={PANEL_HEADING_ID.aside} />
+      </aside>
     </>
   );
 }
 
+type RegionProps = { view: BoardView; panel: PanelModel; selection: BoardSelection };
+
 /**
  * Celular: chips de recurso, resumo com a mini trilha, cartões e o "Novo slot" fixo
- * (MobileAdminSlots.dc.html:44-78). A folha do slot (Tarefa 7) abre por cima.
+ * (MobileAdminSlots.dc.html:44-78). A folha do slot ou do novo slot abre por cima quando há
+ * seleção (:80-161); fechar volta ao dia, com o mesmo recurso em foco.
  */
-async function MobileData({ view }: { view: BoardView }) {
+async function MobileData({ view, panel, selection }: RegionProps) {
   return (
     <>
+      <PanelSheet
+        open={selection.kind !== 'none'}
+        closeHref={boardHref(view.date, { kind: 'none' }, view.focus?.resourceId ?? null)}
+      >
+        <Panel model={panel} variant="sheet" />
+      </PanelSheet>
       <ResourceChips chips={view.chips} />
       {view.focus && (
         <>
