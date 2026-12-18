@@ -2,20 +2,15 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReservationPanelModel } from '@/lib/admin/panel';
-import type { AdminActionResult } from '@/lib/admin/mutations';
+import { type RouteSpy, stubRouteFetch } from '../../../test/route-fetch';
 import { S_CHECKIN } from '@/lib/admin/board.fixtures';
 
-type Action = (prev: AdminActionResult, data: FormData) => Promise<AdminActionResult>;
-const checkInAction = vi.fn<Action>();
-const completeAction = vi.fn<Action>();
+const checkInAction = vi.fn<RouteSpy>();
+const completeAction = vi.fn<RouteSpy>();
 const replace = vi.fn();
 vi.mock('next/navigation', async (original) => ({
   ...(await original<typeof import('next/navigation')>()),
-  useRouter: () => ({ replace }),
-}));
-vi.mock('@/app/(app)/admin/slots/actions', () => ({
-  checkInAction: (prev: AdminActionResult, data: FormData) => checkInAction(prev, data),
-  completeAction: (prev: AdminActionResult, data: FormData) => completeAction(prev, data),
+  useRouter: () => ({ replace, refresh: vi.fn() }),
 }));
 
 import { AdminFeedbackProvider, PanelFeedback } from './panel-feedback';
@@ -57,6 +52,10 @@ function renderAction(kind: 'check-in' | 'complete') {
 }
 
 beforeEach(() => {
+  stubRouteFetch({
+    [`PATCH /api/admin/reservations/${RESV}/check-in`]: checkInAction,
+    [`PATCH /api/admin/reservations/${RESV}/complete`]: completeAction,
+  });
   checkInAction.mockReset();
   completeAction.mockReset();
 });
@@ -69,7 +68,7 @@ describe('QuickAction (AdminSlots.dc.html:196-197)', () => {
     expect(button.className).toContain('bg-navy');
     await userEvent.setup().click(button);
     await waitFor(() => expect(checkInAction).toHaveBeenCalledOnce());
-    expect(Object.fromEntries(checkInAction.mock.calls[0]![1].entries())).toEqual({
+    expect(Object.fromEntries(checkInAction.mock.calls[0]![0].entries())).toEqual({
       date: '2026-12-17',
       slotId: S_CHECKIN,
       reservationId: RESV,

@@ -32,6 +32,13 @@ function clientIp(req: NextRequest): string | undefined {
 const isNavigation = (req: NextRequest) => req.method === 'GET' || req.method === 'HEAD';
 
 /**
+ * Rotas do BFF que respondem JSON (`/api/...`): nunca recebem um redirect para o login nem a página
+ * HTML de erro de rede. Elas seguem (com os cookies renovados, se deu) e respondem elas mesmas:
+ * sem sessão, o login "expirado" no JSON; API fora do ar, o banner de rede.
+ */
+const isApiRoute = (pathname: string) => pathname.startsWith('/api/');
+
+/**
  * Headers da requisição repassada, sem `x-apex-requested`: esse header só pode vir do próprio
  * middleware (no rewrite para /network-error). Vindo de fora, alguém escolheria o texto da tela.
  */
@@ -82,8 +89,9 @@ export async function handleMiddleware(
     verify,
   });
 
+  const api = isApiRoute(pathname);
   if (decision.kind === 'next') return passThrough(req);
-  if (decision.kind === 'redirect') return redirectTo(req, decision.to);
+  if (decision.kind === 'redirect') return api ? passThrough(req) : redirectTo(req, decision.to);
 
   const outcome = await requestRefresh({
     fetch: deps.fetch,
@@ -131,13 +139,13 @@ export async function handleMiddleware(
     }
 
     case 'invalid': {
-      const res = redirectTo(req, expiredLogin());
+      const res = api ? passThrough(req) : redirectTo(req, expiredLogin());
       for (const c of clearedSessionCookies()) res.cookies.set(c.name, c.value, c.options);
       return res;
     }
 
     case 'unavailable': {
-      if (await accessStillValid()) return passThrough(req);
+      if (api || (await accessStillValid())) return passThrough(req);
       const headers = forwardedHeaders(req);
       headers.set(REQUESTED_HEADER, `${req.method} ${pathname}`);
       return NextResponse.rewrite(new URL(NETWORK_ERROR_PATH, req.url), {

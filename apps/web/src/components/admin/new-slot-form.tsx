@@ -3,9 +3,9 @@
 import { type LocalDate, localDate } from '@apex/contracts';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
-import { createSlotAction } from '@/app/(app)/admin/slots/actions';
 import { cx } from '@/components/ui/cx';
 import { validateProposal } from '@/lib/admin/board';
+import { CREATE_SLOT } from '@/lib/admin/mutation-endpoints';
 import { boardHref } from '@/lib/admin/board-query';
 import { FREE_TIME_MESSAGE, proposalMessage } from '@/lib/admin/mutations';
 import {
@@ -16,7 +16,7 @@ import {
 } from '@/lib/admin/panel';
 import { keepPanelFocus } from './panel/panel-focus';
 import { CONTROL, NewSlotField } from './panel/styles';
-import { bannerText, useAdminFeedback, usePanelAction } from './panel-feedback';
+import { bannerText, useAdminFeedback, usePanelMutation } from './panel-feedback';
 
 /** Caixa de erro do formulário (AdminSlots.dc.html:138; Mobile :92): 12/14, raio 12, 14px. */
 const ERROR_BOX =
@@ -52,7 +52,7 @@ export function NewSlotForm({ model, variant }: { model: NewPanelModel; variant:
   const local = proposalMessage(validateProposal(model.board, resourceId, start, end, now));
   const key = selectionKey({ kind: 'new', resourceId: resourceId || null, start, end });
   const { feedback } = useAdminFeedback();
-  const { formAction, disabled } = usePanelAction(key, createSlotAction);
+  const { onSubmit, disabled } = usePanelMutation(key, CREATE_SLOT);
   const server =
     feedback?.key === key && feedback.result.banner ? bannerText(feedback.result.banner) : null;
   const error = local ?? server;
@@ -85,7 +85,7 @@ export function NewSlotForm({ model, variant }: { model: NewPanelModel; variant:
   const timeClass = cx(CONTROL[variant], local && 'border-error-border');
   return (
     // O <form> tem o nome do título do painel, como no protótipo (AdminSlots.dc.html:128).
-    <form action={formAction} aria-labelledby={PANEL_HEADING_ID[variant]} className="contents">
+    <form onSubmit={onSubmit} aria-labelledby={PANEL_HEADING_ID[variant]} className="contents">
       <NewSlotField id={id('r')} label="Recurso">
         <select
           id={id('r')}

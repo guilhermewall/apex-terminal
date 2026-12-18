@@ -27,11 +27,10 @@ vi.mock('next/navigation', () => ({
   RedirectType: { push: 'push', replace: 'replace' },
 }));
 
-import { checkInAction, confirmRequestAction, createSlotAction, removeSlotAction } from './actions';
+import { checkIn, confirmRequest, createSlot, removeSlot } from './slot-mutations';
 
 const DAY = '2026-12-17';
 const RESV = 'c0000000-0000-4000-8000-000000000001';
-const INITIAL = { ok: true } as const;
 const MAP = 'O mapa já mostra a situação atual.';
 const form = (fields: Record<string, string>) => {
   const data = new FormData();
@@ -44,13 +43,13 @@ const fail = (status: number, code: string, message: string) =>
   });
 const reservationFields = { date: DAY, slotId: S_H3_FREE, reservationId: RESV };
 
-describe('createSlotAction: falhas', () => {
+describe('createSlot: falhas', () => {
   const fields = { date: DAY, resourceId: H3, start: '15:00', end: '17:00' };
 
   it('409 SLOT_OVERLAP: banner com o código (o formulário troca pela frase do protótipo) e relê', async () => {
     revalidatePath.mockClear();
     fail(409, 'SLOT_OVERLAP', 'O recurso já tem um slot que se sobrepõe a esta janela.');
-    expect(await createSlotAction(INITIAL, form(fields))).toEqual({
+    expect(await createSlot(form(fields))).toEqual({
       ok: false,
       code: 'SLOT_OVERLAP',
       refresh: true,
@@ -69,19 +68,19 @@ describe('createSlotAction: falhas', () => {
 
   it('rede: banner sem releitura e sem navegar', async () => {
     fail(0, 'NETWORK_ERROR', 'x');
-    const result = await createSlotAction(INITIAL, form(fields));
+    const result = await createSlot(form(fields));
     expect(result).toMatchObject({ ok: false, refresh: false });
     expect(result).not.toHaveProperty('href');
   });
 });
 
-describe('removeSlotAction: falhas (tweak removerFalha, AdminSlots.dc.html:164)', () => {
+describe('removeSlot: falhas (tweak removerFalha, AdminSlots.dc.html:164)', () => {
   const fields = { date: DAY, slotId: S_H3_FREE, resourceId: H3, start: '14:00', end: '16:00' };
 
   it('409 SLOT_HAS_RESERVATIONS: o banner literal do protótipo, e o mapa relido', async () => {
     revalidatePath.mockClear();
     fail(409, 'SLOT_HAS_RESERVATIONS', 'O slot tem reservas ativas.');
-    expect(await removeSlotAction(INITIAL, form(fields))).toEqual({
+    expect(await removeSlot(form(fields))).toEqual({
       ok: false,
       code: 'SLOT_HAS_RESERVATIONS',
       refresh: true,
@@ -92,7 +91,7 @@ describe('removeSlotAction: falhas (tweak removerFalha, AdminSlots.dc.html:164)'
 
   it('404 SLOT_NOT_FOUND (removido por outra pessoa): o painel de novo slot com o banner', async () => {
     fail(404, 'SLOT_NOT_FOUND', 'Slot não encontrado.');
-    expect(await removeSlotAction(INITIAL, form(fields))).toEqual({
+    expect(await removeSlot(form(fields))).toEqual({
       ok: false,
       code: 'SLOT_NOT_FOUND',
       refresh: true,
@@ -105,7 +104,7 @@ describe('removeSlotAction: falhas (tweak removerFalha, AdminSlots.dc.html:164)'
   it('rede: o mesmo banner com o texto de rede, sem reler', async () => {
     revalidatePath.mockClear();
     fail(0, 'NETWORK_ERROR', 'x');
-    expect(await removeSlotAction(INITIAL, form(fields))).toMatchObject({
+    expect(await removeSlot(form(fields))).toMatchObject({
       ok: false,
       refresh: false,
       banner: { title: 'Não foi possível falar com o servidor.' },
@@ -114,11 +113,11 @@ describe('removeSlotAction: falhas (tweak removerFalha, AdminSlots.dc.html:164)'
   });
 });
 
-describe('confirmRequestAction: pedido já resolvido por outra pessoa (Foco de revisão 3)', () => {
+describe('confirmRequest: pedido já resolvido por outra pessoa (Foco de revisão 3)', () => {
   it('409: banner do mapeamento existente e o board relido', async () => {
     revalidatePath.mockClear();
     fail(409, 'SLOT_ALREADY_BOOKED', 'Outra reserva já ocupa este horário.');
-    expect(await confirmRequestAction(INITIAL, form(reservationFields))).toEqual({
+    expect(await confirmRequest(form(reservationFields))).toEqual({
       ok: false,
       code: 'SLOT_ALREADY_BOOKED',
       refresh: true,
@@ -131,7 +130,7 @@ describe('confirmRequestAction: pedido já resolvido por outra pessoa (Foco de r
   it('422 (pedido recusado nesse meio-tempo): banner e releitura', async () => {
     revalidatePath.mockClear();
     fail(422, 'INVALID_STATUS_TRANSITION', 'A reserva não pode ir de Cancelada para Confirmada.');
-    expect(await confirmRequestAction(INITIAL, form(reservationFields))).toMatchObject({
+    expect(await confirmRequest(form(reservationFields))).toMatchObject({
       ok: false,
       refresh: true,
       banner: { title: 'A reserva não pode ir de Cancelada para Confirmada.', detail: MAP },
@@ -145,7 +144,7 @@ describe('AGENT forçando uma action do painel', () => {
     session.role = 'AGENT';
     revalidatePath.mockClear();
     fail(403, 'FORBIDDEN_ACTION', 'Seu papel não permite esta ação.');
-    expect(await checkInAction(INITIAL, form(reservationFields))).toEqual({
+    expect(await checkIn(form(reservationFields))).toEqual({
       ok: false,
       code: 'FORBIDDEN_ACTION',
       refresh: false,

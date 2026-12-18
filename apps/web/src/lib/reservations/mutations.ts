@@ -29,14 +29,41 @@ export type MutationRequest<T> = {
 };
 
 export type MutationOutcome<T> =
-  { ok: true; data: T } | { ok: false; banner: DetailBanner; refresh: boolean; code: ApiErrorCode };
+  | { ok: true; data: T }
+  | {
+      ok: false;
+      banner: DetailBanner;
+      refresh: boolean;
+      code: ApiErrorCode;
+      /** Só no modo `report`: o login "expirado" voltando a `back`, para o cliente navegar. */
+      login?: string;
+    };
+
+const SESSION_EXPIRED: DetailBanner = {
+  tone: 'error',
+  title: 'Sua sessão expirou. Entre novamente para continuar.',
+};
 
 export async function apiMutation<T>(
   request: MutationRequest<T>,
-  options: { back: string; revalidate: () => void; refreshDetail?: string },
+  options: {
+    back: string;
+    revalidate: () => void;
+    refreshDetail?: string;
+    /**
+     * Sem sessão ou 401: `redirect` (Server Actions, o padrão) ou `report` (rotas do BFF, que
+     * respondem JSON: o login vai no resultado e o cliente navega).
+     */
+    unauthenticated?: 'redirect' | 'report';
+  },
 ): Promise<MutationOutcome<T>> {
+  const expired = (): MutationOutcome<T> => {
+    const login = loginRedirect(options.back, true);
+    if (options.unauthenticated !== 'report') redirect(login);
+    return { ok: false, banner: SESSION_EXPIRED, refresh: false, code: 'UNAUTHENTICATED', login };
+  };
   const session = await getSession();
-  if (!session) redirect(loginRedirect(options.back, true));
+  if (!session) return expired();
 
   let data: T;
   try {
@@ -51,7 +78,7 @@ export async function apiMutation<T>(
     unstable_rethrow(error);
     if (!isApiError(error)) throw error;
     const failure = describeActionFailure(error, options.refreshDetail);
-    if (failure.kind === 'unauthenticated') redirect(loginRedirect(options.back, true));
+    if (failure.kind === 'unauthenticated') return expired();
     if (failure.refresh) options.revalidate();
     return { ok: false, banner: failure.banner, refresh: failure.refresh, code: error.code };
   }

@@ -370,3 +370,36 @@ describe('handleMiddleware: x-apex-requested só vem do próprio middleware', ()
     expect(forwardedRequested(res)).toBe('GET /reservations');
   });
 });
+
+describe('handleMiddleware: rotas do BFF do admin (/api/admin, respondem JSON)', () => {
+  const post = (cookies: Record<string, string>) =>
+    request('/api/admin/slots', cookies, { method: 'POST' });
+
+  it('access perto de expirar: renova e segue com os cookies novos (como a Server Action fazia)', async () => {
+    fetchMock.mockResolvedValueOnce(json(await tokensBody()));
+    const res = await handleMiddleware(post({ apex_at: await sign(30), apex_rt: 'rt' }), deps());
+    expect(res.headers.get('x-middleware-next')).toBe('1');
+    expect(forwardedCookie(res)).toContain('apex_rt=new-rt');
+  });
+
+  it('sem sessão: segue sem redirecionar (a rota responde o login em JSON)', async () => {
+    const res = await handleMiddleware(post({}), deps());
+    expect(res.headers.get('x-middleware-next')).toBe('1');
+    expect(location(res)).toBeNull();
+  });
+
+  it('refresh recusado: apaga os cookies e segue, sem redirecionar', async () => {
+    fetchMock.mockResolvedValueOnce(apiError(401, 'INVALID_REFRESH_TOKEN'));
+    const res = await handleMiddleware(post({ apex_rt: 'rt' }), deps());
+    expect(res.headers.get('x-middleware-next')).toBe('1');
+    expect(location(res)).toBeNull();
+    expect(res.cookies.get('apex_rt')).toMatchObject({ maxAge: 0 });
+  });
+
+  it('API fora do ar sem access válido: segue (a rota responde o erro de rede), sem a página HTML', async () => {
+    fetchMock.mockRejectedValueOnce(new TypeError('fetch failed'));
+    const res = await handleMiddleware(post({ apex_rt: 'rt' }), deps());
+    expect(res.headers.get('x-middleware-next')).toBe('1');
+    expect(res.headers.get('x-middleware-rewrite')).toBeNull();
+  });
+});

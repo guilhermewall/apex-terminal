@@ -14,7 +14,7 @@ import { timeToMinutes } from './board-query';
 
 /**
  * Textos e leitura dos formulários das mutações do painel do admin (Tarefa 8). Puro: roda no
- * navegador (o formulário de novo slot valida ao digitar) e no servidor (as actions conferem o que
+ * navegador (o formulário de novo slot valida ao digitar) e no servidor (as rotas do BFF conferem o que
  * chegou antes de chamar a API, que continua sendo quem decide).
  */
 
@@ -144,9 +144,9 @@ export function readReservationTarget(data: FormData): ReservationTarget {
 }
 
 /**
- * Estado das actions do painel (`useActionState`). As actions não redirecionam (Ruling R13): o
- * sucesso que muda de painel (criar, remover, confirmar) volta com `href`, o estado novo (com o
- * aviso efêmero `?note=`), e o cliente navega para ele com `router.replace`. `refresh`: a API
+ * Resposta das rotas do BFF do painel (Ruling R14, JSON). O sucesso que muda de painel (criar,
+ * remover, confirmar) volta com `href`, o estado novo (com o aviso efêmero `?note=`), e o cliente
+ * navega para ele com `router.replace`. `refresh`: a API
  * recusou por algo que mudou (409/422/404) e a página foi relida junto; `code`: o código do
  * catálogo, para o formulário trocar a mensagem genérica pela frase do protótipo. Numa falha,
  * `href` e `feedbackKey` levam o painel a outra seleção e prendem o banner a ela (o slot que
@@ -159,6 +159,8 @@ export type AdminActionResult = {
   code?: string;
   href?: string;
   feedbackKey?: string;
+  /** Sessão acabou: o login "expirado" voltando ao painel, para o cliente navegar. */
+  login?: string;
 };
 
 /** Detalhe do banner quando o mapa é relido depois de uma recusa (o do Detalhe fala da reserva). */

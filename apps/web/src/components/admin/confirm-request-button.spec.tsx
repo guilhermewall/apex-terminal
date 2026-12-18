@@ -3,18 +3,14 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { pendingPanel, selectionKey, slotContext } from '@/lib/admin/panel';
 import type { AdminActionResult } from '@/lib/admin/mutations';
+import { type RouteSpy, stubRouteFetch } from '../../../test/route-fetch';
 import { board, S_PENDING } from '@/lib/admin/board.fixtures';
 
-const confirmRequestAction =
-  vi.fn<(prev: AdminActionResult, data: FormData) => Promise<AdminActionResult>>();
+const confirmRequestAction = vi.fn<RouteSpy>();
 const replace = vi.fn();
 vi.mock('next/navigation', async (original) => ({
   ...(await original<typeof import('next/navigation')>()),
-  useRouter: () => ({ replace }),
-}));
-vi.mock('@/app/(app)/admin/slots/actions', () => ({
-  confirmRequestAction: (prev: AdminActionResult, data: FormData) =>
-    confirmRequestAction(prev, data),
+  useRouter: () => ({ replace, refresh: vi.fn() }),
 }));
 
 import { ConfirmRequestButton } from './confirm-request-button';
@@ -60,6 +56,10 @@ function renderList() {
 }
 
 beforeEach(() => {
+  stubRouteFetch({
+    [`PATCH /api/admin/reservations/${RESV_A}/confirm`]: confirmRequestAction,
+    [`PATCH /api/admin/reservations/${RESV_B}/confirm`]: confirmRequestAction,
+  });
   confirmRequestAction.mockReset();
 });
 
@@ -74,7 +74,7 @@ describe('ConfirmRequestButton (AdminSlots.dc.html:179; Mobile :135)', () => {
     expect(button).toHaveTextContent('Confirmar');
     await userEvent.setup().click(button);
     await waitFor(() => expect(confirmRequestAction).toHaveBeenCalledOnce());
-    expect(Object.fromEntries(confirmRequestAction.mock.calls[0]![1].entries())).toEqual({
+    expect(Object.fromEntries(confirmRequestAction.mock.calls[0]![0].entries())).toEqual({
       date: '2026-12-17',
       slotId: S_PENDING,
       reservationId: RESV_A,

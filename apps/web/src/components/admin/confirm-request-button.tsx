@@ -1,6 +1,6 @@
 'use client';
 
-import { confirmRequestAction } from '@/app/(app)/admin/slots/actions';
+import { reservationStepEndpoint } from '@/lib/admin/mutation-endpoints';
 import {
   type PanelVariant,
   type PendingPanelModel,
@@ -8,7 +8,7 @@ import {
   selectionKey,
 } from '@/lib/admin/panel';
 import { confirmAria, confirmClasses } from './panel/styles';
-import { usePanelAction } from './panel-feedback';
+import { usePanelMutation } from './panel-feedback';
 
 /**
  * "Confirmar" de um pedido do slot pendente (AdminSlots.dc.html:179; Mobile :135). Sucesso: o
@@ -25,9 +25,12 @@ export function ConfirmRequestButton({
   variant: PanelVariant;
 }) {
   const key = selectionKey({ kind: 'slot', slotId: model.slotId });
-  const { formAction, disabled } = usePanelAction(key, confirmRequestAction);
+  const { onSubmit, disabled } = usePanelMutation(
+    key,
+    reservationStepEndpoint(request.id, 'confirm'),
+  );
   return (
-    <form action={formAction} className="contents">
+    <form onSubmit={onSubmit} className="contents">
       <input type="hidden" name="date" value={model.date} />
       <input type="hidden" name="slotId" value={model.slotId} />
       <input type="hidden" name="reservationId" value={request.id} />

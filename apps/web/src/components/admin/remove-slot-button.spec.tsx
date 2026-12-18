@@ -3,17 +3,14 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { freePanel, selectionKey, slotContext } from '@/lib/admin/panel';
 import type { AdminActionResult } from '@/lib/admin/mutations';
+import { type RouteSpy, stubRouteFetch } from '../../../test/route-fetch';
 import { board, H3, S_H3_FREE } from '@/lib/admin/board.fixtures';
 
-const removeSlotAction =
-  vi.fn<(prev: AdminActionResult, data: FormData) => Promise<AdminActionResult>>();
+const removeSlotAction = vi.fn<RouteSpy>();
 const replace = vi.fn();
 vi.mock('next/navigation', async (original) => ({
   ...(await original<typeof import('next/navigation')>()),
-  useRouter: () => ({ replace }),
-}));
-vi.mock('@/app/(app)/admin/slots/actions', () => ({
-  removeSlotAction: (prev: AdminActionResult, data: FormData) => removeSlotAction(prev, data),
+  useRouter: () => ({ replace, refresh: vi.fn() }),
 }));
 
 import { AdminFeedbackProvider, PanelFeedback } from './panel-feedback';
@@ -32,6 +29,7 @@ function renderButton(variant: 'aside' | 'sheet' = 'aside') {
 }
 
 beforeEach(() => {
+  stubRouteFetch({ [`DELETE /api/admin/slots/${S_H3_FREE}`]: removeSlotAction });
   removeSlotAction.mockReset();
 });
 
@@ -45,7 +43,7 @@ describe('RemoveSlotButton (AdminSlots.dc.html:167; Mobile :123)', () => {
     expect(button.className).toContain('border-error-action-border');
     await userEvent.setup().click(button);
     await waitFor(() => expect(removeSlotAction).toHaveBeenCalledOnce());
-    const data = removeSlotAction.mock.calls[0]![1];
+    const data = removeSlotAction.mock.calls[0]![0];
     expect(Object.fromEntries(data.entries())).toEqual({
       date: '2026-12-17',
       slotId: S_H3_FREE,

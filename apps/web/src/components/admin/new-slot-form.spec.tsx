@@ -4,16 +4,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SlotBoardResponse } from '@apex/contracts';
 import { newPanel, selectionKey } from '@/lib/admin/panel';
 import type { AdminActionResult } from '@/lib/admin/mutations';
+import { type RouteSpy, stubRouteFetch } from '../../../test/route-fetch';
 import { AURORA, at, board, DAY, H3, slot } from '@/lib/admin/board.fixtures';
 
-const createSlotAction =
-  vi.fn<(prev: AdminActionResult, data: FormData) => Promise<AdminActionResult>>();
-vi.mock('@/app/(app)/admin/slots/actions', () => ({
-  createSlotAction: (prev: AdminActionResult, data: FormData) => createSlotAction(prev, data),
-}));
+const createSlotAction = vi.fn<RouteSpy>();
 const replace = vi.fn();
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ replace }),
+  useRouter: () => ({ replace, refresh: vi.fn() }),
   unstable_rethrow: () => {},
 }));
 
@@ -45,6 +42,7 @@ const submit = () => screen.getByRole('button', { name: 'Criar slot' });
 let replaceState: ReturnType<typeof vi.spyOn>;
 
 beforeEach(() => {
+  stubRouteFetch({ 'POST /api/admin/slots': createSlotAction });
   createSlotAction.mockReset();
   replace.mockReset();
   replaceState = vi.spyOn(window.history, 'replaceState');
@@ -132,7 +130,7 @@ describe('NewSlotForm (AdminSlots.dc.html:127-143; MobileAdminSlots.dc.html:80-9
     await waitFor(() => expect(submit()).toBeDisabled());
     await user.click(submit());
     expect(createSlotAction).toHaveBeenCalledOnce();
-    expect(Object.fromEntries(createSlotAction.mock.calls[0]![1].entries())).toEqual({
+    expect(Object.fromEntries(createSlotAction.mock.calls[0]![0].entries())).toEqual({
       date: DAY,
       resourceId: H3,
       start: '16:00',

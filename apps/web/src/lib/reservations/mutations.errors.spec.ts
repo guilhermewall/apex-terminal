@@ -92,6 +92,17 @@ describe('apiMutation: falhas', () => {
     });
   });
 
+  it('401 no modo "report": o login no resultado, sem redirect', async () => {
+    fail(401, 'TOKEN_EXPIRED', 'x');
+    expect(
+      await apiMutation(request, { back: BACK, revalidate: vi.fn(), unauthenticated: 'report' }),
+    ).toMatchObject({
+      ok: false,
+      code: 'UNAUTHENTICATED',
+      login: `/login?reason=expired&next=${encodeURIComponent(BACK)}`,
+    });
+  });
+
   it('erro que não é da API sobe (vira a tela de erro)', async () => {
     apiFetchMock.mockImplementationOnce(async () => {
       throw new TypeError('bug');

@@ -1,5 +1,4 @@
-'use server';
-
+import 'server-only';
 import { slotSummary } from '@apex/contracts';
 import { revalidatePath, revalidateTag } from 'next/cache';
 import { z } from 'zod';
@@ -22,25 +21,21 @@ import {
 } from '@/lib/reservations/mutations';
 
 /**
- * Mutações do painel contextual do admin de slots (Tarefa 8), na assinatura de `useActionState`.
- * Todas passam pelo núcleo comum com o Detalhe (`apiMutation`: sessão, token, sem cache
- * compartilhado, um mapeamento de erro só). A action só exige uma sessão; quem decide o papel é a
- * API (403 vira banner). Os campos chegam de inputs escondidos e são conferidos antes da chamada.
+ * Mutações do painel contextual do admin de slots (Tarefa 8), chamadas pelas rotas do BFF
+ * (`app/api/admin/...`, Ruling R14): cada uma recebe os campos do formulário (`FormData`) e devolve
+ * o `AdminActionResult` que a rota responde em JSON. Todas passam pelo núcleo comum com o Detalhe
+ * (`apiMutation`: sessão, token, sem cache compartilhado, um mapeamento de erro só), no modo
+ * `report`: sem sessão ou com 401, o login "expirado" vai no resultado (`login`) e o cliente
+ * navega. A action só exige uma sessão; quem decide o papel é a API (403 vira banner). Os campos
+ * são conferidos antes da chamada.
  *
  * Depois do sucesso:
  * - criar, remover e confirmar trocam o painel: devolvem `href`, o estado novo, e o cliente navega
  *   para ele (`router.replace`). Remover e confirmar levam o aviso efêmero (`?note=`), que o painel
  *   mostra e `NoteCleanup` tira da barra de endereço;
- * - check-in e concluir ficam no mesmo slot: a revalidação já devolve a página nova.
+ * - check-in e concluir ficam no mesmo slot: o cliente relê a página (`router.refresh`).
  * Todas revalidam a tag `slots` (página pública) e `/admin/slots`; as de reserva também
  * `/reservations` e `/reservations/{id}`.
- *
- * Sem `redirect()` no sucesso (Ruling R13): redirect + revalidação na mesma action travava a
- * transição no build de produção (a promessa da action rejeita com o redirect, o RedirectBoundary
- * busca a página de novo, porque a revalidação impede o Next de semear o cache com a resposta, e
- * essa segunda transição, presa à da action, não terminava). A navegação do cliente é o caminho que
- * o contorno da região com chave já cobre. O 401 continua com `redirect` para o login (no núcleo):
- * ali nada é revalidado, o Next semeia o cache com a resposta e não há segunda busca.
  */
 
 function revalidateBoard() {
@@ -63,13 +58,11 @@ const failed = (outcome: Extract<MutationOutcome<unknown>, { ok: false }>): Admi
   banner: outcome.banner,
   refresh: outcome.refresh,
   code: outcome.code,
+  ...(outcome.login && { login: outcome.login }),
 });
 
 /** "Criar slot": `POST /slots`; o painel passa a ser o do slot criado (livre). */
-export async function createSlotAction(
-  _prev: AdminActionResult,
-  formData: FormData,
-): Promise<AdminActionResult> {
+export async function createSlot(formData: FormData): Promise<AdminActionResult> {
   const input = readCreateSlot(formData);
   if (!input.ok) return invalid(input.message);
   const outcome = await apiMutation(
@@ -78,6 +71,7 @@ export async function createSlotAction(
       back: boardHref(input.date, input.selection),
       revalidate: revalidateBoard,
       refreshDetail: MAP_REFRESHED,
+      unauthenticated: 'report',
     },
   );
   if (!outcome.ok) {
@@ -99,10 +93,7 @@ export async function createSlotAction(
  * sumiu (404 SLOT_NOT_FOUND) leva ao mesmo novo slot, com o banner preso a ele: a seleção do slot
  * removido não existe mais na página relida.
  */
-export async function removeSlotAction(
-  _prev: AdminActionResult,
-  formData: FormData,
-): Promise<AdminActionResult> {
+export async function removeSlot(formData: FormData): Promise<AdminActionResult> {
   const target = readSlotTarget(formData);
   if (!target.ok) return invalid(target.message);
   const { date, slotId, resourceId, start, end } = target;
@@ -113,6 +104,7 @@ export async function removeSlotAction(
       back: boardHref(date, { kind: 'slot', slotId }),
       revalidate: revalidateBoard,
       refreshDetail: MAP_REFRESHED,
+      unauthenticated: 'report',
     },
   );
   if (!outcome.ok) {
@@ -143,6 +135,7 @@ async function reservationTransition<T>(
     back,
     revalidate: () => revalidateBoardAndReservation(target.reservationId),
     refreshDetail: MAP_REFRESHED,
+    unauthenticated: 'report',
   });
   return { back, outcome, result: outcome.ok ? { ok: true } : failed(outcome) };
 }
@@ -152,10 +145,7 @@ async function reservationTransition<T>(
  * com "Reserva {código} confirmada." e os recusados (`rejectedCount` da API). Pedido já resolvido
  * por outra pessoa: 409/422 viram o banner do mapeamento comum, e o board é relido.
  */
-export async function confirmRequestAction(
-  _prev: AdminActionResult,
-  formData: FormData,
-): Promise<AdminActionResult> {
+export async function confirmRequest(formData: FormData): Promise<AdminActionResult> {
   const { back, outcome, result } = await reservationTransition(
     formData,
     RESERVATION_TRANSITION.confirm,
@@ -168,17 +158,11 @@ export async function confirmRequestAction(
 }
 
 /** "Fazer check-in" (confirmada → check-in feito). */
-export async function checkInAction(
-  _prev: AdminActionResult,
-  formData: FormData,
-): Promise<AdminActionResult> {
+export async function checkIn(formData: FormData): Promise<AdminActionResult> {
   return (await reservationTransition(formData, RESERVATION_TRANSITION['check-in'])).result;
 }
 
 /** "Concluir atendimento" (check-in feito → concluída). */
-export async function completeAction(
-  _prev: AdminActionResult,
-  formData: FormData,
-): Promise<AdminActionResult> {
+export async function complete(formData: FormData): Promise<AdminActionResult> {
   return (await reservationTransition(formData, RESERVATION_TRANSITION.complete)).result;
 }

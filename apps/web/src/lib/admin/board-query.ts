@@ -178,17 +178,3 @@ export function sameBoardHref(a: string, b: string): boolean {
 export function rawTimes(params: RawSearchParams): { start: string | null; end: string | null } {
   return { start: first(params.start) ?? null, end: first(params.end) ?? null };
 }
-
-/**
- * O endereço que a página leu, cru (valores inválidos e o aviso `note` inclusos): é o que
- * `RegionArrived` informa ao provedor para ele reconhecer a página pedida por uma mutação.
- */
-export function rawHref(params: RawSearchParams): string {
-  const query = new URLSearchParams();
-  for (const [key, value] of Object.entries(params)) {
-    const v = first(value);
-    if (v !== undefined) query.set(key, v);
-  }
-  const text = query.toString();
-  return text ? `${ADMIN_SLOTS_PATH}?${text}` : ADMIN_SLOTS_PATH;
-}

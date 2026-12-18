@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import {
   boardHref,
   noteHref,
-  rawHref,
   rawTimes,
   sameBoardHref,
   parseBoardNote,
@@ -275,21 +274,5 @@ describe('rawTimes', () => {
     expect(rawTimes({ start: '17:00', end: '15:00' })).toEqual({ start: '17:00', end: '15:00' });
     expect(rawTimes({ start: ['09:00', 'x'] })).toEqual({ start: '09:00', end: null });
     expect(rawTimes({})).toEqual({ start: null, end: null });
-  });
-});
-
-describe('rawHref', () => {
-  it('o endereço como a página leu, com o aviso; o mesmo estado da action pelo sameBoardHref', () => {
-    const href = rawHref({ date: '2026-12-17', slot: SLOT, note: 'confirmed', rejected: '2' });
-    expect(
-      sameBoardHref(
-        href,
-        noteHref(boardHref('2026-12-17', { kind: 'slot', slotId: SLOT }), {
-          kind: 'confirmed',
-          rejected: 2,
-        }),
-      ),
-    ).toBe(true);
-    expect(rawHref({})).toBe('/admin/slots');
   });
 });

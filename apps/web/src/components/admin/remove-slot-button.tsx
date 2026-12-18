@@ -1,9 +1,9 @@
 'use client';
 
-import { removeSlotAction } from '@/app/(app)/admin/slots/actions';
+import { removeSlotEndpoint } from '@/lib/admin/mutation-endpoints';
 import { type FreePanelModel, type PanelVariant, selectionKey } from '@/lib/admin/panel';
 import { actionClasses } from './panel/styles';
-import { usePanelAction } from './panel-feedback';
+import { usePanelMutation } from './panel-feedback';
 
 /**
  * "Remover slot" do slot livre (AdminSlots.dc.html:167; MobileAdminSlots.dc.html:123): botão de
@@ -18,10 +18,10 @@ export function RemoveSlotButton({
   variant: PanelVariant;
 }) {
   const key = selectionKey({ kind: 'slot', slotId: model.slotId });
-  const { formAction, disabled } = usePanelAction(key, removeSlotAction);
+  const { onSubmit, disabled } = usePanelMutation(key, removeSlotEndpoint(model.slotId));
   return (
     // `contents`: o botão continua item da linha de ações (flex 1 1 120px no card).
-    <form action={formAction} className="contents">
+    <form onSubmit={onSubmit} className="contents">
       <input type="hidden" name="date" value={model.date} />
       <input type="hidden" name="slotId" value={model.slotId} />
       <input type="hidden" name="resourceId" value={model.resourceId} />

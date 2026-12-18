@@ -72,6 +72,20 @@ describe('apiMutation', () => {
     expect(apiFetchMock).not.toHaveBeenCalled();
   });
 
+  it('sem sessão, modo "report" (rotas do BFF): devolve o login em vez de redirecionar', async () => {
+    getSessionMock.mockResolvedValue(null);
+    expect(
+      await apiMutation(request, { back: BACK, revalidate: vi.fn(), unauthenticated: 'report' }),
+    ).toEqual({
+      ok: false,
+      refresh: false,
+      code: 'UNAUTHENTICATED',
+      banner: { tone: 'error', title: 'Sua sessão expirou. Entre novamente para continuar.' },
+      login: `/login?reason=expired&next=${encodeURIComponent(BACK)}`,
+    });
+    expect(apiFetchMock).not.toHaveBeenCalled();
+  });
+
   it('caminhos das transições de reserva', () => {
     expect(RESERVATION_TRANSITION.confirm('r1').path).toBe('/reservations/r1/confirm');
     expect(RESERVATION_TRANSITION['check-in']('r1').path).toBe('/reservations/r1/checkin');

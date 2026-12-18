@@ -11,11 +11,7 @@ import { Panel } from '@/components/admin/panel/panel';
 import { PanelFocus } from '@/components/admin/panel/panel-focus';
 import { PanelSheet } from '@/components/admin/panel/panel-sheet';
 import { feedbackId, noticeId } from '@/components/admin/panel/styles';
-import {
-  AdminFeedbackProvider,
-  NoteCleanup,
-  RegionArrived,
-} from '@/components/admin/panel-feedback';
+import { AdminFeedbackProvider, NoteCleanup } from '@/components/admin/panel-feedback';
 import type { LiveProposalProps } from '@/components/admin/live-proposal';
 import { roleLabel } from '@/components/shell/user-identity';
 import { buildBoardView, type BoardView } from '@/lib/admin/board';
@@ -28,7 +24,6 @@ import {
   parseBoardQuery,
   type BoardSelection,
   type RawSearchParams,
-  rawHref,
   rawTimes,
   reconcileSelection,
 } from '@/lib/admin/board-query';
@@ -68,12 +63,12 @@ export const metadata: Metadata = { title: 'Slots' };
  * Como a região remonta a cada resposta, o foco do teclado cairia no <body> depois de cada clique
  * no mapa: `PanelFocus` o leva ao título do painel no desktop (R10); no celular a folha cuida.
  *
- * Mutações (Tarefa 8): os botões do painel chamam as Server Actions (actions.ts). O erro de uma
- * delas fica em `AdminFeedbackProvider`, fora da região com chave (que remonta com a releitura);
- * o sucesso que troca de painel volta com o endereço novo, o provedor navega para ele
- * (`router.replace`, sem redirect na action: Ruling R13), e o aviso chega pela URL (`?note=`,
- * `parseBoardNote`), é desenhado aqui no servidor e sai da barra de endereço logo depois
- * (`NoteCleanup`). Depois de uma mutação o foco
+ * Mutações (Tarefa 8, Ruling R14): os botões do painel chamam as rotas do BFF
+ * (`app/api/admin/...`) com `fetch`, não Server Actions. O erro de uma delas fica em
+ * `AdminFeedbackProvider`, fora da região com chave (que remonta com a releitura); o sucesso que
+ * troca de painel volta com o endereço novo, o cliente navega para ele (`router.replace`, como o
+ * clique no mapa), e o aviso chega pela URL (`?note=`, `parseBoardNote`), é desenhado aqui no
+ * servidor e sai da barra de endereço logo depois (`NoteCleanup`). O painel precisa de JavaScript. Depois de uma mutação o foco
  * vai para o resultado (erro ou aviso) ou para o título do painel.
  */
 export default async function AdminSlotsPage({
@@ -132,9 +127,6 @@ export default async function AdminSlotsPage({
   // Um limite de Suspense novo a cada resposta (não só a cada URL): um refresh da mesma URL também
   // travava a transição quando reaproveitava o limite.
   const regionKey = `${boardHref(query.date, selection, query.focusResourceId)}#${result.fetchedAt}`;
-  // O endereço cru que esta resposta leu: o provedor reconhece por ele a página que uma mutação
-  // pediu (e ignora a resposta da própria action, no endereço de origem).
-  const renderedHref = rawHref(params);
   // A proposta do mapa sem novo slot na URL: a seleção `new` reconciliada, ou a janela que o
   // painel de novo slot sugere sem seleção (desktop): o mapa e o formulário sempre concordam.
   const proposal: LiveProposalProps = {
@@ -208,14 +200,7 @@ export default async function AdminSlotsPage({
         {/* Celular, dados (MobileAdminSlots.dc.html:44-78) */}
         <div className="flex flex-1 flex-col md:hidden">
           <Suspense key={regionKey} fallback={<MobileRegionSkeleton />}>
-            <MobileData
-              view={view}
-              panel={panel}
-              selection={selection}
-              stateHref={stateHref}
-              regionKey={regionKey}
-              renderedHref={renderedHref}
-            />
+            <MobileData view={view} panel={panel} selection={selection} stateHref={stateHref} />
           </Suspense>
         </div>
 
@@ -227,8 +212,6 @@ export default async function AdminSlotsPage({
               panel={panel}
               selection={selection}
               stateHref={stateHref}
-              regionKey={regionKey}
-              renderedHref={renderedHref}
               proposal={proposal}
             />
           </Suspense>
@@ -247,8 +230,6 @@ async function DesktopData({
   panel,
   selection,
   stateHref,
-  regionKey,
-  renderedHref,
   proposal,
 }: RegionProps & { proposal: LiveProposalProps }) {
   return (
@@ -273,8 +254,6 @@ async function DesktopData({
           feedbackIds={[feedbackId('aside'), noticeId('aside'), 'aside-ns-err']}
         />
       </aside>
-      {/* Depois do PanelFocus: o foco já viu esta resposta quando o provedor destrava. */}
-      <RegionArrived token={regionKey} href={renderedHref} />
     </>
   );
 }
@@ -284,9 +263,6 @@ type RegionProps = {
   panel: PanelModel;
   selection: BoardSelection;
   stateHref: string;
-  /** A chave da região: `RegionArrived` avisa o provedor que esta resposta chegou. */
-  regionKey: string;
-  renderedHref: string;
 };
 
 /** O <aside> do painel: `PanelFocus` sabe se o foco estava dentro dele antes de remontar. */
@@ -297,17 +273,9 @@ const PANEL_CONTAINER_ID = 'selection-panel';
  * (MobileAdminSlots.dc.html:44-78). A folha do slot ou do novo slot abre por cima quando há
  * seleção (:80-161); fechar volta ao dia, com o mesmo recurso em foco.
  */
-async function MobileData({
-  view,
-  panel,
-  selection,
-  stateHref,
-  regionKey,
-  renderedHref,
-}: RegionProps) {
+async function MobileData({ view, panel, selection, stateHref }: RegionProps) {
   return (
     <>
-      <RegionArrived token={regionKey} href={renderedHref} />
       <PanelSheet
         open={selection.kind !== 'none'}
         closeHref={boardHref(view.date, { kind: 'none' }, view.focus?.resourceId ?? null)}

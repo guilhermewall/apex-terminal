@@ -27,8 +27,8 @@ let keepKey: string | null = null;
 
 /**
  * Uma mutação do painel foi disparada: a remontagem em que ela chega mostra o resultado.
- * `target`: o endereço para onde o cliente navega depois da action (null = a própria resposta da
- * action, que relê a página atual). Há duas cópias: a do desktop (`PanelFocus`) e a da folha do
+ * `target`: o endereço para onde o cliente navega depois da resposta da rota (null = a releitura
+ * da página atual, `router.refresh`). Há duas cópias: a do desktop (`PanelFocus`) e a da folha do
  * celular (`takeSheetMutation`), que abrem em momentos diferentes da mesma remontagem.
  */
 type Pending = { target: string | null };
@@ -41,15 +41,15 @@ export function markPanelMutation() {
   sheetMutation = { target: null };
 }
 
-/** A action pediu outra página (`href`): só a remontagem nesse endereço mostra o resultado. */
+/** A rota pediu outra página (`href`): só a remontagem nesse endereço mostra o resultado. */
 export function expectPanelAt(href: string) {
   if (mutation) mutation = { target: href };
   if (sheetMutation) sheetMutation = { target: href };
 }
 
 /**
- * A mutação não vale mais (as duas cópias, desktop e folha): a action voltou sem trocar a página
- * (rede, 403), a página pedida não chegou no teto de tempo, ou o usuário abriu outra no meio.
+ * A mutação não vale mais (as duas cópias, desktop e folha): a rota voltou sem trocar a página
+ * (rede, 403) ou mandou para o login.
  */
 export function clearPanelMutation() {
   mutation = null;
@@ -85,8 +85,8 @@ function focusFirst(ids: Array<string | null>): boolean {
 }
 
 /**
- * Foco do teclado quando o painel remonta (Ruling R10 e Tarefa 8). O clique no mapa ou a resposta
- * de uma action troca a região inteira, e o foco cairia no <body>. No desktop, com o foco perdido:
+ * Foco do teclado quando o painel remonta (Ruling R10 e Tarefa 8). O clique no mapa ou a releitura
+ * depois de uma mutação troca a região inteira, e o foco cairia no <body>. No desktop, com o foco perdido:
  * - depois de uma mutação (`markPanelMutation`), na página que ela esperava (`stateHref`): o
  *   resultado (`feedbackIds`: banner de erro ou aviso de sucesso) ou, sem ele, o título do painel;
  * - o foco estava dentro do painel (`containerId`) e a seleção é a mesma, ou é a que um controle do

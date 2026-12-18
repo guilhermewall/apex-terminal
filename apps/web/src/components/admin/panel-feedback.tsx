@@ -1,20 +1,19 @@
 'use client';
 
-import { unstable_rethrow, useRouter } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import {
   createContext,
+  type FormEvent,
   type ReactNode,
-  useActionState,
   useCallback,
   useContext,
   useEffect,
   useMemo,
-  useOptimistic,
-  useRef,
   useState,
 } from 'react';
 import { cx } from '@/components/ui/cx';
 import { sameBoardHref } from '@/lib/admin/board-query';
+import type { PanelEndpoint } from '@/lib/admin/mutation-endpoints';
 import type { AdminActionResult } from '@/lib/admin/mutations';
 import type { PanelVariant } from '@/lib/admin/panel';
 import { clearPanelMutation, expectPanelAt, markPanelMutation } from './panel/panel-focus';
@@ -24,31 +23,23 @@ import { feedbackId } from './panel/styles';
  * Resultado das mutações do painel do admin, guardado FORA da região com chave da página.
  *
  * A região (mapa, lista e painel) remonta a cada resposta do servidor (contorno de navegação em
- * produção), inclusive a da action que revalida. O estado de `useActionState` do botão morreria
- * com ele, e o banner de erro sumiria junto com a releitura que deveria explicar. Este provedor
- * fica na raiz da página (fora do Suspense com chave) e guarda o último erro com a seleção a que
- * ele pertence (`selectionKey`); o painel remontado o mostra se ainda for a mesma seleção. Trocar
- * de seleção apaga.
+ * produção). O estado do botão morreria com ela, e o banner de erro sumiria junto com a releitura
+ * que deveria explicar. Este provedor fica na raiz da página (fora do Suspense com chave) e guarda
+ * o último erro com a seleção a que ele pertence (`selectionKey`); o painel remontado o mostra se
+ * ainda for a mesma seleção. Trocar de seleção apaga.
  *
- * Sucesso não guarda nada aqui: as actions que trocam de painel devolvem o endereço do estado novo
- * com o aviso na URL (`?note=`), o provedor navega para ele (`navigate`) e o painel novo o desenha
- * no servidor. A navegação fica aqui, fora da região, porque o botão que a disparou desmonta com a
- * resposta; `busy` só volta a false quando uma região nova monta (`RegionArrived`), com um teto
- * de tempo (`NAVIGATION_TIMEOUT_MS`).
+ * `busy` trava os outros botões do painel enquanto um pedido está no ar: liga no envio e desliga
+ * quando a resposta da rota chega (estado comum de React, sem transição nem action).
  */
 
 type Feedback = { key: string; result: AdminActionResult };
 
 type Ctx = {
   feedback: Feedback | null;
-  /** Alguma mutação em andamento: os outros botões do painel ficam desabilitados. */
+  /** Algum pedido de mutação no ar: os outros botões do painel ficam desabilitados. */
   busy: boolean;
   begin: () => void;
   settle: (key: string, result: AdminActionResult) => void;
-  /** Vai para o estado que a action pediu (`router.replace`, depois do commit da resposta dela). */
-  navigate: (href: string) => void;
-  /** Uma região da página montou: o token da resposta e o endereço que ela leu. */
-  regionArrived: (token: string, href: string) => void;
 };
 
 const AdminFeedbackContext = createContext<Ctx>({
@@ -56,25 +47,7 @@ const AdminFeedbackContext = createContext<Ctx>({
   busy: false,
   begin: () => {},
   settle: () => {},
-  navigate: () => {},
-  regionArrived: () => {},
 });
-
-/** Teto de espera pela página depois de uma mutação: passado isso, os botões destravam. */
-export const NAVIGATION_TIMEOUT_MS = 10_000;
-/** Intervalo dos "empurrões" de render enquanto a página pedida não chega (ver o provedor). */
-const NUDGE_MS = 150;
-
-/**
- * Fica dentro da região com chave da página: monta a cada resposta do servidor e avisa o provedor
- * (`token` = a chave da região; `href` = o endereço cru que a página leu, com o aviso). É o sinal
- * de que a navegação depois de uma mutação chegou, sem depender do fim de uma transição.
- */
-export function RegionArrived({ token, href }: { token: string; href: string }) {
-  const { regionArrived } = useAdminFeedback();
-  useEffect(() => regionArrived(token, href), [regionArrived, token, href]);
-  return null;
-}
 
 export function AdminFeedbackProvider({
   selectionKey,
@@ -83,100 +56,25 @@ export function AdminFeedbackProvider({
   selectionKey: string;
   children: ReactNode;
 }) {
-  const router = useRouter();
   const [feedback, setFeedback] = useState<Feedback | null>(null);
-  // Otimista: a action roda numa transição, e um setState comum só apareceria no fim dela.
-  const [acting, setBusy] = useOptimistic(false);
-  // A navegação que a action pediu: o destino (`target`), o endereço em que a mutação foi
-  // disparada (`origin`) e se o `router.replace` já saiu (`sent`).
-  const [nav, setNav] = useState<{ target: string; origin: string; sent: boolean } | null>(null);
-  // A última região que montou (`RegionArrived`): o token da resposta e o endereço que ela leu.
-  const [arrived, setArrived] = useState<{ token: string; href: string } | null>(null);
-  const busy = acting || nav !== null;
+  const [busy, setBusy] = useState(false);
 
-  // A navegação começa depois do commit da resposta da action (a fila do roteador já terminou a
-  // action; disparada antes, ela a descartaria), e numa TAREFA NOVA (`setTimeout` 0), como um
-  // clique do usuário: chamada direto do efeito passivo, ela nascia dentro do commit da transição
-  // da action. A chamada é um `router.replace` puro, sem `startTransition` nosso em volta: o mesmo
-  // formato do clique no mapa (`PushButton`). Ver "Contorno" no README do web.
-  // (O timer não é cancelado pela troca de `nav` logo abaixo, só ao desmontar.)
-  const dispatch = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => () => clearTimeout(dispatch.current ?? undefined), []);
+  // Trocar de seleção apaga o erro de outra seleção (o de destino de uma falha que navegou, com
+  // `feedbackKey`, fica).
   useEffect(() => {
-    if (!nav || nav.sent) return;
-    const { target } = nav;
-    setNav({ ...nav, sent: true });
-    dispatch.current = setTimeout(() => router.replace(target, { scroll: false }), 0);
-  }, [nav, router]);
-
-  // Quando destravar, pelo ENDEREÇO que a região que chegou leu (não pelo token: a resposta
-  // revalidada da própria action também monta uma região nova, no endereço de origem, e pode
-  // chegar antes ou depois do disparo):
-  // - o destino chegou: destrava;
-  // - o endereço de origem (a resposta da action, ou outra releitura dele): continua esperando;
-  // - outro endereço (o usuário abriu outra página no meio): destrava, e a mutação não vale mais
-  //   para o foco.
-  // Enquanto espera:
-  // - um "empurrão" a cada NUDGE_MS: a sonda de produção mostrou a navegação de "criar" parada
-  //   com o RSC já recebido, até QUALQUER outra atualização acontecer (o setState do teto de tempo
-  //   a soltava em exatos 10 s; um resize da janela soltava um "remover" preso). Toda atualização
-  //   agendada no root faz o React tentar de novo as transições suspensas; este estado local não
-  //   entra no contexto, então o render é só do provedor (os filhos são os mesmos elementos);
-  // - o teto de tempo: se nada chegar, os botões destravam e nunca ficam presos.
-  const [, nudge] = useState(0);
-  useEffect(() => {
-    if (!nav?.sent) return;
-    if (arrived && sameBoardHref(arrived.href, nav.target)) {
-      setNav(null);
-      return;
-    }
-    if (arrived && !sameBoardHref(arrived.href, nav.origin)) {
-      setNav(null);
-      clearPanelMutation();
-      return;
-    }
-    const ticker = setInterval(() => nudge((n) => n + 1), NUDGE_MS);
-    const timer = setTimeout(() => {
-      setNav(null);
-      clearPanelMutation();
-    }, NAVIGATION_TIMEOUT_MS);
-    return () => {
-      clearInterval(ticker);
-      clearTimeout(timer);
-    };
-  }, [nav, arrived]);
-
-  // Trocar de seleção apaga o erro; com uma navegação pedida ou em curso ainda não (a seleção de
-  // destino chega no fim, e o banner pode ser dela: `feedbackKey`). Compara com a última seleção
-  // assentada.
-  const settled = useRef(selectionKey);
-  useEffect(() => {
-    if (nav || settled.current === selectionKey) return;
-    settled.current = selectionKey;
     setFeedback((current) => (current && current.key !== selectionKey ? null : current));
-  }, [selectionKey, nav]);
+  }, [selectionKey]);
 
   const begin = useCallback(() => {
     setBusy(true);
     setFeedback(null);
-  }, [setBusy]);
+  }, []);
   const settle = useCallback((key: string, result: AdminActionResult) => {
-    setFeedback(result.ok ? null : { key, result });
+    setBusy(false);
+    setFeedback(!result.ok && result.banner ? { key, result } : null);
   }, []);
 
-  const navigate = useCallback(
-    (target: string) => setNav({ target, origin: here(), sent: false }),
-    [],
-  );
-  const regionArrived = useCallback(
-    (token: string, href: string) => setArrived({ token, href }),
-    [],
-  );
-
-  const value = useMemo(
-    () => ({ feedback, busy, begin, settle, navigate, regionArrived }),
-    [feedback, busy, begin, settle, navigate, regionArrived],
-  );
+  const value = useMemo(() => ({ feedback, busy, begin, settle }), [feedback, busy, begin, settle]);
   return <AdminFeedbackContext.Provider value={value}>{children}</AdminFeedbackContext.Provider>;
 }
 
@@ -194,43 +92,76 @@ const NETWORK_RESULT: AdminActionResult = {
 
 const here = () => `${window.location.pathname}${window.location.search}`;
 
+/** Manda o formulário à rota do BFF e lê o `AdminActionResult`; rede ou resposta estranha: banner. */
+async function send(endpoint: PanelEndpoint, data: FormData): Promise<AdminActionResult> {
+  try {
+    const res = await fetch(endpoint.url, {
+      method: endpoint.method,
+      body: data,
+      credentials: 'same-origin',
+      headers: { accept: 'application/json' },
+    });
+    const body = (await res.json()) as AdminActionResult;
+    return typeof body?.ok === 'boolean' ? body : NETWORK_RESULT;
+  } catch {
+    return NETWORK_RESULT;
+  }
+}
+
 /**
- * `useActionState` de uma ação do painel. Ao disparar: os botões travam (`busy`), o erro anterior
- * some e o foco é reservado para o painel novo (`markPanelMutation`). Ao voltar:
- * - com `href` de outro estado (criar, remover, confirmar; ou a falha que leva a outra seleção):
- *   o foco espera a página desse endereço (`expectPanelAt`) e o provedor navega para ela;
- * - o erro fica no provedor com a seleção `feedbackKey` (a de destino) ou `key`.
- * Só o 401 sobe como redirect (login), para o roteador. Devolve `[estado, action do <form>,
- * pendente]`; o botão fica desabilitado com `pending || busy` (duplo clique não dispara duas vezes,
- * e nada dispara enquanto a navegação não chega).
+ * Uma ação do painel (Ruling R14: rota do BFF, não Server Action). O `<form>` recebe `onSubmit`:
+ * `preventDefault`, `fetch` e, com a resposta:
+ * - `login` (sessão acabou): vai para o login "expirado", que volta ao painel;
+ * - `href` de outro estado (criar, remover, confirmar; ou a falha que leva a outra seleção, com o
+ *   banner preso a ela por `feedbackKey`): o foco espera a página desse endereço (`expectPanelAt`)
+ *   e o cliente navega com `router.replace(href, { scroll: false })`, a mesma chamada do clique
+ *   no mapa;
+ * - sucesso sem `href` (check-in, concluir) ou recusa que mudou o que se via (409/422/404,
+ *   `refresh`): `router.refresh()`, porque a rota já revalidou e a tela precisa da situação de
+ *   agora (antes, a resposta da Server Action trazia a página relida);
+ * - recusa sem releitura (rede, 403, campo inválido): só o banner, o foco fica onde está.
+ * O botão fica desabilitado com `pending || busy` até a resposta chegar. Só o sucesso que troca de
+ * painel continua travado (a página que chega traz botões novos), para um segundo clique não
+ * repetir a mutação já feita; nada espera a navegação nem tem prazo.
+ * O painel do admin precisa de JavaScript (sem envio nativo do formulário).
  */
-export function usePanelAction(
-  key: string,
-  action: (prev: AdminActionResult, data: FormData) => Promise<AdminActionResult>,
-) {
-  const { begin, settle, busy, navigate } = useAdminFeedback();
-  const [state, formAction, pending] = useActionState<AdminActionResult, FormData>(
-    async (prev, data) => {
-      begin();
-      markPanelMutation();
-      let result: AdminActionResult;
-      try {
-        result = await action(prev, data);
-      } catch (error) {
-        unstable_rethrow(error);
-        result = NETWORK_RESULT;
-      }
-      const target = result.href && !sameBoardHref(result.href, here()) ? result.href : null;
-      if (target) expectPanelAt(target);
-      // Sem releitura (rede, 403, campo inválido) nada remonta: o foco fica onde está.
-      else if (!result.ok && !result.refresh) clearPanelMutation();
-      settle(result.feedbackKey ?? key, result);
-      if (target) navigate(target);
-      return result;
-    },
-    { ok: true },
-  );
-  return { state, formAction, disabled: pending || busy };
+export function usePanelMutation(key: string, endpoint: PanelEndpoint) {
+  const router = useRouter();
+  const { begin, settle, busy } = useAdminFeedback();
+  const [pending, setPending] = useState(false);
+
+  async function run(data: FormData) {
+    setPending(true);
+    begin();
+    markPanelMutation();
+    const result = await send(endpoint, data);
+    if (result.login) {
+      clearPanelMutation();
+      settle(key, { ok: true });
+      router.replace(result.login);
+      return;
+    }
+    const target = result.href && !sameBoardHref(result.href, here()) ? result.href : null;
+    settle(result.feedbackKey ?? key, result);
+    if (target) {
+      expectPanelAt(target);
+      router.replace(target, { scroll: false });
+    } else if (result.ok || result.refresh) {
+      router.refresh();
+    } else {
+      // Sem releitura nada remonta: o foco fica onde está, e dá para tentar de novo.
+      clearPanelMutation();
+    }
+    // O sucesso que troca de painel fica travado: o painel de destino chega com botões novos.
+    if (!(result.ok && target)) setPending(false);
+  }
+
+  const onSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (pending || busy) return;
+    void run(new FormData(event.currentTarget));
+  };
+  return { onSubmit, disabled: pending || busy };
 }
 
 /** Caixa de erro do painel: o `removeErr` do protótipo (AdminSlots.dc.html:164; Mobile :120). */
