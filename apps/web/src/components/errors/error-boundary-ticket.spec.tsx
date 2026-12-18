@@ -16,7 +16,8 @@ describe('ErrorBoundaryTicket (error.tsx)', () => {
     const card = screen.getByRole('alert');
     expect(card).toHaveAccessibleName('Algo deu errado');
     expect(card).not.toHaveTextContent('A API não respondeu');
-    expect(card).toHaveTextContent('GET /reservations/abc');
+    expect(card).toHaveTextContent('/reservations/abc');
+    expect(card).not.toHaveTextContent('GET');
   });
 
   it('"Tentar novamente" refaz o RSC e limpa o boundary', async () => {

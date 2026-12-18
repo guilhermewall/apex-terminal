@@ -18,7 +18,7 @@ export function ErrorBoundaryTicket({ reset }: { reset: () => void }) {
   return (
     <ErrorTicket
       kind="error"
-      requested={<CurrentPath prefix="GET " />}
+      requested={<CurrentPath />}
       actions={[
         {
           kind: 'retry',
