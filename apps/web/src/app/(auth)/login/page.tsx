@@ -1,18 +1,13 @@
-import { join } from 'node:path';
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Logo } from '@/components/brand/logo';
 import { safeNext } from '@/lib/auth/safe-next';
-import { existsInPublic } from '@/lib/resources/photo';
+import { resolveLobbyPhoto } from '@/lib/resources/photo';
 import { LoginForm } from './login-form';
 import { getLoginStub, type LoginStub } from './login-stub';
 
 export const metadata: Metadata = { title: 'Entrar' };
-
-/** Foto do saguão: entra quando o arquivo existir em public/ (Plano 5); até lá, o placeholder. */
-const LOBBY_PHOTO = '/terminal/saguao.webp';
-const LOBBY_CAPTION = 'Terminal E — saguão principal ao amanhecer';
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
@@ -85,16 +80,31 @@ function Stub({ stub }: { stub: LoginStub }) {
   return null;
 }
 
+/**
+ * Foto do saguão (`resolveLobbyPhoto`, mesmo mecanismo das fotos dos recursos: arquivo em public/
+ * e manifesto, com blur na carga). Decorativa, por isso `alt=""`. Sem o arquivo, o placeholder.
+ */
 function LobbyPhoto() {
-  if (existsInPublic(join(process.cwd(), 'public'), LOBBY_PHOTO)) {
-    return <Image src={LOBBY_PHOTO} alt="" fill priority sizes="100vw" className="object-cover" />;
+  const photo = resolveLobbyPhoto();
+  if (photo.src) {
+    return (
+      <Image
+        src={photo.src}
+        alt=""
+        fill
+        priority
+        sizes="100vw"
+        className="object-cover"
+        {...(photo.blurDataURL && { placeholder: 'blur', blurDataURL: photo.blurDataURL })}
+      />
+    );
   }
   return (
     <div
       data-picture-slot
       className="absolute inset-0 flex items-center justify-center bg-photo-placeholder-dark text-[13px] text-photo-placeholder-dark-text md:items-end md:justify-start md:pb-7 md:pl-12 md:text-sm"
     >
-      {LOBBY_CAPTION}
+      {photo.caption}
     </div>
   );
 }

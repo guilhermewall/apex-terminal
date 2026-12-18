@@ -111,3 +111,64 @@ test('sources.json real e valido', async () => {
   const raw = await readFile(new URL('./sources.json', import.meta.url), 'utf8');
   assert.doesNotThrow(() => validateSources(JSON.parse(raw)));
 });
+
+// Recorte opcional (crop) por foto: frações 0..1 da imagem original, já orientada pelo EXIF.
+// Existe para tirar da foto uma matrícula, um logotipo ou uma marca sem trocar a foto aprovada.
+async function halves() {
+  // Metade esquerda vermelha, metade direita azul, 2400x1200.
+  const left = await sharp({
+    create: { width: 1200, height: 1200, channels: 3, background: { r: 255, g: 0, b: 0 } },
+  })
+    .png()
+    .toBuffer();
+  return sharp({
+    create: { width: 2400, height: 1200, channels: 3, background: { r: 0, g: 0, b: 255 } },
+  })
+    .composite([{ input: left, left: 0, top: 0 }])
+    .jpeg({ quality: 95 })
+    .toBuffer();
+}
+
+test('crop recorta antes de reduzir: só a metade direita, 1200x1200', async () => {
+  const crop = { left: 0.5, top: 0, width: 0.5, height: 1 };
+  const { webp, entry } = await processPhoto(await halves(), { ...meta, crop });
+  const info = await sharp(webp).metadata();
+  assert.equal(info.width, 1200);
+  assert.equal(info.height, 1200);
+  assert.equal(entry.width, 1200);
+  assert.equal(entry.height, 1200);
+  const { dominant } = await sharp(webp).stats();
+  assert.ok(dominant.b > 200 && dominant.r < 60, `cor dominante ${JSON.stringify(dominant)}`);
+});
+
+test('crop vale também para o blurDataURL', async () => {
+  const crop = { left: 0, top: 0, width: 0.5, height: 1 };
+  const { entry } = await processPhoto(await halves(), { ...meta, crop });
+  const buf = Buffer.from(entry.blurDataURL.split(',')[1], 'base64');
+  const { dominant } = await sharp(buf).stats();
+  assert.ok(dominant.r > 200 && dominant.b < 60, `cor dominante ${JSON.stringify(dominant)}`);
+  assert.equal((await sharp(buf).metadata()).height, 16);
+});
+
+test('validateSources rejeita crop fora de 0..1 e nomeia a entrada', () => {
+  const ok = {
+    dest: 'a.webp',
+    url: 'https://images.unsplash.com/x',
+    page: 'https://unsplash.com/photos/x',
+    author: 'A',
+    license: 'Unsplash License',
+    alt: 'Texto',
+  };
+  assert.doesNotThrow(() =>
+    validateSources([{ ...ok, crop: { left: 0.1, top: 0.2, width: 0.9, height: 0.8 } }]),
+  );
+  for (const crop of [
+    { left: 0.5, top: 0, width: 0.6, height: 1 },
+    { left: 0, top: 0, width: 0, height: 1 },
+    { left: -0.1, top: 0, width: 0.5, height: 1 },
+    { left: 0, top: 0, width: 1 },
+    'meio',
+  ]) {
+    assert.throws(() => validateSources([{ ...ok, crop }]), /a\.webp.*crop/);
+  }
+});

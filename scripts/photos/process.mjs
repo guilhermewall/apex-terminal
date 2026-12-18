@@ -1,5 +1,7 @@
 // Baixa as fotos aprovadas (sources.json), converte para WebP e grava o manifesto.
 // Tudo é processado em memória: os originais nunca são gravados em disco.
+// Uma entrada pode ter `crop: { left, top, width, height }` (frações 0..1 do original), aplicado
+// antes da redução: tira matrícula, logotipo ou marca sem trocar a foto aprovada.
 //
 // Uso: pnpm photos [--only <dest>] [--out <pasta>] [--manifest <arquivo>]
 //   --only <dest>       processa só essa foto e MESCLA no manifesto existente
@@ -21,15 +23,33 @@ const BLUR_WIDTH = 16;
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '../..');
 
+/**
+ * Imagem já orientada pelo EXIF e, se a entrada tem `crop`, recortada. O recorte vem em frações
+ * (0..1) da imagem original, para não depender da resolução baixada: serve para tirar uma
+ * matrícula, um logotipo ou uma marca sem trocar a foto aprovada.
+ */
+async function oriented(input, crop) {
+  const { data, info } = await sharp(input).rotate().raw().toBuffer({ resolveWithObject: true });
+  const raw = { raw: { width: info.width, height: info.height, channels: info.channels } };
+  if (!crop) return sharp(data, raw);
+  const left = Math.round(crop.left * info.width);
+  const top = Math.round(crop.top * info.height);
+  return sharp(data, raw).extract({
+    left,
+    top,
+    width: Math.min(Math.round(crop.width * info.width), info.width - left),
+    height: Math.min(Math.round(crop.height * info.height), info.height - top),
+  });
+}
+
 export async function processPhoto(input, meta) {
-  const { data, info } = await sharp(input)
-    .rotate()
+  const base = await (await oriented(input, meta.crop)).png().toBuffer();
+  const { data, info } = await sharp(base)
     .resize({ width: WIDTH, withoutEnlargement: true })
     .webp({ quality: QUALITY })
     .toBuffer({ resolveWithObject: true });
 
-  const blur = await sharp(input)
-    .rotate()
+  const blur = await sharp(base)
     .resize({ width: BLUR_WIDTH })
     .webp({ quality: QUALITY })
     .toBuffer();
@@ -71,6 +91,22 @@ export function resolveDest(outDir, dest) {
 
 const LICENSES = ['Unsplash License', 'Pexels License'];
 
+function validateCrop(crop, name) {
+  const keys = ['left', 'top', 'width', 'height'];
+  const fail = () => {
+    throw new Error(
+      `sources.json, ${name}: crop inválido (frações 0..1 em left, top, width, height)`,
+    );
+  };
+  if (typeof crop !== 'object' || crop === null) fail();
+  for (const key of keys) {
+    const v = crop[key];
+    if (typeof v !== 'number' || !Number.isFinite(v) || v < 0 || v > 1) fail();
+  }
+  if (crop.width === 0 || crop.height === 0) fail();
+  if (crop.left + crop.width > 1 + 1e-9 || crop.top + crop.height > 1 + 1e-9) fail();
+}
+
 export function validateSources(sources) {
   if (!Array.isArray(sources) || sources.length === 0) {
     throw new Error('sources.json deve ser uma lista não vazia');
@@ -89,6 +125,7 @@ export function validateSources(sources) {
     if (!s.url.startsWith('https://') || !s.page.startsWith('https://')) {
       throw new Error(`sources.json, ${name}: url e page devem ser https`);
     }
+    if (s.crop !== undefined) validateCrop(s.crop, name);
     if (seen.has(s.dest)) throw new Error(`sources.json: dest duplicado (${s.dest})`);
     seen.add(s.dest);
     resolveDest('/out', s.dest);

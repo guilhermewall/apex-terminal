@@ -1,6 +1,23 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import type { ComponentProps } from 'react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ResourcePhoto } from './resource-photo';
+
+// O next/image de verdade, com as props de cada chamada guardadas: o jsdom descarta o
+// background-image do blur (um SVG em data URL), então o placeholder é conferido nas props.
+const imageProps = vi.hoisted(() => [] as { placeholder?: string; blurDataURL?: string }[]);
+vi.mock('next/image', async (importOriginal) => {
+  const { default: Real } = await importOriginal<typeof import('next/image')>();
+  return {
+    default: (props: ComponentProps<typeof Real>) => {
+      imageProps.push(props);
+      return <Real {...props} />;
+    },
+  };
+});
+beforeEach(() => {
+  imageProps.length = 0;
+});
 
 describe('ResourcePhoto', () => {
   it('com src, renderiza a imagem (next/image) com o alt', () => {
@@ -13,6 +30,40 @@ describe('ResourcePhoto', () => {
     const img = screen.getByRole('img', { name: 'Gate E2' });
     expect(img.getAttribute('src')).toContain('gate-e2');
     expect(document.querySelector('[data-picture-slot]')).toBeNull();
+  });
+
+  it('com blurDataURL, next/image usa placeholder="blur" com a miniatura', () => {
+    render(
+      <ResourcePhoto
+        variant="tile"
+        photo={{
+          src: '/resources/gate-e2/cover.webp',
+          alt: 'Gate E2 — acesso ao pátio',
+          width: 1600,
+          height: 1067,
+          blurDataURL: 'data:image/webp;base64,QUJD',
+        }}
+      />,
+    );
+    const img = screen.getByRole('img', { name: 'Gate E2 — acesso ao pátio' });
+    expect(imageProps.at(-1)).toMatchObject({
+      placeholder: 'blur',
+      blurDataURL: 'data:image/webp;base64,QUJD',
+    });
+    expect(img.getAttribute('style')).toContain('background-size: cover');
+  });
+
+  it('sem blurDataURL, nenhum placeholder de blur', () => {
+    render(
+      <ResourcePhoto
+        variant="tile"
+        photo={{ src: '/resources/gate-e2/cover.webp', alt: 'Gate E2' }}
+      />,
+    );
+    expect(imageProps.at(-1)?.placeholder).toBeUndefined();
+    expect(screen.getByRole('img', { name: 'Gate E2' }).getAttribute('style') ?? '').not.toContain(
+      'background-size',
+    );
   });
 
   it('sem src, mostra o placeholder do protótipo (data-picture-slot) com a legenda', () => {

@@ -21,7 +21,13 @@
     "page": "https://unsplash.com/photos/fyDRxVkGM5w",
     "author": "Lumi W",
     "license": "Unsplash License",
-    "alt": "Sala VIP Aurora — poltronas junto à janela"
+    "alt": "Sala VIP Aurora — poltronas junto à janela",
+    "crop": {
+      "left": 0.17,
+      "top": 0,
+      "width": 0.83,
+      "height": 1
+    }
   },
   {
     "dest": "resources/sala-vip-boreal/cover.webp",
@@ -37,7 +43,13 @@
     "page": "https://unsplash.com/photos/vUoEVm8Oejk",
     "author": "eran design",
     "license": "Unsplash License",
-    "alt": "Sala VIP Boreal — café com balcão de mármore"
+    "alt": "Sala VIP Boreal — café com balcão de mármore",
+    "crop": {
+      "left": 0.375,
+      "top": 0,
+      "width": 0.625,
+      "height": 1
+    }
   },
   {
     "dest": "resources/sala-vip-boreal/2.webp",
@@ -61,7 +73,13 @@
     "page": "https://unsplash.com/photos/jSH-7IjJVsQ",
     "author": "Tanja Tepavac",
     "license": "Unsplash License",
-    "alt": "Sala VIP Austral — restaurante"
+    "alt": "Sala VIP Austral — restaurante",
+    "crop": {
+      "left": 0,
+      "top": 0,
+      "width": 0.85,
+      "height": 1
+    }
   },
   {
     "dest": "resources/sala-vip-austral/2.webp",
@@ -69,7 +87,13 @@
     "page": "https://unsplash.com/photos/mnfB8xoUxkY",
     "author": "Neon Wang",
     "license": "Unsplash License",
-    "alt": "Sala VIP Austral — ambiente reservado"
+    "alt": "Sala VIP Austral — ambiente reservado",
+    "crop": {
+      "left": 0,
+      "top": 0.31,
+      "width": 1,
+      "height": 0.69
+    }
   },
   {
     "dest": "resources/gate-e1/cover.webp",
@@ -77,7 +101,13 @@
     "page": "https://unsplash.com/photos/uPQZSHsEJhE",
     "author": "Ikaia Pal",
     "license": "Unsplash License",
-    "alt": "Gate E1 — sala de embarque"
+    "alt": "Gate E1 — sala de embarque",
+    "crop": {
+      "left": 0.23,
+      "top": 0,
+      "width": 0.77,
+      "height": 1
+    }
   },
   {
     "dest": "resources/gate-e1/1.webp",
@@ -85,7 +115,13 @@
     "page": "https://unsplash.com/photos/6xQFm9TFwmk",
     "author": "Safwan Mahmud",
     "license": "Unsplash License",
-    "alt": "Gate E1 — janela para o pátio ao entardecer"
+    "alt": "Gate E1 — janela para o pátio ao entardecer",
+    "crop": {
+      "left": 0.38,
+      "top": 0,
+      "width": 0.62,
+      "height": 1
+    }
   },
   {
     "dest": "resources/gate-e1/2.webp",
@@ -109,7 +145,13 @@
     "page": "https://unsplash.com/photos/9vX30eYsBdc",
     "author": "David Syphers",
     "license": "Unsplash License",
-    "alt": "Gate E2 — jato executivo estacionado"
+    "alt": "Gate E2 — jato executivo estacionado",
+    "crop": {
+      "left": 0,
+      "top": 0,
+      "width": 0.84,
+      "height": 1
+    }
   },
   {
     "dest": "resources/gate-e2/2.webp",
@@ -133,7 +175,13 @@
     "page": "https://unsplash.com/photos/vr7QkWk6bzM",
     "author": "Niklas Jonasson",
     "license": "Unsplash License",
-    "alt": "Gate E4 — jato na pista ao amanhecer"
+    "alt": "Gate E4 — jato na pista ao amanhecer",
+    "crop": {
+      "left": 0.3125,
+      "top": 0,
+      "width": 0.6875,
+      "height": 1
+    }
   },
   {
     "dest": "resources/gate-e4/2.webp",
@@ -149,7 +197,13 @@
     "page": "https://unsplash.com/photos/E1oCDZQiIZU",
     "author": "adam roye",
     "license": "Unsplash License",
-    "alt": "Hangar 1 — vista interna"
+    "alt": "Hangar 1 — vista interna",
+    "crop": {
+      "left": 0,
+      "top": 0.24,
+      "width": 1,
+      "height": 0.76
+    }
   },
   {
     "dest": "resources/hangar-1/1.webp",
@@ -165,7 +219,13 @@
     "page": "https://unsplash.com/photos/mjD2lJKEBu0",
     "author": "Yogi Permana",
     "license": "Unsplash License",
-    "alt": "Hangar 1 — ponte rolante"
+    "alt": "Hangar 1 — ponte rolante",
+    "crop": {
+      "left": 0.11,
+      "top": 0.19,
+      "width": 0.89,
+      "height": 0.81
+    }
   },
   {
     "dest": "resources/hangar-3/cover.webp",
@@ -237,7 +297,13 @@
     "page": "https://unsplash.com/photos/Qhy9A3NQZAE",
     "author": "Yuri G.",
     "license": "Unsplash License",
-    "alt": "Handling — jato com escada de bordo"
+    "alt": "Handling — jato com escada de bordo",
+    "crop": {
+      "left": 0,
+      "top": 0,
+      "width": 0.6875,
+      "height": 0.7
+    }
   },
   {
     "dest": "resources/bagagens/cover.webp",
@@ -245,7 +311,13 @@
     "page": "https://unsplash.com/photos/ImL3sO-DFac",
     "author": "Annie Spratt",
     "license": "Unsplash License",
-    "alt": "Bagagens — carregamento no porão da aeronave"
+    "alt": "Bagagens — carregamento no porão da aeronave",
+    "crop": {
+      "left": 0.2125,
+      "top": 0,
+      "width": 0.447,
+      "height": 1
+    }
   },
   {
     "dest": "terminal/patio.webp",
@@ -253,7 +325,13 @@
     "page": "https://unsplash.com/photos/6w_dYdazo20",
     "author": "Chris Leipelt",
     "license": "Unsplash License",
-    "alt": "Terminal E — pátio ao entardecer, jato executivo no gate"
+    "alt": "Terminal E — pátio ao entardecer, jato executivo no gate",
+    "crop": {
+      "left": 0,
+      "top": 0.15,
+      "width": 0.62,
+      "height": 0.85
+    }
   },
   {
     "dest": "terminal/saguao.webp",

@@ -84,4 +84,34 @@ describe('Lightbox', () => {
       'motion-reduce:transition-none',
     );
   });
+
+  it('crédito da foto atual, "Foto: {autor} / Unsplash", com link; placeholder sem crédito', async () => {
+    const user = userEvent.setup();
+    const credited: ResourcePhotoData[] = [
+      {
+        src: '/resources/gate-e1/cover.webp',
+        alt: 'Gate E1 — sala de embarque',
+        credit: { author: 'Ikaia Pal', url: 'https://unsplash.com/photos/a' },
+      },
+      { src: null, alt: 'Gate E1 — foto 2 de 2', caption: 'Gate E1 — foto 2 de 2' },
+    ];
+    function Credited() {
+      const [index, setIndex] = useState<number | null>(0);
+      return (
+        <Lightbox
+          photos={credited}
+          label="Fotos de Gate E1"
+          index={index}
+          onIndexChange={setIndex}
+        />
+      );
+    }
+    render(<Credited />);
+    expect(screen.getByRole('link', { name: 'Foto: Ikaia Pal / Unsplash' })).toHaveAttribute(
+      'href',
+      'https://unsplash.com/photos/a',
+    );
+    await user.click(screen.getByRole('button', { name: 'Próxima foto' }));
+    expect(screen.queryByText(/Foto:/)).toBeNull();
+  });
 });

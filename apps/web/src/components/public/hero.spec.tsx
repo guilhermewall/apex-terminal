@@ -83,4 +83,26 @@ describe('Hero com a API fora (R5)', () => {
     expect(screen.getByText('topo')).toBeInTheDocument();
     expect(screen.queryByText('Próximo horário livre')).toBeNull();
   });
+
+  it('com foto e crédito: "Foto: {autor} / Unsplash" discreto, só no desktop, com link', () => {
+    render(
+      <Hero
+        header={null}
+        nextFree={null}
+        photo={{
+          src: '/terminal/patio.webp',
+          alt: 'Terminal E — pátio ao entardecer',
+          credit: { author: 'Chris Leipelt', url: 'https://unsplash.com/photos/x' },
+        }}
+      />,
+    );
+    const link = screen.getByRole('link', { name: 'Foto: Chris Leipelt / Unsplash' });
+    expect(link).toHaveAttribute('href', 'https://unsplash.com/photos/x');
+    expect(link.closest('p')).toHaveClass('hidden', 'md:block');
+  });
+
+  it('sem foto (placeholder), sem crédito', () => {
+    render(<Hero header={null} photo={PHOTO} nextFree={null} />);
+    expect(screen.queryByText(/Foto:/)).toBeNull();
+  });
 });

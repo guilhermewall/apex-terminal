@@ -2,6 +2,7 @@
 
 import * as RadixDialog from '@radix-ui/react-dialog';
 import { type KeyboardEvent, useRef } from 'react';
+import { PhotoCredit } from '@/components/reservations/photo-credit';
 import { ResourcePhoto, type ResourcePhotoData } from '@/components/reservations/resource-photo';
 
 function Chevron({ d }: { d: string }) {
@@ -27,7 +28,7 @@ const ARROW =
  * Lightbox escuro da galeria (ResourceGallery.dc.html:63-87, `.lbph` em 17): tela cheia #0A1428, "Fechar fotos"
  * à esquerda, contador "{i} / {n}" ao centro (`aria-live`), setas "Foto anterior" e "Próxima
  * foto" que circulam, e a trilha de fotos que desliza (`transform .3s ease`, parada com
- * prefers-reduced-motion). As setas do teclado também navegam.
+ * prefers-reduced-motion). As setas do teclado também navegam. Embaixo, o crédito da foto atual.
  *
  * Sobre o Dialog do Radix direto, não sobre o `Dialog` de components/ui: aquele desenha o modal
  * de 480px e a folha do celular; aqui o conteúdo é a tela inteira. O Radix dá o foco preso e o
@@ -124,6 +125,11 @@ export function Lightbox({
               <Chevron d="M9 6l6 6-6 6" />
             </button>
           </div>
+          {/* Crédito da foto atual, no respiro de 40px abaixo dela. */}
+          <PhotoCredit
+            photo={photos[current]}
+            className="absolute inset-x-0 bottom-3 text-center text-white/60"
+          />
         </RadixDialog.Content>
       </RadixDialog.Portal>
     </RadixDialog.Root>
