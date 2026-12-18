@@ -1,0 +1,15 @@
+packages:
+  - apps/*
+  - packages/*
+
+# pnpm >= 10 skips dependency lifecycle scripts unless allowlisted (pnpm 12 key: allowBuilds).
+allowBuilds:
+  # postinstall de telemetria (dependência do swagger-ui-dist) bloqueado; o pnpm 12 falha o install se a decisão faltar.
+  '@scarf/scarf': false
+  '@prisma/client': true
+  '@prisma/engines': true
+  '@swc/core': true
+  esbuild: true
+  prisma: true
+  sharp: true
+  unrs-resolver: true

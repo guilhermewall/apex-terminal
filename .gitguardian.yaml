@@ -1,0 +1,22 @@
+# Configuração do GitGuardian (ggshield e verificação dos pull requests).
+# Ignora só o que é público ou fictício por construção; todo o resto continua vigiado.
+version: 2
+
+secret:
+  ignored_matches:
+    # Senha dos usuários de demonstração do seed. É pública de propósito: está no README
+    # para o avaliador entrar com cada papel. Guardada como SHA-256 do valor.
+    - name: senha-do-seed-de-demonstracao
+      match: ad2f56547a0a106393a896059462cf4665e3c7ca39891df5478aaaaa009d3efb
+    # Senha errada inventada nos testes do bloqueio de login.
+    - name: senha-errada-dos-testes
+      match: 1d514c3ba85c2b4df1d4e86e1594cc383b02c7e660f80b627e68f6154a198876
+
+  ignored_paths:
+    # Testes usam credenciais fictícias (senhas inventadas, segredos como 's'.repeat(40)).
+    - '**/*.spec.ts'
+    - '**/*.e2e-spec.ts'
+    - '**/*.test.ts'
+    - 'apps/api/test/**'
+    # Valores de teste explicitamente marcados como "test-only-...-not-for-real-use".
+    - 'apps/api/.env.test'

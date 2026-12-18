@@ -1,0 +1,6 @@
+pnpm-lock.yaml
+.superpowers
+docs
+README.md
+CLAUDE.md
+apps/api/openapi.json

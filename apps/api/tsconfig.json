@@ -1,0 +1,13 @@
+{
+  "extends": "@apex/tsconfig/node.json",
+  "compilerOptions": {
+    "outDir": "./dist",
+    "rootDir": ".",
+    "baseUrl": ".",
+    "paths": { "@/*": ["src/*"], "@test/*": ["test/*"] },
+    "types": ["node"],
+    "incremental": false,
+    "noEmit": true
+  },
+  "include": ["src", "test", "scripts", "prisma", "vitest.config.ts", "vitest.config.e2e.ts"]
+}

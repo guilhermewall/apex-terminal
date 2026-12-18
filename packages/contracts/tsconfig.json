@@ -1,0 +1,8 @@
+{
+  "extends": "@apex/tsconfig/library.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "types": []
+  },
+  "include": ["src", "test", "tsup.config.ts", "vitest.config.ts"]
+}
