@@ -1,4 +1,5 @@
 import {
+  ErrorCode,
   type ListReservationsQuery,
   listReservationsQuery,
   paginated,
@@ -7,7 +8,12 @@ import {
 import { Controller, Get, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { DateProvider } from '@/core/ports/date-provider';
-import { ApiZodQuery, ApiZodResponse } from '@/infra/http/api-zod.decorators';
+import {
+  ApiDomainErrors,
+  ApiZodQuery,
+  ApiZodResponse,
+  AUTH_ERRORS,
+} from '@/infra/http/api-zod.decorators';
 import type { AuthenticatedUser } from '@/infra/http/auth/authenticated-user';
 import { CurrentUser } from '@/infra/http/auth/current-user.decorator';
 import { unwrap } from '@/infra/http/domain-error-http.exception';
@@ -27,6 +33,7 @@ export class ListReservationsController {
   @Get()
   @ApiZodQuery(listReservationsQuery)
   @ApiZodResponse(200, paginated(reservationResponse))
+  @ApiDomainErrors(...AUTH_ERRORS, ErrorCode.VALIDATION_ERROR)
   async handle(
     @CurrentUser() actor: AuthenticatedUser,
     @Query(new ZodValidationPipe(listReservationsQuery)) query: ListReservationsQuery,

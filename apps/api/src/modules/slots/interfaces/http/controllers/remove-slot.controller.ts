@@ -1,6 +1,7 @@
-import { uuid } from '@apex/contracts';
+import { ErrorCode, uuid } from '@apex/contracts';
 import { Controller, Delete, HttpCode, Param } from '@nestjs/common';
 import { ApiBearerAuth, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiDomainErrors, AUTH_ERRORS } from '@/infra/http/api-zod.decorators';
 import type { AuthenticatedUser } from '@/infra/http/auth/authenticated-user';
 import { CurrentUser } from '@/infra/http/auth/current-user.decorator';
 import { Roles } from '@/infra/http/auth/roles.decorator';
@@ -18,6 +19,14 @@ export class RemoveSlotController {
   @Delete(':id')
   @HttpCode(204)
   @ApiResponse({ status: 204, description: 'Slot removido (remoção lógica), sem corpo.' })
+  @ApiDomainErrors(
+    ...AUTH_ERRORS,
+    ErrorCode.FORBIDDEN_ACTION,
+    ErrorCode.VALIDATION_ERROR,
+    ErrorCode.SLOT_NOT_FOUND,
+    ErrorCode.SLOT_HAS_RESERVATIONS,
+    ErrorCode.CONCURRENT_OPERATION,
+  )
   async handle(
     @CurrentUser() actor: AuthenticatedUser,
     @Param('id', new ZodValidationPipe(uuid)) id: string,

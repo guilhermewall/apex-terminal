@@ -1,7 +1,7 @@
-import { reservationHistoryResponse, uuid } from '@apex/contracts';
+import { ErrorCode, reservationHistoryResponse, uuid } from '@apex/contracts';
 import { Controller, Get, Param } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import { ApiZodResponse } from '@/infra/http/api-zod.decorators';
+import { ApiDomainErrors, ApiZodResponse, AUTH_ERRORS } from '@/infra/http/api-zod.decorators';
 import type { AuthenticatedUser } from '@/infra/http/auth/authenticated-user';
 import { CurrentUser } from '@/infra/http/auth/current-user.decorator';
 import { unwrap } from '@/infra/http/domain-error-http.exception';
@@ -17,6 +17,7 @@ export class GetReservationHistoryController {
 
   @Get(':id/history')
   @ApiZodResponse(200, reservationHistoryResponse)
+  @ApiDomainErrors(...AUTH_ERRORS, ErrorCode.VALIDATION_ERROR, ErrorCode.RESERVATION_NOT_FOUND)
   async handle(
     @CurrentUser() actor: AuthenticatedUser,
     @Param('id', new ZodValidationPipe(uuid)) id: string,

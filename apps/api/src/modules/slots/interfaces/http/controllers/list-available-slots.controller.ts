@@ -1,8 +1,8 @@
-import { type ListSlotsQuery, listSlotsQuery, slotResponse } from '@apex/contracts';
+import { ErrorCode, type ListSlotsQuery, listSlotsQuery, slotResponse } from '@apex/contracts';
 import { Controller, Get, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
-import { ApiZodQuery, ApiZodResponse } from '@/infra/http/api-zod.decorators';
+import { ApiDomainErrors, ApiZodQuery, ApiZodResponse } from '@/infra/http/api-zod.decorators';
 import { Public } from '@/infra/http/auth/public.decorator';
 import { unwrap } from '@/infra/http/domain-error-http.exception';
 import { ZodValidationPipe } from '@/infra/http/zod-validation.pipe';
@@ -18,6 +18,7 @@ export class ListAvailableSlotsController {
   @Get()
   @ApiZodQuery(listSlotsQuery)
   @ApiZodResponse(200, z.array(slotResponse))
+  @ApiDomainErrors(ErrorCode.VALIDATION_ERROR)
   async handle(@Query(new ZodValidationPipe(listSlotsQuery)) query: ListSlotsQuery) {
     const { items } = unwrap(await this.listAvailableSlots.execute(query));
     return items.map(({ slot }) => SlotPresenter.toHTTP(slot));

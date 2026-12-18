@@ -5,6 +5,7 @@ import helmet from 'helmet';
 import { Logger } from 'nestjs-pino';
 import { z } from 'zod';
 import { EnvService } from '@/infra/env/env.service';
+import { addErrorResponseSchema } from './api-zod.decorators';
 
 /**
  * Configuração global compartilhada por main.ts e pelos testes e2e (createTestApp), para o
@@ -34,6 +35,7 @@ export function configureApp(app: INestApplication): OpenAPIObject {
     .addBearerAuth()
     .build();
   const document = SwaggerModule.createDocument(app, config);
+  addErrorResponseSchema(document);
   SwaggerModule.setup('docs', app, document, { jsonDocumentUrl: 'docs-json' });
   // O script `openapi:export` grava este mesmo documento em apps/api/openapi.json.
   return document;

@@ -1,7 +1,12 @@
-import { type SlotBoardQuery, slotBoardQuery, slotBoardResponse } from '@apex/contracts';
+import { ErrorCode, type SlotBoardQuery, slotBoardQuery, slotBoardResponse } from '@apex/contracts';
 import { Controller, Get, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import { ApiZodQuery, ApiZodResponse } from '@/infra/http/api-zod.decorators';
+import {
+  ApiDomainErrors,
+  ApiZodQuery,
+  ApiZodResponse,
+  AUTH_ERRORS,
+} from '@/infra/http/api-zod.decorators';
 import type { AuthenticatedUser } from '@/infra/http/auth/authenticated-user';
 import { CurrentUser } from '@/infra/http/auth/current-user.decorator';
 import { Roles } from '@/infra/http/auth/roles.decorator';
@@ -20,6 +25,7 @@ export class GetSlotBoardController {
   @Get('board')
   @ApiZodQuery(slotBoardQuery)
   @ApiZodResponse(200, slotBoardResponse)
+  @ApiDomainErrors(...AUTH_ERRORS, ErrorCode.FORBIDDEN_ACTION, ErrorCode.VALIDATION_ERROR)
   async handle(
     @CurrentUser() actor: AuthenticatedUser,
     @Query(new ZodValidationPipe(slotBoardQuery)) query: SlotBoardQuery,

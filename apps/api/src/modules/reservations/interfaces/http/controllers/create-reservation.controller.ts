@@ -1,11 +1,17 @@
 import {
   type CreateReservationBody,
   createReservationBody,
+  ErrorCode,
   reservationResponse,
 } from '@apex/contracts';
 import { Body, Controller, HttpCode, Post, UseInterceptors } from '@nestjs/common';
 import { ApiBearerAuth, ApiHeader, ApiTags } from '@nestjs/swagger';
-import { ApiZodBody, ApiZodResponse } from '@/infra/http/api-zod.decorators';
+import {
+  ApiDomainErrors,
+  ApiZodBody,
+  ApiZodResponse,
+  AUTH_ERRORS,
+} from '@/infra/http/api-zod.decorators';
 import type { AuthenticatedUser } from '@/infra/http/auth/authenticated-user';
 import { CurrentUser } from '@/infra/http/auth/current-user.decorator';
 import { Roles } from '@/infra/http/auth/roles.decorator';
@@ -36,6 +42,19 @@ export class CreateReservationController {
   })
   @ApiZodBody(createReservationBody)
   @ApiZodResponse(201, reservationResponse)
+  @ApiDomainErrors(
+    ...AUTH_ERRORS,
+    ErrorCode.FORBIDDEN_ACTION,
+    ErrorCode.VALIDATION_ERROR,
+    ErrorCode.SLOT_NOT_FOUND,
+    ErrorCode.RESOURCE_NOT_FOUND,
+    ErrorCode.SLOT_NOT_AVAILABLE,
+    ErrorCode.SLOT_ALREADY_STARTED,
+    ErrorCode.PARTY_SIZE_REQUIRED,
+    ErrorCode.PARTY_SIZE_EXCEEDS_CAPACITY,
+    ErrorCode.IDEMPOTENCY_KEY_REUSED,
+    ErrorCode.CONCURRENT_OPERATION,
+  )
   async handle(
     @CurrentUser() actor: AuthenticatedUser,
     @Body(new ZodValidationPipe(createReservationBody)) body: CreateReservationBody,

@@ -1,7 +1,7 @@
-import { type RefreshBody, refreshBody } from '@apex/contracts';
+import { ErrorCode, type RefreshBody, refreshBody } from '@apex/contracts';
 import { Body, Controller, HttpCode, Post } from '@nestjs/common';
 import { ApiResponse, ApiTags } from '@nestjs/swagger';
-import { ApiZodBody } from '@/infra/http/api-zod.decorators';
+import { ApiDomainErrors, ApiZodBody } from '@/infra/http/api-zod.decorators';
 import { AuthRateLimit } from '@/infra/http/auth-rate-limit.decorator';
 import { Public } from '@/infra/http/auth/public.decorator';
 import { unwrap } from '@/infra/http/domain-error-http.exception';
@@ -23,6 +23,7 @@ export class LogoutController {
   @HttpCode(200)
   @ApiZodBody(refreshBody)
   @ApiResponse({ status: 200, description: 'Sessão encerrada (sem corpo).' })
+  @ApiDomainErrors(ErrorCode.VALIDATION_ERROR, ErrorCode.RATE_LIMITED)
   async handle(@Body(new ZodValidationPipe(refreshBody)) body: RefreshBody): Promise<void> {
     unwrap(await this.revokeSession.execute(body));
   }

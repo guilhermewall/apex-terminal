@@ -1,8 +1,8 @@
-import { resourceResponse } from '@apex/contracts';
+import { ErrorCode, resourceResponse } from '@apex/contracts';
 import { Controller, Get, Param } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
-import { ApiZodResponse } from '@/infra/http/api-zod.decorators';
+import { ApiDomainErrors, ApiZodResponse } from '@/infra/http/api-zod.decorators';
 import { Public } from '@/infra/http/auth/public.decorator';
 import { unwrap } from '@/infra/http/domain-error-http.exception';
 import { ZodValidationPipe } from '@/infra/http/zod-validation.pipe';
@@ -23,6 +23,7 @@ export class GetResourceController {
   @Public()
   @Get(':id')
   @ApiZodResponse(200, resourceResponse)
+  @ApiDomainErrors(ErrorCode.VALIDATION_ERROR, ErrorCode.RESOURCE_NOT_FOUND)
   async handle(@Param('id', new ZodValidationPipe(idOrSlug)) id: string) {
     const { resource } = unwrap(await this.getResource.execute({ idOrSlug: id }));
     return ResourcePresenter.toHTTP(resource);

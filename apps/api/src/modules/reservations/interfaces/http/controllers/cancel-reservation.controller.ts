@@ -1,12 +1,18 @@
 import {
   type CancelReservationBody,
   cancelReservationBody,
+  ErrorCode,
   reservationResponse,
   uuid,
 } from '@apex/contracts';
 import { Body, Controller, Delete, HttpCode, Param } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import { ApiZodBody, ApiZodResponse } from '@/infra/http/api-zod.decorators';
+import {
+  ApiDomainErrors,
+  ApiZodBody,
+  ApiZodResponse,
+  AUTH_ERRORS,
+} from '@/infra/http/api-zod.decorators';
 import type { AuthenticatedUser } from '@/infra/http/auth/authenticated-user';
 import { CurrentUser } from '@/infra/http/auth/current-user.decorator';
 import { Roles } from '@/infra/http/auth/roles.decorator';
@@ -29,6 +35,17 @@ export class CancelReservationController {
   @HttpCode(200)
   @ApiZodBody(cancelReservationBody)
   @ApiZodResponse(200, reservationResponse)
+  @ApiDomainErrors(
+    ...AUTH_ERRORS,
+    ErrorCode.FORBIDDEN_ACTION,
+    ErrorCode.VALIDATION_ERROR,
+    ErrorCode.RESERVATION_NOT_FOUND,
+    ErrorCode.SLOT_NOT_FOUND,
+    ErrorCode.RESERVATION_IMMUTABLE,
+    ErrorCode.INVALID_STATUS_TRANSITION,
+    ErrorCode.CANCELLATION_WINDOW_CLOSED,
+    ErrorCode.CONCURRENT_OPERATION,
+  )
   async handle(
     @CurrentUser() actor: AuthenticatedUser,
     @Param('id', new ZodValidationPipe(uuid)) id: string,

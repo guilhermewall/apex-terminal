@@ -1,6 +1,46 @@
 {
   "components": {
-    "schemas": {},
+    "schemas": {
+      "ErrorResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "fields": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "field": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "field",
+                "message"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "message": {
+            "type": "string"
+          },
+          "statusCode": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "statusCode",
+          "code",
+          "message"
+        ],
+        "type": "object"
+      }
+    },
     "securitySchemes": {
       "bearer": {
         "bearerFormat": "JWT",
@@ -99,6 +139,46 @@
               }
             },
             "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "- `VALIDATION_ERROR`: corpo JSON malformado."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "- `INVALID_CREDENTIALS`: E-mail ou senha incorretos."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "- `VALIDATION_ERROR`: Dados de entrada inválidos; `fields` aponta cada campo e o motivo."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "- `RATE_LIMITED`: Muitas tentativas: aguarde o tempo do header `Retry-After`."
           }
         },
         "tags": [
@@ -132,6 +212,36 @@
         "responses": {
           "200": {
             "description": "Sessão encerrada (sem corpo)."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "- `VALIDATION_ERROR`: corpo JSON malformado."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "- `VALIDATION_ERROR`: Dados de entrada inválidos; `fields` aponta cada campo e o motivo."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "- `RATE_LIMITED`: Muitas tentativas: aguarde o tempo do header `Retry-After`."
           }
         },
         "tags": [
@@ -179,6 +289,16 @@
               }
             },
             "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "- `UNAUTHENTICATED`: Sem token de acesso, token inválido ou usuário inexistente.\n- `TOKEN_EXPIRED`: Token de acesso expirado: renove a sessão com o refresh token."
           }
         },
         "security": [
@@ -267,6 +387,46 @@
               }
             },
             "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "- `VALIDATION_ERROR`: corpo JSON malformado."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "- `INVALID_REFRESH_TOKEN`: Refresh token desconhecido, expirado ou revogado (reuso fora da tolerância revoga a família).\n- `REFRESH_TOKEN_ROTATED`: O refresh token acabou de ser trocado por outra aba (dentro da tolerância): tente de novo."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "- `VALIDATION_ERROR`: Dados de entrada inválidos; `fields` aponta cada campo e o motivo."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "- `RATE_LIMITED`: Muitas tentativas: aguarde o tempo do header `Retry-After`."
           }
         },
         "tags": [
@@ -656,6 +816,26 @@
               }
             },
             "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "- `UNAUTHENTICATED`: Sem token de acesso, token inválido ou usuário inexistente.\n- `TOKEN_EXPIRED`: Token de acesso expirado: renove a sessão com o refresh token."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "- `VALIDATION_ERROR`: Dados de entrada inválidos; `fields` aponta cada campo e o motivo."
           }
         },
         "security": [
@@ -1007,6 +1187,66 @@
               }
             },
             "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "- `VALIDATION_ERROR`: corpo JSON malformado."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "- `UNAUTHENTICATED`: Sem token de acesso, token inválido ou usuário inexistente.\n- `TOKEN_EXPIRED`: Token de acesso expirado: renove a sessão com o refresh token."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "- `FORBIDDEN_ACTION`: O papel do usuário não permite esta ação."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "- `SLOT_NOT_FOUND`: Slot não encontrado.\n- `RESOURCE_NOT_FOUND`: Recurso não encontrado."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "- `SLOT_NOT_AVAILABLE`: O horário não está mais disponível (já ocupado ou removido).\n- `CONCURRENT_OPERATION`: Outra operação está em andamento neste horário (ou requisição idêntica em curso). Tente novamente."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "- `VALIDATION_ERROR`: Dados de entrada inválidos; `fields` aponta cada campo e o motivo.\n- `SLOT_ALREADY_STARTED`: O horário já começou.\n- `PARTY_SIZE_REQUIRED`: Este recurso exige o número de pessoas.\n- `PARTY_SIZE_EXCEEDS_CAPACITY`: O número de pessoas passa da capacidade do recurso.\n- `IDEMPOTENCY_KEY_REUSED`: A chave de idempotência já foi usada com outro corpo."
           }
         },
         "security": [
@@ -1318,6 +1558,66 @@
               }
             },
             "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "- `VALIDATION_ERROR`: corpo JSON malformado."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "- `UNAUTHENTICATED`: Sem token de acesso, token inválido ou usuário inexistente.\n- `TOKEN_EXPIRED`: Token de acesso expirado: renove a sessão com o refresh token."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "- `FORBIDDEN_ACTION`: O papel do usuário não permite esta ação."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "- `RESERVATION_NOT_FOUND`: Reserva não encontrada.\n- `SLOT_NOT_FOUND`: Slot não encontrado."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "- `CONCURRENT_OPERATION`: Outra operação está em andamento neste horário (ou requisição idêntica em curso). Tente novamente."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "- `VALIDATION_ERROR`: Dados de entrada inválidos; `fields` aponta cada campo e o motivo.\n- `RESERVATION_IMMUTABLE`: Reservas concluídas ou canceladas não podem ser alteradas.\n- `INVALID_STATUS_TRANSITION`: A reserva não pode ir do status atual para o pedido.\n- `CANCELLATION_WINDOW_CLOSED`: O cancelamento só é permitido até 4 horas antes do início."
           }
         },
         "security": [
@@ -1611,6 +1911,36 @@
               }
             },
             "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "- `UNAUTHENTICATED`: Sem token de acesso, token inválido ou usuário inexistente.\n- `TOKEN_EXPIRED`: Token de acesso expirado: renove a sessão com o refresh token."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "- `RESERVATION_NOT_FOUND`: Reserva não encontrada."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "- `VALIDATION_ERROR`: Dados de entrada inválidos; `fields` aponta cada campo e o motivo."
           }
         },
         "security": [
@@ -1906,6 +2236,56 @@
               }
             },
             "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "- `UNAUTHENTICATED`: Sem token de acesso, token inválido ou usuário inexistente.\n- `TOKEN_EXPIRED`: Token de acesso expirado: renove a sessão com o refresh token."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "- `FORBIDDEN_ACTION`: O papel do usuário não permite esta ação."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "- `RESERVATION_NOT_FOUND`: Reserva não encontrada.\n- `SLOT_NOT_FOUND`: Slot não encontrado."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "- `CONCURRENT_OPERATION`: Outra operação está em andamento neste horário (ou requisição idêntica em curso). Tente novamente."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "- `VALIDATION_ERROR`: Dados de entrada inválidos; `fields` aponta cada campo e o motivo.\n- `RESERVATION_IMMUTABLE`: Reservas concluídas ou canceladas não podem ser alteradas.\n- `INVALID_STATUS_TRANSITION`: A reserva não pode ir do status atual para o pedido.\n- `CHECK_IN_WINDOW`: O check-in só é permitido de 2 horas antes do início até o fim do horário."
           }
         },
         "security": [
@@ -2201,6 +2581,56 @@
               }
             },
             "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "- `UNAUTHENTICATED`: Sem token de acesso, token inválido ou usuário inexistente.\n- `TOKEN_EXPIRED`: Token de acesso expirado: renove a sessão com o refresh token."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "- `FORBIDDEN_ACTION`: O papel do usuário não permite esta ação."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "- `RESERVATION_NOT_FOUND`: Reserva não encontrada.\n- `SLOT_NOT_FOUND`: Slot não encontrado."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "- `CONCURRENT_OPERATION`: Outra operação está em andamento neste horário (ou requisição idêntica em curso). Tente novamente."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "- `VALIDATION_ERROR`: Dados de entrada inválidos; `fields` aponta cada campo e o motivo.\n- `RESERVATION_IMMUTABLE`: Reservas concluídas ou canceladas não podem ser alteradas.\n- `INVALID_STATUS_TRANSITION`: A reserva não pode ir do status atual para o pedido.\n- `RESERVATION_NOT_STARTED`: A reserva só pode ser concluída depois do início."
           }
         },
         "security": [
@@ -2500,6 +2930,56 @@
               }
             },
             "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "- `UNAUTHENTICATED`: Sem token de acesso, token inválido ou usuário inexistente.\n- `TOKEN_EXPIRED`: Token de acesso expirado: renove a sessão com o refresh token."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "- `FORBIDDEN_ACTION`: O papel do usuário não permite esta ação."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "- `RESERVATION_NOT_FOUND`: Reserva não encontrada.\n- `SLOT_NOT_FOUND`: Slot não encontrado."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "- `SLOT_ALREADY_BOOKED`: Outra reserva já ocupa este horário.\n- `CONCURRENT_OPERATION`: Outra operação está em andamento neste horário (ou requisição idêntica em curso). Tente novamente."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "- `VALIDATION_ERROR`: Dados de entrada inválidos; `fields` aponta cada campo e o motivo.\n- `SLOT_ALREADY_STARTED`: O horário já começou.\n- `RESERVATION_IMMUTABLE`: Reservas concluídas ou canceladas não podem ser alteradas.\n- `INVALID_STATUS_TRANSITION`: A reserva não pode ir do status atual para o pedido."
           }
         },
         "security": [
@@ -2630,6 +3110,36 @@
               }
             },
             "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "- `UNAUTHENTICATED`: Sem token de acesso, token inválido ou usuário inexistente.\n- `TOKEN_EXPIRED`: Token de acesso expirado: renove a sessão com o refresh token."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "- `RESERVATION_NOT_FOUND`: Reserva não encontrada."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "- `VALIDATION_ERROR`: Dados de entrada inválidos; `fields` aponta cada campo e o motivo."
           }
         },
         "security": [
@@ -2827,6 +3337,26 @@
               }
             },
             "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "- `RESOURCE_NOT_FOUND`: Recurso não encontrado."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "- `VALIDATION_ERROR`: Dados de entrada inválidos; `fields` aponta cada campo e o motivo."
           }
         },
         "tags": [
@@ -2922,6 +3452,16 @@
               }
             },
             "description": ""
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "- `VALIDATION_ERROR`: Dados de entrada inválidos; `fields` aponta cada campo e o motivo."
           }
         },
         "tags": [
@@ -2998,6 +3538,66 @@
               }
             },
             "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "- `VALIDATION_ERROR`: corpo JSON malformado."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "- `UNAUTHENTICATED`: Sem token de acesso, token inválido ou usuário inexistente.\n- `TOKEN_EXPIRED`: Token de acesso expirado: renove a sessão com o refresh token."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "- `FORBIDDEN_ACTION`: O papel do usuário não permite esta ação."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "- `RESOURCE_NOT_FOUND`: Recurso não encontrado."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "- `SLOT_OVERLAP`: O recurso já tem um slot que se sobrepõe a esta janela.\n- `CONCURRENT_OPERATION`: Outra operação está em andamento neste horário (ou requisição idêntica em curso). Tente novamente."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "- `VALIDATION_ERROR`: Dados de entrada inválidos; `fields` aponta cada campo e o motivo.\n- `SLOT_IN_PAST`: Não é possível criar um slot no passado."
           }
         },
         "security": [
@@ -3179,6 +3779,36 @@
               }
             },
             "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "- `UNAUTHENTICATED`: Sem token de acesso, token inválido ou usuário inexistente.\n- `TOKEN_EXPIRED`: Token de acesso expirado: renove a sessão com o refresh token."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "- `FORBIDDEN_ACTION`: O papel do usuário não permite esta ação."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "- `VALIDATION_ERROR`: Dados de entrada inválidos; `fields` aponta cada campo e o motivo."
           }
         },
         "security": [
@@ -3207,6 +3837,56 @@
         "responses": {
           "204": {
             "description": "Slot removido (remoção lógica), sem corpo."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "- `UNAUTHENTICATED`: Sem token de acesso, token inválido ou usuário inexistente.\n- `TOKEN_EXPIRED`: Token de acesso expirado: renove a sessão com o refresh token."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "- `FORBIDDEN_ACTION`: O papel do usuário não permite esta ação."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "- `SLOT_NOT_FOUND`: Slot não encontrado."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "- `SLOT_HAS_RESERVATIONS`: O slot tem reservas ativas e não pode ser removido.\n- `CONCURRENT_OPERATION`: Outra operação está em andamento neste horário (ou requisição idêntica em curso). Tente novamente."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "- `VALIDATION_ERROR`: Dados de entrada inválidos; `fields` aponta cada campo e o motivo."
           }
         },
         "security": [
