@@ -68,7 +68,7 @@ Valores fixos deste plano:
 
 ---
 
-### Tarefa 1: ticket de tempo real (API)
+### Task 1: ticket de tempo real (API)
 
 **Arquivos:**
 - Criar: `packages/contracts/src/realtime.ts` (e exportar no índice)
@@ -90,7 +90,7 @@ Valores fixos deste plano:
 - [ ] **Passo 4:** e2e: sem token → 401; com token de VIEWER → 201 e o corpo valida contra `realtimeTicketResponseSchema`. Implemente o controller (um por endpoint, presenter igual aos outros) e registre o provider no módulo de identity. Passe.
 - [ ] **Passo 5:** `openapi:export`, `pnpm --filter @apex/api test`, `test:e2e`, `lint`, `typecheck`. Commit: `feat(api): one-time realtime ticket`.
 
-### Tarefa 2: stream SSE (API)
+### Task 2: stream SSE (API)
 
 **Arquivos:**
 - Criar: `apps/api/src/modules/realtime/domain/realtime-publisher.ts` (porta)
@@ -119,7 +119,7 @@ O controller usa a resposta crua do Express (`@Res()`), para controlar headers, 
 - [ ] **Passo 3:** confirme que o CORS global (`CORS_ORIGIN`) responde ao `GET /events/stream` com `access-control-allow-origin` (teste e2e com header `Origin`). Passe.
 - [ ] **Passo 4:** `openapi:export` (o endpoint aparece documentado como `text/event-stream`), testes, lint, typecheck. Commit: `feat(api): SSE event stream with ticket auth`.
 
-### Tarefa 3: handlers de tempo real e de revalidação; trabalho em segundo plano (API)
+### Task 3: handlers de tempo real e de revalidação; trabalho em segundo plano (API)
 
 **Arquivos:**
 - Criar: `apps/api/src/core/events/background-jobs.ts` (porta) e `apps/api/src/infra/events/detached-background-jobs.ts` (+ spec)
@@ -139,7 +139,7 @@ O controller usa a resposta crua do Express (`@Res()`), para controlar headers, 
 - [ ] **Passo 3:** ative o e2e da Tarefa 2 e acrescente: confirmar uma reserva com pedidos em conflito faz chegar um evento por reserva tocada; a resposta do `PATCH .../confirm` não espera um mailer lento (fake que demora 5 s: a resposta volta em menos de 1 s, e o `drain()` depois confirma o envio).
 - [ ] **Passo 4:** testes, e2e, lint, typecheck, `openapi:export` sem diferença. Commits: `feat(api): background jobs for post-commit I/O` e `feat(api): realtime and web cache revalidation handlers`.
 
-### Tarefa 4: `BrevoMailer` (API)
+### Task 4: `BrevoMailer` (API)
 
 **Arquivos:**
 - Criar: `apps/api/src/modules/notifications/infra/brevo-mailer.ts` (+ spec)
@@ -154,7 +154,7 @@ O controller usa a resposta crua do Express (`@Res()`), para controlar headers, 
 - [ ] **Passo 2:** implemente; o módulo usa factory: `brevo` → `BrevoMailer`, `console` → `ConsoleMailer`. Confira que os modelos de e-mail existentes (`reservation-email.templates.ts`) estão em pt-BR e não incluem o documento do passageiro. Passe.
 - [ ] **Passo 3:** testes, lint, typecheck. Commit: `feat(api): Brevo mailer behind the Mailer port`.
 
-### Tarefa 5: webhook de revalidação (web)
+### Task 5: webhook de revalidação (web)
 
 **Arquivos:**
 - Criar: `apps/web/src/app/api/revalidate/route.ts` (+ spec)
@@ -168,7 +168,7 @@ O controller usa a resposta crua do Express (`@Res()`), para controlar headers, 
 - [ ] **Passo 2:** implemente a rota e a env; atualize o `setup-env`. Passe.
 - [ ] **Passo 3:** `pnpm --filter @apex/web test lint typecheck build`. Commit: `feat(web): secret-protected cache revalidation webhook`.
 
-### Tarefa 6: `LiveUpdates` e indicador ao vivo (web)
+### Task 6: `LiveUpdates` e indicador ao vivo (web)
 
 **Arquivos:**
 - Criar: `apps/web/src/app/api/realtime/ticket/route.ts` (+ spec)
@@ -196,7 +196,7 @@ O controller usa a resposta crua do Express (`@Res()`), para controlar headers, 
 - [ ] **Passo 4:** implemente, ligue nas três páginas, atualize o comentário do `LiveStatus` (o "ao vivo" voltou) e o matcher do middleware. Passe.
 - [ ] **Passo 5:** `pnpm turbo lint typecheck test build`. Commit(s): `feat(web): realtime ticket route`, `feat(web): live updates on list, detail and admin`.
 
-### Tarefa 7: documentação e verificação
+### Task 7: documentação e verificação
 
 **Arquivos:** `README.md` e os comentários que ainda falam de "Plano 4".
 
