@@ -455,6 +455,28 @@ describe('Reservation', () => {
       });
     });
 
+    it('grava a causa: cancel() = USER, cancelDueToConflict() = SLOT_CONFLICT, antes de cancelar = null', () => {
+      const bySystem = makeReservation();
+      const byAgent = makeReservation();
+      const untouched = makeReservation();
+      bySystem.cancelDueToConflict('APX-WIN2', now);
+      byAgent.cancel(operator, before(10 * HOUR), startsAt, null);
+
+      expect(bySystem.cancellationCause).toBe('SLOT_CONFLICT');
+      expect(byAgent.cancellationCause).toBe('USER');
+      expect(untouched.cancellationCause).toBeNull();
+    });
+
+    it('cancelada sem ator mas com causa USER não conta como conflito', () => {
+      const r = makeReservation({
+        status: 'CANCELLED',
+        cancelledBy: null,
+        cancellationCause: 'USER',
+      });
+
+      expect(r.wasCancelledByConflict).toBe(false);
+    });
+
     it('wasCancelledByConflict distingue cancelamento do sistema do cancelamento de um agente', () => {
       const bySystem = makeReservation();
       bySystem.cancelDueToConflict('APX-WIN2', now);

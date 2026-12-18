@@ -20,6 +20,7 @@ function copyOf(r: Reservation): Reservation {
       completedBy: r.completedBy,
       cancelledBy: r.cancelledBy,
       cancellationReason: r.cancellationReason,
+      cancellationCause: r.cancellationCause,
       createdAt: r.createdAt,
       updatedAt: r.updatedAt,
       confirmedAt: r.confirmedAt,

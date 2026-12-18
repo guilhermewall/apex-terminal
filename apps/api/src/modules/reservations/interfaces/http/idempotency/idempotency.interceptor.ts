@@ -22,7 +22,7 @@ import {
   IdempotencyKeyReusedError,
   ReplayedDomainError,
 } from './idempotency.errors';
-import { IdempotencyStore } from './idempotency.store';
+import { type IdempotencyClaim, IdempotencyStore } from './idempotency.store';
 
 export const IDEMPOTENCY_KEY_HEADER = 'Idempotency-Key';
 export const IDEMPOTENT_REPLAYED_HEADER = 'Idempotent-Replayed';
@@ -99,7 +99,13 @@ export class IdempotencyInterceptor implements NestInterceptor {
       const begun = await this.store.begin(userId, key, hash);
       switch (begun.state) {
         case 'new':
-          return this.execute(userId, key, successStatus, next);
+          return this.execute(
+            userId,
+            key,
+            { requestHash: hash, claimedAt: begun.claimedAt },
+            successStatus,
+            next,
+          );
         case 'replay': {
           response.setHeader(IDEMPOTENT_REPLAYED_HEADER, 'true');
           if (begun.status < 400) return begun.body;
@@ -126,6 +132,7 @@ export class IdempotencyInterceptor implements NestInterceptor {
   private async execute(
     userId: string,
     key: string,
+    claim: IdempotencyClaim,
     successStatus: number,
     next: CallHandler,
   ): Promise<unknown> {
@@ -136,16 +143,20 @@ export class IdempotencyInterceptor implements NestInterceptor {
       if (error instanceof DomainErrorHttpException) {
         const { status, body: errorBody } = domainErrorResponse(error.domainError);
         if (status < 500) {
-          await this.store.complete(userId, key, status, errorBody);
+          // O cliente continua vendo o 4xx mesmo que guardar a resposta falhe: a chave só fica
+          // in_progress até vencer (60 s).
+          await this.store.complete(userId, key, claim, status, errorBody).catch((storeError) => {
+            this.logger.error({ err: storeError, key }, 'Falha ao guardar o erro idempotente');
+          });
           throw error;
         }
       }
-      await this.store.release(userId, key);
+      await this.store.release(userId, key, claim);
       throw error;
     }
 
     try {
-      await this.store.complete(userId, key, successStatus, body);
+      await this.store.complete(userId, key, claim, successStatus, body);
     } catch (error) {
       // A reserva já foi criada: o cliente recebe o sucesso. A chave fica in_progress até vencer (60 s).
       this.logger.error({ err: error, key }, 'Falha ao guardar a resposta idempotente');

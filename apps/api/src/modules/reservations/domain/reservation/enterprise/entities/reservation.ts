@@ -1,4 +1,4 @@
-import type { ReservationStatus } from '@apex/contracts';
+import type { CancellationCause, ReservationStatus } from '@apex/contracts';
 import { AggregateRoot } from '@/core/entities/aggregate-root';
 import type { UniqueEntityId } from '@/core/entities/unique-entity-id';
 import { type Either, left, right } from '@/core/either';
@@ -41,6 +41,7 @@ export interface ReservationProps {
   completedBy: string | null;
   cancelledBy: string | null;
   cancellationReason: string | null;
+  cancellationCause: CancellationCause | null;
   createdAt: Date;
   updatedAt: Date;
   confirmedAt: Date | null;
@@ -93,6 +94,7 @@ export class Reservation extends AggregateRoot<ReservationProps> {
       completedBy: null,
       cancelledBy: null,
       cancellationReason: null,
+      cancellationCause: null,
       createdAt: copy(now),
       updatedAt: copy(now),
       confirmedAt: null,
@@ -176,7 +178,7 @@ export class Reservation extends AggregateRoot<ReservationProps> {
       return left(new CancellationWindowClosedError());
     }
 
-    this.apply('CANCELLED', actor.userId, reason, now);
+    this.apply('CANCELLED', actor.userId, reason, now, 'USER');
     return right(undefined);
   }
 
@@ -198,12 +200,13 @@ export class Reservation extends AggregateRoot<ReservationProps> {
     return right(undefined);
   }
 
-  /**
-   * Cancelada pelo sistema por R12 (outra reserva ficou com o slot). É o único cancelamento sem
-   * ator: o cancelamento do agente sempre registra `cancelledBy`.
-   */
+  /** Cancelada por R12 (outra reserva ficou com o slot). Lê a causa gravada, nunca infere do ator. */
   get wasCancelledByConflict(): boolean {
-    return this.props.status === 'CANCELLED' && this.props.cancelledBy === null;
+    return this.props.status === 'CANCELLED' && this.props.cancellationCause === 'SLOT_CONFLICT';
+  }
+
+  get cancellationCause(): CancellationCause | null {
+    return this.props.cancellationCause;
   }
 
   /** PENDING cujo slot já começou: nunca foi confirmada a tempo. */
@@ -217,7 +220,7 @@ export class Reservation extends AggregateRoot<ReservationProps> {
     actorId: string | null,
     reason: string | null,
     now: Date,
-    cause?: 'SLOT_CONFLICT',
+    cause?: CancellationCause,
   ): void {
     const from = this.props.status;
     this.props.status = to;
@@ -238,13 +241,14 @@ export class Reservation extends AggregateRoot<ReservationProps> {
         this.props.cancelledBy = actorId;
         this.props.cancelledAt = copy(now);
         this.props.cancellationReason = reason;
+        this.props.cancellationCause = cause ?? null;
         break;
     }
     this.props.updatedAt = copy(now);
     this.addDomainEvent(
       new EVENT_BY_STATUS[to]({
         ...this.eventBase(from, to, actorId, reason, now),
-        ...(cause ? { cause } : {}),
+        ...(cause === 'SLOT_CONFLICT' ? { cause } : {}),
       }),
     );
   }

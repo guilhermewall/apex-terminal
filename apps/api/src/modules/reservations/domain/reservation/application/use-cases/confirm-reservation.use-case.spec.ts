@@ -111,8 +111,24 @@ describe('ConfirmReservationUseCase', () => {
     expect((await world.stored(loser)).status).toBe('CANCELLED');
   });
 
+  it('cancelada sem ator mas com causa USER (ex.: importada) NÃO vira 409: a causa é explícita, não inferida', async () => {
+    const r = pending('APX-AAAA', {
+      status: 'CANCELLED',
+      cancelledBy: null,
+      cancellationCause: 'USER',
+    });
+
+    const result = await sut.execute({ actor: agent, reservationId: r.id.toString() });
+
+    expect(result.value).toMatchObject({ code: 'RESERVATION_IMMUTABLE' });
+  });
+
   it('cancelada pelo agente (não por conflito) continua sendo transição inválida', async () => {
-    const r = pending('APX-AAAA', { status: 'CANCELLED', cancelledBy: agent.userId });
+    const r = pending('APX-AAAA', {
+      status: 'CANCELLED',
+      cancelledBy: agent.userId,
+      cancellationCause: 'USER',
+    });
 
     const result = await sut.execute({ actor: agent, reservationId: r.id.toString() });
 
@@ -255,7 +271,11 @@ describe('ConfirmReservationUseCase', () => {
     'reserva %s não pode ser confirmada de novo',
     async (status) => {
       // CANCELLED aqui é cancelamento do agente (com ator); o de conflito tem teste próprio.
-      const r = pending('APX-AAAA', { status, cancelledBy: 'agent-1' });
+      const r = pending('APX-AAAA', {
+        status,
+        cancelledBy: status === 'CANCELLED' ? 'agent-1' : null,
+        cancellationCause: status === 'CANCELLED' ? 'USER' : null,
+      });
 
       const result = await sut.execute({ actor: agent, reservationId: r.id.toString() });
 

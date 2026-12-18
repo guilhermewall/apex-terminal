@@ -16,6 +16,11 @@ describe('Document', () => {
     expect(doc.masked()).toBe('***.982.247-**');
   });
 
+  it('formatted() devolve o CPF com pontuação e o passaporte como está', () => {
+    expect(ok('52998224725').formatted()).toBe('529.982.247-25');
+    expect(ok('fx123456').formatted()).toBe('FX123456');
+  });
+
   it('normaliza CPF com pontuação e espaços para 11 dígitos', () => {
     const doc = ok('  529.982.247-25 ');
     expect(doc.value).toBe('52998224725');

@@ -9,7 +9,7 @@ const iso = (date: Date | null): string | null => (date ? date.toISOString() : n
 export class ReservationPresenter {
   /**
    * Exatamente as chaves de `reservationResponse`. O documento do passageiro sai mascarado
-   * (`***.982.247-**`) para todo mundo, exceto ADMIN. `isExpired` usa o `now` recebido (relógio
+   * (`***.982.247-**`) para todo mundo, exceto ADMIN (CPF formatado `529.982.247-25`). `isExpired` usa o `now` recebido (relógio
    * do servidor), nunca o do cliente.
    */
   static toHttp(
@@ -27,7 +27,7 @@ export class ReservationPresenter {
       notes: reservation.notes,
       passenger: {
         fullName: reservation.passenger.fullName,
-        document: viewer.role === 'ADMIN' ? document.value : document.masked(),
+        document: viewer.role === 'ADMIN' ? document.formatted() : document.masked(),
         email: reservation.passenger.email.value,
         aircraftRegistration: reservation.passenger.aircraftRegistration,
       },

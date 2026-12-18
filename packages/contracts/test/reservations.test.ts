@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createReservationBody, createSlotBody } from '../src';
+import { cancelReservationBody, createReservationBody, createSlotBody } from '../src';
 
 const passenger = {
   fullName: 'Maria Souza',
@@ -48,5 +48,20 @@ describe('createSlotBody', () => {
       endsAt: '2026-12-17T14:00:00.000Z',
     });
     expect(result.success).toBe(true);
+  });
+});
+
+describe('cancelReservationBody', () => {
+  it('aceita corpo vazio e normaliza o motivo: trim, e em branco vira ausente', () => {
+    expect(cancelReservationBody.parse({})).toEqual({});
+    expect(cancelReservationBody.parse({ reason: '  Passageiro desistiu  ' })).toEqual({
+      reason: 'Passageiro desistiu',
+    });
+    expect(cancelReservationBody.parse({ reason: '   ' }).reason).toBeUndefined();
+  });
+
+  it('limita o motivo a 300 caracteres (já sem os espaços das pontas)', () => {
+    expect(cancelReservationBody.safeParse({ reason: ` ${'x'.repeat(300)} ` }).success).toBe(true);
+    expect(cancelReservationBody.safeParse({ reason: 'x'.repeat(301) }).success).toBe(false);
   });
 });

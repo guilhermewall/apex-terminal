@@ -29,7 +29,13 @@ export const listReservationsQuery = paginationQuery.extend({
 export type ListReservationsQuery = z.infer<typeof listReservationsQuery>;
 
 export const cancelReservationBody = z.object({
-  reason: z.string().max(300, { error: 'O motivo pode ter no máximo 300 caracteres.' }).optional(),
+  /** Normalizado aqui: sem espaços nas pontas, e em branco vira ausente. */
+  reason: z
+    .string()
+    .trim()
+    .max(300, { error: 'O motivo pode ter no máximo 300 caracteres.' })
+    .transform((value) => value || undefined)
+    .optional(),
 });
 export type CancelReservationBody = z.infer<typeof cancelReservationBody>;
 

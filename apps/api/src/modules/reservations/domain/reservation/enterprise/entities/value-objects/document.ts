@@ -33,6 +33,15 @@ export class Document {
     return new Document(value, /^\d{11}$/.test(value) ? 'CPF' : 'PASSPORT');
   }
 
+  /** Documento completo para quem pode vê-lo: CPF `529.982.247-25`; passaporte como está. */
+  formatted(): string {
+    if (this.kind === 'CPF') {
+      const v = this._value;
+      return `${v.slice(0, 3)}.${v.slice(3, 6)}.${v.slice(6, 9)}-${v.slice(9)}`;
+    }
+    return this._value;
+  }
+
   /** CPF: `***.982.247-**`; passaporte: só os 3 últimos caracteres visíveis. */
   masked(): string {
     if (this.kind === 'CPF') {

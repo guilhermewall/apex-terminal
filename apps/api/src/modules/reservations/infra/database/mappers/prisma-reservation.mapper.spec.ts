@@ -19,6 +19,7 @@ const raw = (over: Partial<PrismaReservation> = {}): PrismaReservation => ({
   completedById: null,
   cancelledById: null,
   cancellationReason: null,
+  cancellationCause: null,
   confirmedAt: new Date('2026-12-17T12:10:00.000Z'),
   checkedInAt: new Date('2026-12-17T12:20:00.000Z'),
   completedAt: null,

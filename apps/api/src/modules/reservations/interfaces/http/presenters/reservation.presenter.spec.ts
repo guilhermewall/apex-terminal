@@ -47,10 +47,13 @@ describe('ReservationPresenter', () => {
     expect(JSON.stringify(out)).not.toContain('52998224725');
   });
 
-  it('ADMIN vê o documento completo', () => {
+  it('ADMIN vê o documento completo: CPF formatado e passaporte como está', () => {
     expect(ReservationPresenter.toHttp(details(), as('ADMIN'), before).passenger.document).toBe(
-      '52998224725',
+      '529.982.247-25',
     );
+    expect(
+      ReservationPresenter.toHttp(details('AB1234567'), as('ADMIN'), before).passenger.document,
+    ).toBe('AB1234567');
   });
 
   it('passaporte mantém só os 3 últimos caracteres para quem não é ADMIN', () => {

@@ -54,6 +54,7 @@ export function makeReservation(
       completedBy: null,
       cancelledBy: null,
       cancellationReason: null,
+      cancellationCause: null,
       createdAt: new Date('2026-12-17T12:00:00Z'),
       updatedAt: new Date('2026-12-17T12:00:00Z'),
       confirmedAt: null,

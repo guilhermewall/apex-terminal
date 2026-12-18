@@ -42,6 +42,11 @@ enum ReservationStatus {
   CANCELLED
 }
 
+enum CancellationCause {
+  USER
+  SLOT_CONFLICT
+}
+
 enum ActorKind {
   USER
   SYSTEM
@@ -132,6 +137,8 @@ model Reservation {
   completedById        String?           @db.Uuid
   cancelledById        String?           @db.Uuid
   cancellationReason   String?
+  /// Explícito (não inferido do ator): só o R12 grava SLOT_CONFLICT. Nulo enquanto não cancelada.
+  cancellationCause    CancellationCause?
   confirmedAt          DateTime?         @db.Timestamptz(3)
   checkedInAt          DateTime?         @db.Timestamptz(3)
   completedAt          DateTime?         @db.Timestamptz(3)

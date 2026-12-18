@@ -10,6 +10,7 @@ import type { Resource, User } from '@prisma/client';
 import request from 'supertest';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PrismaService } from '@/infra/database/prisma.service';
+import { IdempotencyStore } from '@/modules/reservations/interfaces/http/idempotency/idempotency.store';
 import { CreateReservationUseCase } from '@/modules/reservations/domain/reservation/application/use-cases/create-reservation.use-case';
 import { accessTokenFor } from './helpers/access-token';
 import { createTestApp } from './helpers/create-test-app';
@@ -352,6 +353,9 @@ describe('ciclo de vida', () => {
       .set('Authorization', await bearer(agent));
 
     expect(withReason.status).toBe(200);
+    expect(
+      (await prisma.reservation.findUniqueOrThrow({ where: { id: a.id } })).cancellationCause,
+    ).toBe('USER');
     expect(reservationResponse.safeParse(withReason.body).success).toBe(true);
     expect(withReason.body).toMatchObject({
       status: 'CANCELLED',
@@ -421,7 +425,10 @@ describe('corrida: duas confirmações concorrentes no mesmo slot', () => {
       expect(occupying[0]!.id).toBe(winnerRes.body.id);
       const cancelled = rows.filter((r) => r.status === 'CANCELLED');
       expect(cancelled).toHaveLength(1);
-      expect(cancelled[0]).toMatchObject({ cancelledById: null });
+      expect(cancelled[0]).toMatchObject({
+        cancelledById: null,
+        cancellationCause: 'SLOT_CONFLICT',
+      });
       expect(cancelled[0]!.cancellationReason).toMatch(/^Conflito: slot confirmado para APX-/);
     }
   });
@@ -556,9 +563,9 @@ describe('máscara do documento', () => {
     expect(asAgent.body.passenger.document).toBe('***.982.247-**');
     expect(asViewer.status).toBe(200);
     expect(asViewer.body.passenger.document).toBe('***.982.247-**');
-    expect(asAdmin.body.passenger.document).toBe('52998224725');
+    expect(asAdmin.body.passenger.document).toBe('529.982.247-25');
     expect(listAsAgent.body.data[0].passenger.document).toBe('***.982.247-**');
-    expect(listAsAdmin.body.data[0].passenger.document).toBe('52998224725');
+    expect(listAsAdmin.body.data[0].passenger.document).toBe('529.982.247-25');
     expect(JSON.stringify(asAgent.body)).not.toContain('52998224725');
   });
 
@@ -883,6 +890,50 @@ describe('Idempotency-Key em POST /reservations', () => {
     expect(res.body).toMatchObject({ code: 'CONCURRENT_OPERATION' });
     expect(Date.now() - started).toBeGreaterThanOrEqual(2_900);
   }, 10_000);
+});
+
+describe('IdempotencyStore: dono da chave', () => {
+  it('o dono antigo não sobrescreve nem libera uma chave que outro já reaproveitou', async () => {
+    const store = app.get(IdempotencyStore);
+    const first = await store.begin(agent.id, 'chave-do-dono-1', 'hash-a');
+    if (first.state !== 'new') throw new Error('esperava new');
+    // A chave "envelhece" e outra requisição a reaproveita (mesmo hash, outro createdAt).
+    await prisma.idempotencyKey.updateMany({
+      data: { createdAt: new Date(first.claimedAt.getTime() + 5_000) },
+    });
+
+    await store.complete(
+      agent.id,
+      'chave-do-dono-1',
+      { requestHash: 'hash-a', claimedAt: first.claimedAt },
+      201,
+      { id: 'velho' },
+    );
+    await store.release(agent.id, 'chave-do-dono-1', {
+      requestHash: 'hash-a',
+      claimedAt: first.claimedAt,
+    });
+
+    const row = await prisma.idempotencyKey.findFirstOrThrow({ where: { key: 'chave-do-dono-1' } });
+    expect(row).toMatchObject({ state: 'in_progress', responseStatus: null });
+  });
+
+  it('o dono atual conclui normalmente', async () => {
+    const store = app.get(IdempotencyStore);
+    const claim = await store.begin(agent.id, 'chave-do-dono-2', 'hash-a');
+    if (claim.state !== 'new') throw new Error('esperava new');
+
+    await store.complete(
+      agent.id,
+      'chave-do-dono-2',
+      { requestHash: 'hash-a', claimedAt: claim.claimedAt },
+      201,
+      { id: 'novo' },
+    );
+
+    const row = await prisma.idempotencyKey.findFirstOrThrow({ where: { key: 'chave-do-dono-2' } });
+    expect(row).toMatchObject({ state: 'completed', responseStatus: 201 });
+  });
 });
 
 describe('Swagger', () => {

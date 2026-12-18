@@ -32,5 +32,9 @@ export const SlotBoardStatus = z.enum([
 ]);
 export type SlotBoardStatus = z.infer<typeof SlotBoardStatus>;
 
+/** Por que uma reserva foi cancelada: ação de um usuário ou perda da disputa pelo slot (R12). */
+export const CancellationCause = z.enum(['USER', 'SLOT_CONFLICT']);
+export type CancellationCause = z.infer<typeof CancellationCause>;
+
 export const ActorKind = z.enum(['USER', 'SYSTEM']);
 export type ActorKind = z.infer<typeof ActorKind>;

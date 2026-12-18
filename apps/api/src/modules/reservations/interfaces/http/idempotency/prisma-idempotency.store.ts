@@ -6,11 +6,18 @@ import {
   IDEMPOTENCY_KEY_TTL_MS,
   IDEMPOTENCY_STALE_IN_PROGRESS_MS,
   type IdempotencyBegin,
+  type IdempotencyClaim,
   IdempotencyStore,
 } from './idempotency.store';
 
 /** Tentativas de `begin` quando a linha some entre o INSERT recusado e a leitura (release concorrente). */
 const MAX_BEGIN_ATTEMPTS = 5;
+
+/** A claim do dono: mesmo hash e o createdAt gravado por ele (um reaproveitamento muda os dois). */
+const ownedBy = (claim: IdempotencyClaim) => ({
+  requestHash: claim.requestHash,
+  createdAt: claim.claimedAt,
+});
 
 /**
  * Serialização por `INSERT ... ON CONFLICT DO NOTHING` na PK (userId, key): o banco decide, em uma
@@ -35,7 +42,7 @@ export class PrismaIdempotencyStore extends IdempotencyStore {
         INSERT INTO "IdempotencyKey" ("userId", "key", "requestHash", "state", "createdAt", "expiresAt")
         VALUES (${userId}::uuid, ${key}, ${requestHash}, 'in_progress', ${now}, ${expiresAt})
         ON CONFLICT ("userId", "key") DO NOTHING`;
-      if (inserted === 1) return { state: 'new' };
+      if (inserted === 1) return { state: 'new', claimedAt: now };
 
       // Chave vencida (concluída há mais de 24h) ou abandonada (in_progress parada): reaproveita.
       // O UPDATE trava a linha, então dois reaproveitadores simultâneos não ganham os dois.
@@ -47,7 +54,7 @@ export class PrismaIdempotencyStore extends IdempotencyStore {
         WHERE "userId" = ${userId}::uuid AND "key" = ${key}
           AND (("state" = 'completed' AND "expiresAt" <= ${now})
             OR ("state" = 'in_progress' AND "createdAt" <= ${staleBefore}))`;
-      if (reclaimed === 1) return { state: 'new' };
+      if (reclaimed === 1) return { state: 'new', claimedAt: now };
 
       const row = await this.prisma.client.idempotencyKey.findUnique({
         where: { userId_key: { userId, key } },
@@ -62,10 +69,16 @@ export class PrismaIdempotencyStore extends IdempotencyStore {
     return { state: 'in_progress' };
   }
 
-  async complete(userId: string, key: string, status: number, body: unknown): Promise<void> {
+  async complete(
+    userId: string,
+    key: string,
+    claim: IdempotencyClaim,
+    status: number,
+    body: unknown,
+  ): Promise<void> {
     const expiresAt = new Date(this.dates.now().getTime() + IDEMPOTENCY_KEY_TTL_MS);
     await this.prisma.client.idempotencyKey.updateMany({
-      where: { userId, key, state: 'in_progress' },
+      where: { userId, key, state: 'in_progress', ...ownedBy(claim) },
       data: {
         state: 'completed',
         responseStatus: status,
@@ -75,9 +88,9 @@ export class PrismaIdempotencyStore extends IdempotencyStore {
     });
   }
 
-  async release(userId: string, key: string): Promise<void> {
+  async release(userId: string, key: string, claim: IdempotencyClaim): Promise<void> {
     await this.prisma.client.idempotencyKey.deleteMany({
-      where: { userId, key, state: 'in_progress' },
+      where: { userId, key, state: 'in_progress', ...ownedBy(claim) },
     });
   }
 }

@@ -8,6 +8,7 @@ describe('enums do Prisma espelham @apex/contracts', () => {
     ['ReservationStatus', $Enums.ReservationStatus, contracts.ReservationStatus],
     ['ResourceType', $Enums.ResourceType, contracts.ResourceType],
     ['ActorKind', $Enums.ActorKind, contracts.ActorKind],
+    ['CancellationCause', $Enums.CancellationCause, contracts.CancellationCause],
   ] as const)('%s', (_name, prismaEnum, contract) => {
     expect(Object.values(prismaEnum).sort()).toEqual([...contract.options].sort());
   });

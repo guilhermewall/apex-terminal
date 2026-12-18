@@ -39,7 +39,7 @@ export class CancelReservationController {
       await this.cancelReservation.execute({
         actor,
         reservationId: id,
-        reason: body.reason?.trim() || null,
+        reason: body.reason ?? null,
       }),
     );
     return this.responder.respond(actor, id);
