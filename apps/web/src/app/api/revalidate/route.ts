@@ -1,6 +1,6 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
+import { revalidateRequestSchema } from '@apex/contracts';
 import { revalidateTag } from 'next/cache';
-import { z } from 'zod';
 import { env } from '@/env';
 
 /**
@@ -10,14 +10,6 @@ import { env } from '@/env';
  * Fora do matcher do middleware (não há sessão aqui).
  */
 const SECRET_HEADER = 'x-apex-revalidate-secret';
-
-// Lista fechada: qualquer outra tag é recusada, para o webhook não virar um "limpa tudo".
-const bodySchema = z.object({
-  tags: z
-    .array(z.enum(['slots', 'resources']))
-    .min(1)
-    .max(2),
-});
 
 const json = (body: object, status: number) =>
   Response.json(body, { status, headers: { 'cache-control': 'no-store' } });
@@ -39,7 +31,7 @@ export async function POST(request: Request): Promise<Response> {
   } catch {
     return json({ ok: false }, 400);
   }
-  const parsed = bodySchema.safeParse(payload);
+  const parsed = revalidateRequestSchema.safeParse(payload);
   if (!parsed.success) return json({ ok: false }, 400);
 
   for (const tag of parsed.data.tags) revalidateTag(tag);

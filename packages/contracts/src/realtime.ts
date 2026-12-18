@@ -38,3 +38,14 @@ export const realtimeStreamQuery = z.object({
   ticket: z.string().optional(),
 });
 export type RealtimeStreamQuery = z.infer<typeof realtimeStreamQuery>;
+
+/** Tags do cache público do web que a API pode invalidar (lista fechada do webhook `/api/revalidate`). */
+export const webCacheTags = ['slots', 'resources'] as const;
+export const webCacheTag = z.enum(webCacheTags);
+export type WebCacheTag = z.infer<typeof webCacheTag>;
+
+/** Corpo do webhook `POST /api/revalidate` (API → web). Lista fechada: nunca um "limpa tudo". */
+export const revalidateRequestSchema = z.object({
+  tags: z.array(webCacheTag).min(1).max(2),
+});
+export type RevalidateRequest = z.infer<typeof revalidateRequestSchema>;

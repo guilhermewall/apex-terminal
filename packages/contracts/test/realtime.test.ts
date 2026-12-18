@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { ErrorCode, realtimeEventSchema, realtimeStreamQuery } from '../src';
+import {
+  ErrorCode,
+  realtimeEventSchema,
+  realtimeStreamQuery,
+  revalidateRequestSchema,
+} from '../src';
 
 const event = {
   type: 'slot.created',
@@ -34,5 +39,22 @@ describe('realtimeStreamQuery', () => {
 describe('catálogo', () => {
   it('tem TOO_MANY_STREAMS', () => {
     expect(ErrorCode.TOO_MANY_STREAMS).toBe('TOO_MANY_STREAMS');
+  });
+});
+
+describe('revalidateRequestSchema', () => {
+  it('aceita uma ou duas tags da lista fechada', () => {
+    expect(revalidateRequestSchema.safeParse({ tags: ['slots'] }).success).toBe(true);
+    expect(revalidateRequestSchema.safeParse({ tags: ['slots', 'resources'] }).success).toBe(true);
+  });
+
+  it.each([
+    { tags: [] },
+    { tags: ['slots', 'resources', 'slots'] },
+    { tags: ['reservations'] },
+    { tags: 'slots' },
+    {},
+  ])('recusa %j', (body) => {
+    expect(revalidateRequestSchema.safeParse(body).success).toBe(false);
   });
 });
