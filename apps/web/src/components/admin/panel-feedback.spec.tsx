@@ -243,4 +243,65 @@ describe('usePanelAction (navegação no cliente, sem redirect)', () => {
       vi.unstubAllGlobals();
     }
   });
+
+  it('a página chega sem "ping" do React (dados prontos, transição parada): o provedor a destrava sozinho', async () => {
+    // O que a sonda de produção mostrou: o RSC chega, mas a transição da navegação não comita (nem
+    // a URL muda) até OUTRA atualização qualquer acontecer. Aqui: o roteador suspende FORA de um
+    // limite novo (a transição segura a tela velha) numa promessa que nunca resolve; o dado fica
+    // pronto (`ready`) sem avisar o React. Só uma atualização nova faz o React tentar de novo.
+    let ready = false;
+    const never = new Promise<void>(() => {});
+    function HeldRouter({ children }: { children: (href: string | null) => ReactNode }) {
+      const [href, setHref] = useState<string | null>(null);
+      navigateTo = setHref;
+      if (href && !ready) use(never);
+      return <>{children(href)}</>;
+    }
+    action.mockResolvedValue({ ok: true, href: '/admin/slots?date=2026-12-17&slot=b' });
+    render(
+      <Suspense fallback={<p>Carregando</p>}>
+        <HeldRouter>
+          {(href) => (
+            <AdminFeedbackProvider selectionKey="slot:a">
+              <Button selection="slot:a" />
+              {href && <p>Página nova</p>}
+              <RegionArrived token={href ?? 'inicial'} />
+            </AdminFeedbackProvider>
+          )}
+        </HeldRouter>
+      </Suspense>,
+    );
+    await userEvent.setup().click(agir());
+    await waitFor(() => expect(replace).toHaveBeenCalledOnce());
+    ready = true;
+    expect(await screen.findByText('Página nova', {}, { timeout: 1000 })).toBeInTheDocument();
+    await waitFor(() => expect(agir()).toBeEnabled());
+  });
+
+  it('a navegação sai numa tarefa nova (como um clique), não dentro do commit da action', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: false });
+    try {
+      action.mockResolvedValue({ ok: true, href: '/admin/slots?date=2026-12-17&slot=b' });
+      render(
+        <AdminFeedbackProvider selectionKey="slot:a">
+          <Button selection="slot:a" />
+          <RegionArrived token="inicial" />
+        </AdminFeedbackProvider>,
+      );
+      await act(async () => {
+        agir().closest('form')!.requestSubmit();
+        await Promise.resolve();
+      });
+      await act(async () => {
+        for (let i = 0; i < 10; i += 1) await Promise.resolve();
+      });
+      expect(replace).not.toHaveBeenCalled();
+      await act(async () => vi.advanceTimersByTime(0));
+      expect(replace).toHaveBeenCalledWith('/admin/slots?date=2026-12-17&slot=b', {
+        scroll: false,
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

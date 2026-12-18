@@ -67,6 +67,8 @@ const AdminFeedbackContext = createContext<Ctx>({
 
 /** Teto de espera pela página depois de uma mutação: passado isso, os botões destravam. */
 export const NAVIGATION_TIMEOUT_MS = 10_000;
+/** Intervalo dos "empurrões" de render enquanto a página pedida não chega (ver o provedor). */
+const NUDGE_MS = 150;
 
 /**
  * Fica dentro da região com chave da página: monta a cada resposta do servidor e avisa o provedor
@@ -98,31 +100,45 @@ export function AdminFeedbackProvider({
   const arrivedRef = useRef<string | null>(null);
   const busy = acting || nav !== null;
 
-  // A navegação começa num efeito, depois do commit da resposta da action (a fila do roteador já
-  // terminou a action; disparada antes, ela a descartaria). A chamada é um `router.replace` puro,
-  // sem `startTransition` nosso em volta: o mesmo formato do clique no mapa (`PushButton`), o
-  // caminho que o contorno da região com chave cobre. Uma transição nossa envolvendo o roteador
-  // prendia a navegação de "criar" no build de produção (rodada 2 do relatório da Tarefa 8).
+  // A navegação começa depois do commit da resposta da action (a fila do roteador já terminou a
+  // action; disparada antes, ela a descartaria), e numa TAREFA NOVA (`setTimeout` 0), como um
+  // clique do usuário: chamada direto do efeito passivo, ela nascia dentro do commit da transição
+  // da action. A chamada é um `router.replace` puro, sem `startTransition` nosso em volta: o mesmo
+  // formato do clique no mapa (`PushButton`). Ver "Contorno" no README do web.
+  // (O timer não é cancelado pela troca de `nav` logo abaixo, só ao desmontar.)
+  const dispatch = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => clearTimeout(dispatch.current ?? undefined), []);
   useEffect(() => {
     if (!nav?.href) return;
     const href = nav.href;
     setNav({ href: null, from: arrivedRef.current });
-    router.replace(href, { scroll: false });
+    dispatch.current = setTimeout(() => router.replace(href, { scroll: false }), 0);
   }, [nav, router]);
 
   // Destrava quando uma região nova monta depois do disparo (a página pedida, ou outra que o
-  // usuário abriu no meio). Teto de tempo: se nada chegar, os botões nunca ficam presos.
+  // usuário abriu no meio). Enquanto espera:
+  // - um "empurrão" a cada NUDGE_MS: a sonda de produção mostrou a navegação de "criar" parada
+  //   com o RSC já recebido, até QUALQUER outra atualização acontecer (o setState do teto de tempo
+  //   a soltava em exatos 10 s; um resize da janela soltava um "remover" preso). Toda atualização
+  //   agendada no root faz o React tentar de novo as transições suspensas; este estado local não
+  //   entra no contexto, então o render é só do provedor (os filhos são os mesmos elementos);
+  // - o teto de tempo: se nada chegar, os botões destravam e nunca ficam presos.
+  const [, nudge] = useState(0);
   useEffect(() => {
     if (!nav || nav.href !== null) return;
     if (arrived !== nav.from) {
       setNav(null);
       return;
     }
+    const ticker = setInterval(() => nudge((n) => n + 1), NUDGE_MS);
     const timer = setTimeout(() => {
       setNav(null);
       endPanelNavigation();
     }, NAVIGATION_TIMEOUT_MS);
-    return () => clearTimeout(timer);
+    return () => {
+      clearInterval(ticker);
+      clearTimeout(timer);
+    };
   }, [nav, arrived]);
 
   // Trocar de seleção apaga o erro; com uma navegação pedida ou em curso ainda não (a seleção de
