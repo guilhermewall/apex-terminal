@@ -81,9 +81,45 @@ describe('loadReservationsList', () => {
       loadReservationsList({ date: '2026-12-17', page: 1 }, 'tok', now),
     ).resolves.toEqual({ kind: 'unauthenticated' });
 
-    failWith({ status: 422, code: 'VALIDATION_ERROR', message: 'x' });
+    failWith({ status: 403, code: 'FORBIDDEN_ACTION', message: 'x' });
     await expect(
       loadReservationsList({ date: '2026-12-17', page: 1 }, 'tok', now),
-    ).rejects.toMatchObject({ code: 'VALIDATION_ERROR' });
+    ).rejects.toMatchObject({ code: 'FORBIDDEN_ACTION' });
+  });
+
+  it('a API recusa os parâmetros da lista (400/422 de validação): "invalid", não error.tsx', async () => {
+    for (const status of [400, 422]) {
+      failWith({ status, code: 'VALIDATION_ERROR', message: 'x' });
+      await expect(
+        loadReservationsList({ date: '2026-12-17', page: 1 }, 'tok', now),
+      ).resolves.toEqual({ kind: 'invalid' });
+    }
+  });
+
+  it('uma contagem que falha só some da aba (e do "Todas"); a lista continua', async () => {
+    apiFetch.mockImplementation(async (path: string) => {
+      const q = new URL(path, 'http://api').searchParams;
+      if (q.get('pageSize') !== '1') return page(3);
+      if (q.get('status') === 'CONFIRMED') {
+        throw new ApiError({ status: 503, code: 'INTERNAL_ERROR', message: 'fora' });
+      }
+      return page(1);
+    });
+    const result = await loadReservationsList({ date: '2026-12-17', page: 1 }, 'tok', now);
+    expect(result.kind).toBe('ok');
+    if (result.kind !== 'ok') return;
+    expect(result.counts).toEqual({ PENDING: 1, CHECKED_IN: 1, COMPLETED: 1, CANCELLED: 1 });
+    expect(result.meta.total).toBe(3);
+  });
+
+  it('só a lista falhando vira "network", mesmo com as contagens ok', async () => {
+    apiFetch.mockImplementation(async (path: string) => {
+      const q = new URL(path, 'http://api').searchParams;
+      if (q.get('pageSize') === '1') return page(1);
+      throw new ApiError({ status: 0, code: 'NETWORK_ERROR', message: 'sem rede' });
+    });
+    expect(await loadReservationsList({ date: '2026-12-17', page: 1 }, 'tok', now)).toEqual({
+      kind: 'network',
+    });
   });
 });

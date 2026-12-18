@@ -3,6 +3,7 @@ import { saoPauloToday } from '@/lib/format/datetime';
 import {
   addDays,
   clampPage,
+  invalidParamsFallback,
   listHref,
   pageItems,
   parseListParams,
@@ -13,6 +14,12 @@ import {
 const TODAY = '2026-12-17';
 
 describe('parseListParams', () => {
+  it('página absurda (além de 10.000) cai na página 1; 10.000 ainda vale', () => {
+    expect(parseListParams({ page: '10001' }, TODAY).page).toBe(1);
+    expect(parseListParams({ page: '999999999999999' }, TODAY).page).toBe(1);
+    expect(parseListParams({ page: '10000' }, TODAY).page).toBe(10_000);
+  });
+
   it('sem parâmetros: hoje em São Paulo, todas as situações, página 1', () => {
     expect(parseListParams({}, TODAY)).toEqual({ date: TODAY, page: 1 });
   });
@@ -177,5 +184,18 @@ describe('dias (calendário, sem fuso)', () => {
     expect(weekOf(sunday)[0]).toBe('2026-12-14');
     // 03:00Z é meia-noite em São Paulo: segunda, nova semana.
     expect(weekOf(saoPauloToday(new Date('2026-12-21T03:00:00Z')))[0]).toBe('2026-12-21');
+  });
+});
+
+describe('invalidParamsFallback', () => {
+  it('a API recusou os filtros: volta para a listagem padrão', () => {
+    expect(invalidParamsFallback({ status: 'PENDING', date: '2026-12-20', page: 3 }, TODAY)).toBe(
+      '/reservations',
+    );
+    expect(invalidParamsFallback({ date: '2026-12-20', page: 1 }, TODAY)).toBe('/reservations');
+  });
+
+  it('já está no padrão: não há para onde ir (evita laço de redirect)', () => {
+    expect(invalidParamsFallback({ date: TODAY, page: 1 }, TODAY)).toBeNull();
   });
 });

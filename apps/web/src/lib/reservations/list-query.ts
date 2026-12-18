@@ -17,12 +17,16 @@ const first = (value: string | string[] | undefined): string | undefined =>
 // os outros, e nunca vira 500.
 const fieldSchemas = listReservationsQuery.pick({ status: true, date: true, page: true }).shape;
 
+/** Página mais alta aceita na URL: além disso é digitação ou ataque, e cai na página 1. */
+export const MAX_LIST_PAGE = 10_000;
+
 /** Lê os searchParams da página. Inválido = padrão (hoje em São Paulo, todas, página 1). */
 export function parseListParams(params: RawSearchParams, today: LocalDate): ListState {
   const status = fieldSchemas.status.safeParse(first(params.status));
   const date = fieldSchemas.date.safeParse(first(params.date));
   const page = fieldSchemas.page.safeParse(first(params.page));
-  const pageNumber = page.success && Number.isSafeInteger(page.data) ? page.data : 1;
+  const pageNumber =
+    page.success && Number.isSafeInteger(page.data) && page.data <= MAX_LIST_PAGE ? page.data : 1;
   return {
     ...(status.success && status.data !== undefined && { status: status.data }),
     date: date.success && date.data !== undefined ? date.data : today,
@@ -61,6 +65,15 @@ export function listHref(state: Partial<ListState>): string {
     page: state.page ?? null,
   }).toString();
   return query ? `${LIST_PATH}?${query}` : LIST_PATH;
+}
+
+/**
+ * A API recusou os parâmetros da lista (validação): para onde ir. A listagem padrão (hoje, todas,
+ * página 1), a não ser que já seja ela, e aí não há redirect possível (null) sem entrar em laço.
+ */
+export function invalidParamsFallback(state: ListState, today: LocalDate): string | null {
+  const isDefault = state.status === undefined && state.date === today && state.page === 1;
+  return isDefault ? null : LIST_PATH;
 }
 
 /** Página pedida além da última: para onde ir (null = está dentro dos limites). */
