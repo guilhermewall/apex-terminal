@@ -1,7 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import path from 'node:path';
+import { readFile } from 'node:fs/promises';
 import sharp from 'sharp';
-import { processPhoto, buildManifest } from './process.mjs';
+import {
+  processPhoto,
+  buildManifest,
+  mergeManifest,
+  resolveDest,
+  validateSources,
+} from './process.mjs';
 
 const meta = {
   dest: 'resources/x/cover.webp',
@@ -62,4 +70,44 @@ test('buildManifest ordena chaves e usa barra inicial', () => {
     { dest: 'resources/a/cover.webp', entry: { width: 2 } },
   ]);
   assert.deepEqual(Object.keys(manifest), ['/resources/a/cover.webp', '/terminal/patio.webp']);
+});
+
+test('mergeManifest preserva entradas existentes e ordena', () => {
+  const merged = mergeManifest({ '/b.webp': { width: 1 }, '/c.webp': { width: 1 } }, [
+    { dest: 'a.webp', entry: { width: 2 } },
+    { dest: 'b.webp', entry: { width: 9 } },
+  ]);
+  assert.deepEqual(Object.keys(merged), ['/a.webp', '/b.webp', '/c.webp']);
+  assert.equal(merged['/b.webp'].width, 9);
+  assert.equal(merged['/c.webp'].width, 1);
+});
+
+test('resolveDest rejeita caminhos que escapam da pasta de saida', () => {
+  const out = path.resolve('/tmp/out');
+  assert.equal(resolveDest(out, 'a/b.webp'), path.join(out, 'a/b.webp'));
+  assert.throws(() => resolveDest(out, '../x.webp'), /resources|fora|escapa/);
+  assert.throws(() => resolveDest(out, '/etc/x.webp'), /escapa/);
+});
+
+test('validateSources nomeia a entrada invalida', () => {
+  const ok = {
+    dest: 'a.webp',
+    url: 'https://images.unsplash.com/x',
+    page: 'https://unsplash.com/photos/x',
+    author: 'A',
+    license: 'Unsplash License',
+    alt: 'Texto',
+  };
+  assert.doesNotThrow(() => validateSources([ok]));
+  assert.throws(
+    () => validateSources([ok, { ...ok, dest: 'b.webp', license: 'MIT' }]),
+    /b\.webp.*license/,
+  );
+  assert.throws(() => validateSources([ok, { ...ok }]), /duplicad/);
+  assert.throws(() => validateSources([{ ...ok, alt: '' }]), /a\.webp.*alt/);
+});
+
+test('sources.json real e valido', async () => {
+  const raw = await readFile(new URL('./sources.json', import.meta.url), 'utf8');
+  assert.doesNotThrow(() => validateSources(JSON.parse(raw)));
 });
