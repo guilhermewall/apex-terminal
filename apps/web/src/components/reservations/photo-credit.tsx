@@ -22,7 +22,7 @@ export function PhotoCredit({
         rel="noopener noreferrer"
         className="text-inherit no-underline hover:underline"
       >
-        Foto: {photo.credit.author} / Unsplash
+        Foto: {photo.credit.author} / Unsplash<span className="sr-only"> (abre em nova aba)</span>
       </a>
     </p>
   );

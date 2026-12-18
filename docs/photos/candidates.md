@@ -8,7 +8,7 @@ Aprovada pelo autor do projeto em 2026-12-18, que delegou a escolha final ao age
 
 Na Tarefa 4, cada foto foi baixada, convertida para WebP de 1600px e conferida em tamanho cheio; quando apareceu uma matrícula ou marca que a miniatura escondia, a foto foi recortada ou trocada.
 
-**Trocas depois da conferência em tamanho cheio (Tarefa 4):** 4 fotos foram trocadas (#2, #12, #28 e #31, marcadas "troca"): três mostravam marcas que o recorte não tirava (Heineken e Nespresso no bar; Air China, China Southern e Louis Vuitton no pátio; Petronas e Scania no caminhão-tanque) e a de bagagens só ficava limpa num recorte em retrato. Outras 13 foram recortadas no script (campo `crop` de `scripts/photos/sources.json`).
+**Trocas depois da conferência em tamanho cheio (Tarefa 4):** 4 fotos foram trocadas (#2, #12, #28 e #31, marcadas "troca"): três mostravam marcas que o recorte não tirava (Heineken e Nespresso no bar; Air China, China Southern e Louis Vuitton no pátio; Petronas e Scania no caminhão-tanque) e a de bagagens só ficava limpa num recorte em retrato. Outras 18 foram recortadas no script (campo `crop` de `scripts/photos/sources.json`).
 
 | # | Destino | Legenda (alt) | Autor | Página da foto | Aprovada |
 |---|---|---|---|---|---|

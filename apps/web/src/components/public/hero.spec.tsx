@@ -96,7 +96,9 @@ describe('Hero com a API fora (R5)', () => {
         }}
       />,
     );
-    const link = screen.getByRole('link', { name: 'Foto: Chris Leipelt / Unsplash' });
+    const link = screen.getByRole('link', {
+      name: 'Foto: Chris Leipelt / Unsplash (abre em nova aba)',
+    });
     expect(link).toHaveAttribute('href', 'https://unsplash.com/photos/x');
     expect(link.closest('p')).toHaveClass('hidden', 'md:block');
   });

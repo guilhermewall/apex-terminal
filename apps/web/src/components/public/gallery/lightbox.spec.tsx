@@ -107,10 +107,9 @@ describe('Lightbox', () => {
       );
     }
     render(<Credited />);
-    expect(screen.getByRole('link', { name: 'Foto: Ikaia Pal / Unsplash' })).toHaveAttribute(
-      'href',
-      'https://unsplash.com/photos/a',
-    );
+    expect(
+      screen.getByRole('link', { name: 'Foto: Ikaia Pal / Unsplash (abre em nova aba)' }),
+    ).toHaveAttribute('href', 'https://unsplash.com/photos/a');
     await user.click(screen.getByRole('button', { name: 'Próxima foto' }));
     expect(screen.queryByText(/Foto:/)).toBeNull();
   });
