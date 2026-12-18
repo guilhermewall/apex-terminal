@@ -38,5 +38,7 @@ export const errorDescriptions: Record<ErrorCode, string> = {
   [ErrorCode.PARTY_SIZE_EXCEEDS_CAPACITY]: 'O número de pessoas passa da capacidade do recurso.',
   [ErrorCode.PARTY_SIZE_REQUIRED]: 'Este recurso exige o número de pessoas.',
   [ErrorCode.RATE_LIMITED]: 'Muitas tentativas: aguarde o tempo do header `Retry-After`.',
+  [ErrorCode.TOO_MANY_STREAMS]:
+    'O usuário já tem 5 streams de tempo real abertos: feche um antes de abrir outro.',
   [ErrorCode.INTERNAL_ERROR]: 'Erro inesperado no servidor.',
 };

@@ -49,7 +49,7 @@ describe('errorStatusMap', () => {
         'PARTY_SIZE_REQUIRED',
       ],
     ],
-    [429, ['RATE_LIMITED']],
+    [429, ['RATE_LIMITED', 'TOO_MANY_STREAMS']],
     [500, ['INTERNAL_ERROR']],
   ])('status %i', (status, codes) => {
     for (const code of codes) expect(errorStatusMap[code as ErrorCode], code).toBe(status);

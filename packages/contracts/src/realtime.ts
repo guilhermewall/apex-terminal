@@ -6,3 +6,35 @@ export const realtimeTicketResponseSchema = z.object({
   expiresAt: z.iso.datetime(),
 });
 export type RealtimeTicketResponse = z.infer<typeof realtimeTicketResponseSchema>;
+
+/** Tipos de evento que o stream SSE entrega (os eventos de domínio de reserva e de slot). */
+export const realtimeEventTypes = [
+  'reservation.created',
+  'reservation.confirmed',
+  'reservation.checked_in',
+  'reservation.completed',
+  'reservation.cancelled',
+  'slot.created',
+  'slot.removed',
+] as const;
+
+/**
+ * Payload de cada `data:` do stream SSE. Só tipo, ids e hora, nada de dado pessoal: o cliente
+ * reage com um refresh e busca os dados pelo caminho autenticado de sempre.
+ */
+export const realtimeEventSchema = z.object({
+  type: z.enum(realtimeEventTypes),
+  slotId: z.uuid(),
+  reservationId: z.uuid().nullable(),
+  occurredAt: z.iso.datetime(),
+});
+export type RealtimeEvent = z.infer<typeof realtimeEventSchema>;
+
+/**
+ * Query de `GET /events/stream`. O ticket é opcional aqui de propósito: ausente, vencido ou
+ * repetido, a resposta é sempre 401 (nunca 422), então quem decide é o controller.
+ */
+export const realtimeStreamQuery = z.object({
+  ticket: z.string().optional(),
+});
+export type RealtimeStreamQuery = z.infer<typeof realtimeStreamQuery>;

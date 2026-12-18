@@ -49,6 +49,8 @@ const ALLOWED_MODULE_DEPENDENCIES: Record<string, readonly string[]> = {
   identity: [],
   notifications: [],
   health: [],
+  // O stream SSE troca o ticket de tempo real, que é emitido pela identidade.
+  realtime: ['identity'],
 };
 
 /** Módulo de `src/modules/<nome>/...` a que um caminho absoluto pertence, ou `null`. */

@@ -88,3 +88,14 @@ export function ApiZodQuery(schema: z.ZodType) {
 
 export const ApiZodResponse = (status: number, schema: z.ZodType) =>
   ApiResponse({ status, schema: jsonSchema(schema, 'output') });
+
+/**
+ * Resposta 200 de um stream SSE: `text/event-stream`, com o schema de cada `data:` (JSON).
+ * O Swagger UI não consome o stream; o documento serve para o contrato.
+ */
+export const ApiZodEventStream = (schema: z.ZodType, description: string) =>
+  ApiResponse({
+    status: 200,
+    description,
+    content: { 'text/event-stream': { schema: jsonSchema(schema, 'output') } },
+  });

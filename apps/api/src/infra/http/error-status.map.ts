@@ -36,5 +36,6 @@ export const errorStatusMap: Record<ErrorCode, number> = {
   [ErrorCode.PARTY_SIZE_REQUIRED]: 422,
 
   [ErrorCode.RATE_LIMITED]: 429,
+  [ErrorCode.TOO_MANY_STREAMS]: 429,
   [ErrorCode.INTERNAL_ERROR]: 500,
 };
