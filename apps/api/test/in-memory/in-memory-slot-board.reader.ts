@@ -44,7 +44,7 @@ export class InMemorySlotBoardReader extends SlotBoardReader {
           slot,
           reservations: reservations
             .filter((r) => r.slotId === slot.id.toString())
-            .map((r) => ({ id: r.id.toString(), status: r.status })),
+            .map((r) => ({ id: r.id.toString(), status: r.status, cancelledAt: r.cancelledAt })),
           createdByName: this.creatorNames.get(slot.createdBy) ?? REMOVED_USER_NAME,
         })),
     }));

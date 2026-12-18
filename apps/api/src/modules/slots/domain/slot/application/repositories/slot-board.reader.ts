@@ -15,7 +15,10 @@ export interface SlotBoardEntry {
   slot: Slot;
   status: SlotBoardStatus;
   pendingCount: number;
-  /** Id do ocupante (CONFIRMED, CHECKED_IN, COMPLETED); null nos demais estados. */
+  /**
+   * Id do ocupante (CONFIRMED, CHECKED_IN, COMPLETED) ou, em CANCELLED, da cancelada mais
+   * recente; null em PENDING e FREE.
+   */
   reservationId: string | null;
   /** Nome de quem criou o slot; `Usuário removido` quando o usuário não existe mais. */
   createdByName: string;

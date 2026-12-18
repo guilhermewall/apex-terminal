@@ -96,6 +96,32 @@ describe('GetSlotBoardUseCase', () => {
     expect(row?.slots[0]?.pendingCount).toBe(1);
   });
 
+  it('CANCELLED traz o id da cancelada mais recente; PENDING e FREE ficam sem id', async () => {
+    const { w, useCase } = setup();
+    const r = w.addResource();
+    const cancelled = w.addSlot(r.id, '2026-12-18T14:00:00Z', '2026-12-18T15:00:00Z');
+    w.addReservation(cancelled.id, {
+      status: 'CANCELLED',
+      cancelledAt: new Date('2026-12-17T18:00:00Z'),
+    });
+    const older = w.addReservation(cancelled.id, {
+      status: 'CANCELLED',
+      cancelledAt: new Date('2026-12-17T09:00:00Z'),
+    });
+    const latest = w.addReservation(cancelled.id, {
+      status: 'CANCELLED',
+      cancelledAt: new Date('2026-12-17T20:00:00Z'),
+    });
+
+    const [row] = await board(useCase);
+
+    expect(row?.slots[0]).toMatchObject({
+      status: 'CANCELLED',
+      reservationId: latest.id.toString(),
+    });
+    expect(older.id.toString()).not.toBe(latest.id.toString());
+  });
+
   it('exclui slots removidos e slots de outros dias (fronteira de São Paulo)', async () => {
     const { w, useCase } = setup();
     const r = w.addResource();

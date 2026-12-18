@@ -21,7 +21,7 @@ export class PrismaSlotBoardReader extends SlotBoardReader {
     const { start, end } = saoPauloDayRange(date);
 
     // Uma consulta: recursos com seus slots do dia (sem removidos) e, de cada slot, só id e status
-    // das reservas (nada de passageiro).
+    // das reservas, com `cancelledAt` para achar a cancelada mais recente (nada de passageiro).
     const resources = await this.prisma.client.resource.findMany({
       include: {
         slots: {
@@ -29,7 +29,7 @@ export class PrismaSlotBoardReader extends SlotBoardReader {
           orderBy: { startsAt: 'asc' },
           include: {
             reservations: {
-              select: { id: true, status: true },
+              select: { id: true, status: true, cancelledAt: true },
               orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
             },
           },
