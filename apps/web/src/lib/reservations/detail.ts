@@ -160,7 +160,16 @@ export function readOnlyNote(role: Role, status: ReservationStatus): string | nu
 
 /** Aviso azul depois de confirmar (design-tokens v3.2): só quando a confirmação recusou pedidos. */
 export function rejectedNotice(code: string, rejectedCount: number): string | null {
-  if (rejectedCount <= 0) return null;
+  return rejectedCount > 0 ? confirmedNotice(code, rejectedCount) : null;
+}
+
+/**
+ * "Reserva {código} confirmada." e, havendo, " {n} pedido(s) recusado(s) por conflito de horário."
+ * (AdminSlots.dc.html:311, com a contagem que a API devolve em `rejectedCount`). O painel do admin
+ * mostra sempre; o Detalhe só quando houve recusa (`rejectedNotice`).
+ */
+export function confirmedNotice(code: string, rejectedCount: number): string {
+  if (rejectedCount <= 0) return `Reserva ${code} confirmada.`;
   const pedidos = rejectedCount === 1 ? '1 pedido recusado' : `${rejectedCount} pedidos recusados`;
   return `Reserva ${code} confirmada. ${pedidos} por conflito de horário.`;
 }
@@ -205,13 +214,20 @@ export type ActionFailure =
   /** `refresh`: a reserva mudou ou a regra barrou; a tela relê a reserva junto com o banner. */
   | { kind: 'banner'; banner: DetailBanner; refresh: boolean };
 
+/** Detalhe do banner quando a tela é relida (o Detalhe; o admin passa o seu). */
+export const REFRESHED_DETAIL = 'A reserva abaixo já mostra a situação atual.';
+
 /**
- * Erro de uma ação (confirmar, check-in, concluir, cancelar) → o que a tela mostra. A mensagem
- * da API vai no banner (ela já fala a regra em pt-BR). Em 409/422/404 a reserva é relida, para os
- * botões e o status mostrarem a situação de agora. Em rede ou 5xx não: a releitura também
- * falharia e derrubaria a tela no error boundary.
+ * Erro de uma ação (confirmar, check-in, concluir, cancelar; no admin também criar e remover slot)
+ * → o que a tela mostra. A mensagem da API vai no banner (ela já fala a regra em pt-BR). Em
+ * 409/422/404 a tela é relida, para os botões e o status mostrarem a situação de agora, e o banner
+ * diz isso (`refreshDetail`). Em rede ou 5xx não: a releitura também falharia e derrubaria a tela
+ * no error boundary.
  */
-export function describeActionFailure(error: ApiFailure): ActionFailure {
+export function describeActionFailure(
+  error: ApiFailure,
+  refreshDetail: string = REFRESHED_DETAIL,
+): ActionFailure {
   if (error.code === 'NETWORK_ERROR' || error.code === 'INVALID_RESPONSE' || error.status >= 500) {
     return {
       kind: 'banner',
@@ -231,7 +247,7 @@ export function describeActionFailure(error: ApiFailure): ActionFailure {
     banner: {
       tone: 'error',
       title: error.message,
-      ...(refresh && { detail: 'A reserva abaixo já mostra a situação atual.' }),
+      ...(refresh && { detail: refreshDetail }),
     },
   };
 }
