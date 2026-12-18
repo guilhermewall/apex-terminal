@@ -62,7 +62,7 @@ export class DetachedBackgroundJobs extends BackgroundJobs implements OnModuleDe
 
   /**
    * Drena no fechamento do app (`app.close()`), antes que o Prisma desconecte: um e-mail ainda
-   * em curso termina em vez de ser perdido. O `enableShutdownHooks` do main.ts é do Plano 5.
+   * em curso termina em vez de ser perdido. No SIGTERM quem chama é o `enableShutdownHooks` do main.ts.
    */
   async onModuleDestroy(): Promise<void> {
     await this.drain();
