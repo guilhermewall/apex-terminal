@@ -25,8 +25,22 @@ const RESV_B = 'c0000000-0000-4000-8000-00000000000b';
 const ctx = slotContext(board, S_PENDING, new Date('2026-12-17T17:52:00Z'))!;
 const model = pendingPanel(ctx, { items: [], total: 2 });
 const requests = [
-  { id: RESV_A, name: 'Otávio Mendes', pax: '4 pessoas', code: 'APX-5K1M', requestedAt: '' },
-  { id: RESV_B, name: 'Camila Duarte', pax: '10 pessoas', code: 'APX-7T3P', requestedAt: '' },
+  {
+    id: RESV_A,
+    name: 'Otávio Mendes',
+    pax: '4 pessoas',
+    code: 'APX-5K1M',
+    requestedAt: '',
+    expired: false,
+  },
+  {
+    id: RESV_B,
+    name: 'Camila Duarte',
+    pax: '10 pessoas',
+    code: 'APX-7T3P',
+    requestedAt: '',
+    expired: false,
+  },
 ];
 const KEY = selectionKey({ kind: 'slot', slotId: S_PENDING });
 

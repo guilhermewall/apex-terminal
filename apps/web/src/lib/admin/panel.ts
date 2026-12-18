@@ -97,6 +97,11 @@ export type PendingRequest = {
   code: string;
   /** "16 dez, 18:02" */
   requestedAt: string;
+  /**
+   * Pedido vencido: o slot já começou (`isExpired` da API). Selo "Expirada", sem "Confirmar"
+   * (spec, "Pendentes vencidos": só leitura).
+   */
+  expired: boolean;
 };
 
 export type PendingPanelModel = {
@@ -107,6 +112,8 @@ export type PendingPanelModel = {
   /** "3 pedidos para este horário" */
   title: string;
   requests: PendingRequest[];
+  /** A linha abaixo do título: a regra de conflito, ou, com todos os pedidos vencidos, o aviso. */
+  note: string;
 };
 
 export type ReservationSummary = {
@@ -275,11 +282,14 @@ export function paxLabel(
 /**
  * Slot pendente (AdminSlots.dc.html:172-184): "N pedidos para este horário" e um pedido por
  * linha, na ordem de chegada (a API ordena por criação). `total` vem do `meta` da lista.
+ * Vencido é o `isExpired` de cada reserva, como a API o calcula (o slot já começou): a mesma
+ * fonte do Detalhe (`actions-policy`), sem relógio do navegador nem do BFF para discordar dela.
  */
 export function pendingPanel(
   ctx: SlotContext,
   list: { items: ReservationResponse[]; total: number },
 ): PendingPanelModel {
+  const allExpired = list.items.length > 0 && list.items.every((r) => r.isExpired);
   return {
     kind: 'pending',
     slotId: ctx.slot.id,
@@ -295,9 +305,21 @@ export function pendingPanel(
       pax: paxLabel(r.partySize, r.resource.type, r.passenger.aircraftRegistration),
       code: r.code,
       requestedAt: formatDateTime(r.createdAt),
+      expired: r.isExpired,
     })),
+    note: allExpired ? PENDING_EXPIRED_NOTE : PENDING_CONFLICT_NOTE,
   };
 }
+
+/** A regra de conflito do slot pendente (AdminSlots.dc.html:174; Mobile :130). */
+export const PENDING_CONFLICT_NOTE =
+  'Cada slot aceita uma reserva confirmada: confirmar um pedido recusa os outros por conflito.';
+/**
+ * Com todos os pedidos vencidos (o slot já começou) a regra não se aplica: nada mais pode ser
+ * confirmado. Sem texto no protótipo; no tom da regra.
+ */
+export const PENDING_EXPIRED_NOTE =
+  'Este horário já começou: os pedidos expiraram e não podem mais ser confirmados.';
 
 const READ_ONLY_NOTE = {
   COMPLETED: 'Atendimento concluído. Esta reserva não aceita mais mudanças.',

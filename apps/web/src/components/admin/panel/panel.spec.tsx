@@ -50,6 +50,7 @@ const PENDING: Extract<PanelModel, { kind: 'pending' }> = {
       pax: '4 pessoas',
       code: 'APX-5K1M',
       requestedAt: '16 dez, 18:02',
+      expired: false,
     },
     {
       id: 'q2',
@@ -57,9 +58,18 @@ const PENDING: Extract<PanelModel, { kind: 'pending' }> = {
       pax: 'Aeronave PR-CHR',
       code: 'APX-2L4W',
       requestedAt: '16 dez, 17:30',
+      expired: false,
     },
-    { id: 'q3', name: 'Ana Serviço', pax: null, code: 'APX-0000', requestedAt: '17 dez, 08:15' },
+    {
+      id: 'q3',
+      name: 'Ana Serviço',
+      pax: null,
+      code: 'APX-0000',
+      requestedAt: '17 dez, 08:15',
+      expired: false,
+    },
   ],
+  note: 'Cada slot aceita uma reserva confirmada: confirmar um pedido recusa os outros por conflito.',
 };
 
 const summary = {
@@ -147,6 +157,42 @@ describe('Panel (card do desktop)', () => {
     });
     expect(confirm).toHaveTextContent('Confirmar');
     expect(confirm).toBeEnabled();
+  });
+
+  it('pedido vencido (spec, "Pendentes vencidos"): selo "Expirada" no lugar do Confirmar, e o aviso', () => {
+    const EXPIRED_NOTE =
+      'Este horário já começou: os pedidos expiraram e não podem mais ser confirmados.';
+    render(
+      <Panel
+        model={{
+          ...PENDING,
+          title: '1 pedido para este horário',
+          requests: [
+            {
+              id: 'q9',
+              name: 'Fernanda Lopes',
+              pax: null,
+              code: 'APX-EXP2',
+              requestedAt: '16 dez, 09:00',
+              expired: true,
+            },
+          ],
+          note: EXPIRED_NOTE,
+        }}
+        variant="aside"
+      />,
+    );
+    expect(screen.getByText(EXPIRED_NOTE)).toBeInTheDocument();
+    expect(
+      screen.queryByText(
+        'Cada slot aceita uma reserva confirmada: confirmar um pedido recusa os outros por conflito.',
+      ),
+    ).toBeNull();
+    const item = within(screen.getByRole('list')).getByRole('listitem');
+    expect(within(item).queryByRole('button')).toBeNull();
+    const badge = within(item).getByText('Expirada');
+    expect(badge.className).toContain('bg-status-completed-bg');
+    expect(badge.className).toContain('text-status-completed-fg');
   });
 
   it('pendente sem pedidos: só o título, sem lista vazia', () => {

@@ -185,6 +185,7 @@ describe('pendingPanel', () => {
         pax: '4 pessoas',
         code: 'APX-5K1M',
         requestedAt: '16 dez, 18:02',
+        expired: false,
       },
       {
         id: 'q2',
@@ -192,8 +193,34 @@ describe('pendingPanel', () => {
         pax: '10 pessoas',
         code: 'APX-7T3P',
         requestedAt: '16 dez, 19:40',
+        expired: false,
       },
     ]);
+    expect(model.note).toBe(
+      'Cada slot aceita uma reserva confirmada: confirmar um pedido recusa os outros por conflito.',
+    );
+  });
+
+  it('pedidos vencidos (isExpired da API: o slot já começou): marcados, e a regra vira o aviso de leitura', () => {
+    const items = [
+      request({ id: 'q1', code: 'APX-EXP2', isExpired: true }),
+      request({ id: 'q2', code: 'APX-EXP3', isExpired: true }),
+    ];
+    const model = pendingPanel(ctx(S_PENDING), { items, total: 2 });
+    expect(model.requests.map((r) => r.expired)).toEqual([true, true]);
+    expect(model.title).toBe('2 pedidos para este horário');
+    expect(model.note).toBe(
+      'Este horário já começou: os pedidos expiraram e não podem mais ser confirmados.',
+    );
+  });
+
+  it('só parte dos pedidos vencida: cada um com a sua marca, e a regra de conflito continua', () => {
+    const items = [request({ id: 'q1', isExpired: true }), request({ id: 'q2', isExpired: false })];
+    const model = pendingPanel(ctx(S_PENDING), { items, total: 2 });
+    expect(model.requests.map((r) => r.expired)).toEqual([true, false]);
+    expect(model.note).toBe(
+      'Cada slot aceita uma reserva confirmada: confirmar um pedido recusa os outros por conflito.',
+    );
   });
 
   it('singular; hangar mostra a aeronave', () => {

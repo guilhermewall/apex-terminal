@@ -85,8 +85,10 @@ const PENDING_PANEL: PanelModel = {
       pax: '4 pessoas',
       code: 'APX-5K1M',
       requestedAt: '16 dez, 18:02',
+      expired: false,
     },
   ],
+  note: 'Cada slot aceita uma reserva confirmada: confirmar um pedido recusa os outros por conflito.',
 };
 
 const ok = (b = board) => ({ kind: 'ok', board: b, fetchedAt: '2026-12-17T17:52:00.000Z' });

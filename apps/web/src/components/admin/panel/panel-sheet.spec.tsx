@@ -51,8 +51,10 @@ const PENDING: PanelModel = {
       pax: '4 pessoas',
       code: 'APX-5K1M',
       requestedAt: '16 dez, 18:02',
+      expired: false,
     },
   ],
+  note: 'Cada slot aceita uma reserva confirmada: confirmar um pedido recusa os outros por conflito.',
 };
 
 const NEW: PanelModel = {
@@ -174,5 +176,16 @@ describe('PanelSheet (celular)', () => {
     markPanelMutation();
     renderSheet({ ...NEW, start: '17:00', end: '16:00' });
     expect(document.getElementById('sheet-ns-err')).toHaveFocus();
+  });
+
+  it('logo depois de criar (sem banner nem aviso): o foco vai para o título da folha, como no desktop', () => {
+    markPanelMutation();
+    renderSheet(PENDING);
+    expect(screen.getByRole('heading', { level: 2, name: 'Sala VIP Aurora' })).toHaveFocus();
+  });
+
+  it('sem mutação (clique no mapa): o foco padrão do diálogo, não o título', () => {
+    renderSheet(PENDING);
+    expect(screen.getByRole('heading', { level: 2, name: 'Sala VIP Aurora' })).not.toHaveFocus();
   });
 });

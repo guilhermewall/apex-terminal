@@ -4,6 +4,7 @@ import * as RadixDialog from '@radix-ui/react-dialog';
 import { useRouter } from 'next/navigation';
 import { type ReactNode, useState, useSyncExternalStore } from 'react';
 import { cx } from '@/components/ui/cx';
+import { PANEL_HEADING_ID } from '@/lib/admin/panel';
 import { takeSheetMutation } from './panel-focus';
 import { feedbackId, noticeId } from './styles';
 
@@ -68,11 +69,16 @@ export function PanelSheet({
             onOpenAutoFocus={(event) => {
               // O erro do formulário só depois de uma mutação: fora disso ele é a validação ao
               // digitar (ex.: trocou o recurso) e o foco fica no primeiro controle.
+              // Depois de uma mutação sem banner nem aviso (ex.: criar), o título da folha, como
+              // o título do card no desktop (R10); sem mutação, o padrão do Radix.
               const mutation = takeSheetMutation(stateHref);
               const result =
                 document.getElementById(feedbackId('sheet')) ??
                 document.getElementById(noticeId('sheet')) ??
-                (mutation ? document.getElementById('sheet-ns-err') : null);
+                (mutation
+                  ? (document.getElementById('sheet-ns-err') ??
+                    document.getElementById(PANEL_HEADING_ID.sheet))
+                  : null);
               if (!result) return;
               event.preventDefault();
               result.focus({ preventScroll: true });
@@ -98,7 +104,8 @@ export function SheetTitle({
   children: ReactNode;
 }) {
   return (
-    <RadixDialog.Title id={id} className={cx('m-0', className)}>
+    // Focável por programa: depois de uma mutação a folha abre com o foco nele.
+    <RadixDialog.Title id={id} tabIndex={-1} className={cx('m-0 outline-none', className)}>
       {children}
     </RadixDialog.Title>
   );
