@@ -19,7 +19,11 @@ beforeEach(() => refresh.mockReset());
 describe('KeepLastData', () => {
   it('com dados: mostra a página e nenhum banner', () => {
     render(
-      <KeepLastData status="ok" fetchedAt="2026-12-17T17:02:00Z">
+      <KeepLastData
+        view="/reservations?date=2026-12-17"
+        status="ok"
+        fetchedAt="2026-12-17T17:02:00Z"
+      >
         {page('dados das 14:02')}
       </KeepLastData>,
     );
@@ -29,11 +33,19 @@ describe('KeepLastData', () => {
 
   it('falha num refresh: os dados anteriores continuam, com o banner e a hora deles', () => {
     const { rerender } = render(
-      <KeepLastData status="ok" fetchedAt="2026-12-17T17:02:00Z">
+      <KeepLastData
+        view="/reservations?date=2026-12-17"
+        status="ok"
+        fetchedAt="2026-12-17T17:02:00Z"
+      >
         {page('dados das 14:02')}
       </KeepLastData>,
     );
-    rerender(<KeepLastData status="error">{page('sem dados')}</KeepLastData>);
+    rerender(
+      <KeepLastData view="/reservations?date=2026-12-17" status="error">
+        {page('sem dados')}
+      </KeepLastData>,
+    );
 
     expect(screen.getByText('dados das 14:02')).toBeInTheDocument();
     expect(screen.queryByText('sem dados')).not.toBeInTheDocument();
@@ -46,13 +58,25 @@ describe('KeepLastData', () => {
 
   it('a volta da API troca os dados antigos pelos novos e some com o banner', () => {
     const { rerender } = render(
-      <KeepLastData status="ok" fetchedAt="2026-12-17T17:02:00Z">
+      <KeepLastData
+        view="/reservations?date=2026-12-17"
+        status="ok"
+        fetchedAt="2026-12-17T17:02:00Z"
+      >
         {page('antigos')}
       </KeepLastData>,
     );
-    rerender(<KeepLastData status="error">{page('sem dados')}</KeepLastData>);
     rerender(
-      <KeepLastData status="ok" fetchedAt="2026-12-17T17:10:00Z">
+      <KeepLastData view="/reservations?date=2026-12-17" status="error">
+        {page('sem dados')}
+      </KeepLastData>,
+    );
+    rerender(
+      <KeepLastData
+        view="/reservations?date=2026-12-17"
+        status="ok"
+        fetchedAt="2026-12-17T17:10:00Z"
+      >
         {page('novos')}
       </KeepLastData>,
     );
@@ -61,9 +85,17 @@ describe('KeepLastData', () => {
   });
 
   it('falha no primeiro carregamento e depois a API volta: mostra os dados, sem banner', () => {
-    const { rerender } = render(<KeepLastData status="error">{page('sem dados')}</KeepLastData>);
+    const { rerender } = render(
+      <KeepLastData view="/reservations?date=2026-12-17" status="error">
+        {page('sem dados')}
+      </KeepLastData>,
+    );
     rerender(
-      <KeepLastData status="ok" fetchedAt="2026-12-17T17:10:00Z">
+      <KeepLastData
+        view="/reservations?date=2026-12-17"
+        status="ok"
+        fetchedAt="2026-12-17T17:10:00Z"
+      >
         {page('novos')}
       </KeepLastData>,
     );
@@ -72,15 +104,72 @@ describe('KeepLastData', () => {
   });
 
   it('falha logo no primeiro carregamento: banner sem hora e a página sem dados', () => {
-    render(<KeepLastData status="error">{page('sem dados')}</KeepLastData>);
+    render(
+      <KeepLastData view="/reservations?date=2026-12-17" status="error">
+        {page('sem dados')}
+      </KeepLastData>,
+    );
     expect(screen.getByText('sem dados')).toBeInTheDocument();
     const alert = screen.getByRole('alert');
     expect(alert).toHaveTextContent('A API não respondeu depois de 3 tentativas.');
     expect(alert).not.toHaveTextContent('Você está vendo');
   });
 
+  it('falha ao abrir outro dia ou filtro: banner sem dados antigos (eles são de outra URL)', () => {
+    const { rerender } = render(
+      <KeepLastData
+        view="/reservations?date=2026-12-17"
+        status="ok"
+        fetchedAt="2026-12-17T17:02:00Z"
+      >
+        {page('dia 17')}
+      </KeepLastData>,
+    );
+    rerender(
+      <KeepLastData view="/reservations?date=2026-12-18" status="error">
+        {page('dia 18 sem dados')}
+      </KeepLastData>,
+    );
+    expect(screen.getByText('dia 18 sem dados')).toBeInTheDocument();
+    expect(screen.queryByText('dia 17')).not.toBeInTheDocument();
+    const alert = screen.getByRole('alert');
+    expect(alert).not.toHaveTextContent('Você está vendo');
+  });
+
+  it('depois de abrir outro dia com sucesso, o refresh que falha mostra os dados desse dia', () => {
+    const { rerender } = render(
+      <KeepLastData
+        view="/reservations?date=2026-12-17"
+        status="ok"
+        fetchedAt="2026-12-17T17:02:00Z"
+      >
+        {page('dia 17')}
+      </KeepLastData>,
+    );
+    rerender(
+      <KeepLastData
+        view="/reservations?date=2026-12-18"
+        status="ok"
+        fetchedAt="2026-12-17T17:05:00Z"
+      >
+        {page('dia 18')}
+      </KeepLastData>,
+    );
+    rerender(
+      <KeepLastData view="/reservations?date=2026-12-18" status="error">
+        {page('sem dados')}
+      </KeepLastData>,
+    );
+    expect(screen.getByText('dia 18')).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('Você está vendo os dados das 14:05.');
+  });
+
   it('"Tentar novamente" refaz a página no servidor (router.refresh)', async () => {
-    render(<KeepLastData status="error">{page('sem dados')}</KeepLastData>);
+    render(
+      <KeepLastData view="/reservations?date=2026-12-17" status="error">
+        {page('sem dados')}
+      </KeepLastData>,
+    );
     await userEvent.click(screen.getByRole('button', { name: 'Tentar novamente' }));
     expect(refresh).toHaveBeenCalledTimes(1);
   });

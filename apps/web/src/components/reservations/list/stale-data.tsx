@@ -8,22 +8,30 @@ import { formatTime } from '@/lib/format/datetime';
 /**
  * Erro de rede sem perder a tela (Reservations.dc.html, tweak `estado` = erro; spec §cache:
  * "a listagem mantém os últimos dados e mostra o banner"). A página (Server Component) captura a
- * falha da API e renderiza normalmente com `status="error"`; este componente, que continua montado
- * num `router.refresh()`, guarda a última árvore renderizada com dados e a mostra de novo, com o
- * banner nos pontos marcados por <NetworkBannerSlot>. Trocar de filtro é outra página (o Next
- * remonta o segmento), então dados de outro dia ou status nunca aparecem como se fossem deste.
+ * falha da API e renderiza normalmente com `status="error"`; este componente guarda a última árvore
+ * renderizada com dados e a mostra de novo, com o banner nos pontos marcados por
+ * <NetworkBannerSlot>.
+ *
+ * Ele continua montado também quando só a query muda (o App Router reaproveita o segmento entre
+ * `?date=17` e `?date=18`), então o snapshot é guardado junto com a URL da vista (`view`) e só
+ * volta quando a falha é da MESMA vista (um refresh que falhou). Falhar ao abrir outro dia ou filtro
+ * mostra o banner sem dados, como no primeiro carregamento: dados de outro dia nunca aparecem sob a
+ * URL deste.
  */
 type Failure = { failed: boolean; staleAt: string | null };
 
 const FailureContext = createContext<Failure>({ failed: false, staleAt: null });
 
-type Snapshot = { node: ReactNode; at: string };
+type Snapshot = { node: ReactNode; at: string; view: string };
 
 export function KeepLastData({
+  view,
   status,
   fetchedAt,
   children,
 }: {
+  /** A URL da vista (filtros e dia), para saber se o snapshot é desta tela. */
+  view: string;
   status: 'ok' | 'error';
   /** Quando os dados de `children` foram buscados (ISO), para "os dados das 14:02". */
   fetchedAt?: string;
@@ -32,9 +40,14 @@ export function KeepLastData({
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   // Guarda a árvore com dados durante a renderização (padrão "informação da renderização
   // anterior" do React): só muda quando chega outra árvore, então não entra em laço.
-  if (status === 'ok' && fetchedAt && (snapshot?.node !== children || snapshot?.at !== fetchedAt)) {
-    setSnapshot({ node: children, at: fetchedAt });
+  if (
+    status === 'ok' &&
+    fetchedAt &&
+    (snapshot?.node !== children || snapshot?.at !== fetchedAt || snapshot?.view !== view)
+  ) {
+    setSnapshot({ node: children, at: fetchedAt, view });
   }
+  const stale = snapshot?.view === view ? snapshot : null;
 
   if (status === 'ok') {
     return (
@@ -44,8 +57,8 @@ export function KeepLastData({
     );
   }
   return (
-    <FailureContext.Provider value={{ failed: true, staleAt: snapshot?.at ?? null }}>
-      {snapshot?.node ?? children}
+    <FailureContext.Provider value={{ failed: true, staleAt: stale?.at ?? null }}>
+      {stale?.node ?? children}
     </FailureContext.Provider>
   );
 }
