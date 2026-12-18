@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { Prisma, PrismaClient, Resource, Slot, User } from '@prisma/client';
+import { BcryptHasher } from '@/infra/http/cryptography/bcrypt-hasher';
 
 /** Atalhos que gravam direto no banco (sem passar pelos repositórios sob teste). */
 
@@ -93,4 +94,21 @@ export function seedReservation(
       ...over,
     },
   });
+}
+
+export const SEED_PASSWORD = 'Apex@2026!';
+
+let passwordHash: Promise<string> | undefined;
+/** Hash do BcryptHasher real (custo 10), calculado uma vez por processo de teste. */
+function seedPasswordHash(): Promise<string> {
+  passwordHash ??= new BcryptHasher().hash(SEED_PASSWORD);
+  return passwordHash;
+}
+
+/** Usuário que consegue fazer login de verdade com SEED_PASSWORD. */
+export async function seedLoginUser(
+  prisma: PrismaClient,
+  over: Partial<Prisma.UserUncheckedCreateInput> = {},
+): Promise<User> {
+  return seedUser(prisma, { passwordHash: await seedPasswordHash(), ...over });
 }

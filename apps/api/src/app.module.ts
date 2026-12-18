@@ -4,9 +4,22 @@ import { EnvModule } from './infra/env/env.module';
 import { EventsModule } from './infra/events/events.module';
 import { HttpModule } from './infra/http/http.module';
 import { LoggingModule } from './infra/logging/logging.module';
+import { TimeModule } from './infra/time/time.module';
 import { HealthModule } from './modules/health/health.module';
+import { IdentityModule } from './modules/identity/interfaces/http/identity.module';
+import { SlotsModule } from './modules/slots/interfaces/http/slots.module';
 
 @Module({
-  imports: [EnvModule, LoggingModule, DatabaseModule, EventsModule, HttpModule, HealthModule],
+  imports: [
+    EnvModule,
+    LoggingModule,
+    DatabaseModule,
+    EventsModule,
+    TimeModule,
+    HttpModule,
+    HealthModule,
+    IdentityModule,
+    SlotsModule,
+  ],
 })
 export class AppModule {}
