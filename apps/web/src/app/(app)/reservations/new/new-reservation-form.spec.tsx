@@ -196,10 +196,12 @@ describe('NewReservationForm: horários', () => {
       expect(chip('Todos')).toHaveAttribute('aria-pressed', 'false');
       expect(card('Hangar 3')).toHaveAttribute('aria-pressed', 'true');
       expect(screen.getByLabelText('Nome completo')).toHaveFocus();
-      expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({
-        block: 'center',
-        behavior: 'smooth',
-      });
+      // Rola até o "Horário": o horário escolhido e o passageiro, logo abaixo, ficam na vista.
+      const scroll = vi.mocked(Element.prototype.scrollIntoView);
+      expect(scroll).toHaveBeenCalledWith({ block: 'start', behavior: 'smooth' });
+      const slotsPanel = document.querySelector('[id$="-slots"]');
+      expect(slotsPanel).not.toBeNull();
+      expect(scroll.mock.contexts[0]).toBe(slotsPanel);
     });
 
     it('no celular não move o foco (evita abrir o teclado)', () => {

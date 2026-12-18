@@ -171,8 +171,9 @@ export function NewReservationForm({
     inFlight.current = false;
   }, [state]);
 
-  // Só falta o passageiro: no desktop leva o foco e a vista para "Nome completo", uma vez, na
-  // montagem. No celular não: o foco abriria o teclado, e lá a etapa do formulário já é a tela.
+  // Só falta o passageiro: no desktop o foco vai para "Nome completo" e a vista para o "Horário",
+  // uma vez, na montagem; assim o horário escolhido e o formulário logo abaixo ficam à vista. No
+  // celular não: o foco abriria o teclado, e lá a etapa do formulário já é a tela.
   useEffect(() => {
     if (landed.current) return;
     landed.current = true;
@@ -183,8 +184,8 @@ export function NewReservationForm({
     if (!input) return;
     input.focus({ preventScroll: true });
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    (input.closest('fieldset') ?? input).scrollIntoView({
-      block: 'center',
+    (document.getElementById(`${ids}-slots`) ?? input).scrollIntoView({
+      block: 'start',
       behavior: reduce ? 'auto' : 'smooth',
     });
   }, []);
