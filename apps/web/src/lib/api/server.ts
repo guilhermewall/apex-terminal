@@ -1,6 +1,7 @@
 import 'server-only';
 import { errorResponseSchema } from '@apex/contracts';
 import { headers } from 'next/headers';
+import { unstable_rethrow } from 'next/navigation';
 import type { ZodType } from 'zod';
 import { env } from '@/env';
 import { type FetchCacheOptions, usesSharedCache } from './cache-policy';
@@ -22,23 +23,42 @@ export type ApiFetchOptions<T> = FetchCacheOptions & {
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
+/**
+ * IP do cliente para o rate limit da API. `x-real-ip` vem primeiro: a plataforma o define. A 1ª
+ * entrada de `x-forwarded-for` é controlada pelo cliente, a menos que a plataforma sobrescreva o
+ * header (a Vercel sobrescreve). Se não sobrescrever, o cliente escolhe o próprio bucket de
+ * rate limit; por isso o deploy deve garantir que um dos dois headers seja confiável.
+ */
 async function clientIp(): Promise<string | undefined> {
   try {
     const h = await headers();
-    const forwarded = h.get('x-forwarded-for')?.split(',')[0]?.trim();
-    return forwarded || h.get('x-real-ip')?.trim() || undefined;
-  } catch {
+    const real = h.get('x-real-ip')?.trim();
+    return real || h.get('x-forwarded-for')?.split(',')[0]?.trim() || undefined;
+  } catch (error) {
+    unstable_rethrow(error); // DynamicServerError, redirect etc. do Next não podem ser engolidos
     return undefined; // fora de um request (build, script): a API só não recebe o IP
   }
 }
 
-/** Uma tentativa, com timeout de 8 s via AbortController. Falha de rede/timeout vira NETWORK_ERROR. */
-async function attempt(url: string, init: RequestInit): Promise<Response> {
+type RawResponse = { status: number; ok: boolean; text: string };
+
+/**
+ * Uma tentativa, com timeout de 8 s via AbortController cobrindo a leitura do corpo também (um
+ * servidor que manda os headers e trava o corpo não pode pendurar a página). Falha de
+ * rede/timeout vira NETWORK_ERROR.
+ */
+async function attempt(url: string, init: RequestInit): Promise<RawResponse> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
-    return await fetch(url, { ...init, signal: controller.signal });
-  } catch {
+    const response = await fetch(url, { ...init, signal: controller.signal });
+    const text = await new Promise<string>((resolve, reject) => {
+      controller.signal.addEventListener('abort', () => reject(new Error('timeout')));
+      response.text().then(resolve, reject);
+    });
+    return { status: response.status, ok: response.ok, text };
+  } catch (error) {
+    unstable_rethrow(error);
     throw new ApiError({
       status: 0,
       code: 'NETWORK_ERROR',
@@ -49,8 +69,16 @@ async function attempt(url: string, init: RequestInit): Promise<Response> {
   }
 }
 
-async function toApiError(response: Response): Promise<ApiError> {
-  const parsed = errorResponseSchema.safeParse(await response.json().catch(() => null));
+const parseJson = (text: string): unknown => {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+};
+
+function toApiError(response: RawResponse): ApiError {
+  const parsed = errorResponseSchema.safeParse(parseJson(response.text));
   if (!parsed.success) {
     return new ApiError({
       status: response.status,
@@ -77,13 +105,27 @@ export async function apiFetch<T>(path: string, options: ApiFetchOptions<T>): Pr
     );
   }
 
+  if (!path.startsWith('/') || path.startsWith('//')) {
+    throw new Error('apiFetch: o caminho deve começar com "/" e não com "//".');
+  }
+  const apiOrigin = new URL(env.API_URL).origin;
+  const target = new URL(path, apiOrigin);
+  if (target.origin !== apiOrigin) {
+    throw new Error('apiFetch: o caminho resolve para fora da origem da API (caminho inválido).');
+  }
+
   const requestHeaders: Record<string, string> = {
     'x-apex-bff-secret': env.BFF_SHARED_SECRET,
-    'x-request-id': crypto.randomUUID(),
     accept: 'application/json',
   };
-  const ip = await clientIp();
-  if (ip) requestHeaders['x-apex-client-ip'] = ip;
+  // O Data Cache do Next inclui TODOS os headers da request na chave. Com cache compartilhado,
+  // `x-request-id` (aleatório) e `x-apex-client-ip` (por visitante) nunca dariam hit, e ler
+  // `headers()` tornaria a rota dinâmica. Então esses dois só vão em chamadas sem cache.
+  if (!usesSharedCache(options)) {
+    requestHeaders['x-request-id'] = crypto.randomUUID();
+    const ip = await clientIp();
+    if (ip) requestHeaders['x-apex-client-ip'] = ip;
+  }
   if (accessToken) requestHeaders.authorization = `Bearer ${accessToken}`;
   if (idempotencyKey) requestHeaders['idempotency-key'] = idempotencyKey;
   if (body !== undefined) requestHeaders['content-type'] = 'application/json';
@@ -97,7 +139,7 @@ export async function apiFetch<T>(path: string, options: ApiFetchOptions<T>): Pr
     ...(accessToken && !options.cache && { cache: 'no-store' as const }),
   };
 
-  const url = `${env.API_URL}${path}`;
+  const url = target.href;
   const maxAttempts = method === 'GET' ? RETRY_DELAYS_MS.length + 1 : 1;
 
   for (let n = 1; ; n++) {
@@ -106,7 +148,7 @@ export async function apiFetch<T>(path: string, options: ApiFetchOptions<T>): Pr
       const response = await attempt(url, init);
       if (response.ok) {
         const parsed = schema.safeParse(
-          response.status === 204 ? undefined : await response.json().catch(() => undefined),
+          response.status === 204 || response.text === '' ? undefined : parseJson(response.text),
         );
         if (parsed.success) return parsed.data;
         throw new ApiError({
@@ -115,7 +157,7 @@ export async function apiFetch<T>(path: string, options: ApiFetchOptions<T>): Pr
           message: 'O servidor respondeu de um jeito inesperado.',
         });
       }
-      failure = await toApiError(response);
+      failure = toApiError(response);
     } catch (error) {
       if (!(error instanceof ApiError)) throw error;
       failure = error;

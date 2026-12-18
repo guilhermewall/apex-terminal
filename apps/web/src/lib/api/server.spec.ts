@@ -6,6 +6,8 @@ import { privateNoStore, publicCache } from './cache-policy';
 const requestHeaders = new Headers({ 'x-forwarded-for': '203.0.113.7, 10.0.0.1' });
 const headersMock = vi.fn(async () => requestHeaders);
 vi.mock('next/headers', () => ({ headers: () => headersMock() }));
+const rethrowMock = vi.fn();
+vi.mock('next/navigation', () => ({ unstable_rethrow: (e: unknown) => rethrowMock(e) }));
 vi.mock('@/env', () => ({
   env: { API_URL: 'http://api.test', BFF_SHARED_SECRET: 's'.repeat(32) },
 }));
@@ -25,7 +27,9 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.stubGlobal('fetch', fetchMock);
   fetchMock.mockReset();
+  headersMock.mockReset();
   headersMock.mockImplementation(async () => requestHeaders);
+  rethrowMock.mockReset();
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -255,5 +259,101 @@ describe('apiFetch: retry e timeout', () => {
     await vi.advanceTimersByTimeAsync(1);
     expect(fetchMock.mock.calls[0]![1].signal.aborted).toBe(true);
     expect(await outcome).toMatchObject({ code: 'NETWORK_ERROR' });
+  });
+});
+
+describe('apiFetch: cache compartilhado', () => {
+  it('duas chamadas publicCache enviam headers idênticos e não chamam headers()', async () => {
+    fetchMock.mockImplementation(async () => json({ id: '1' }));
+    await apiFetch('/a', { schema, ...publicCache(['t']) });
+    await apiFetch('/a', { schema, ...publicCache(['t']) });
+    expect([...sentHeaders(0)]).toEqual([...sentHeaders(1)]);
+    expect(sentHeaders(0).get('x-request-id')).toBeNull();
+    expect(sentHeaders(0).get('x-apex-client-ip')).toBeNull();
+    expect(sentHeaders(0).get('x-apex-bff-secret')).toBe('s'.repeat(32));
+    expect(headersMock).not.toHaveBeenCalled();
+  });
+
+  it('chamadas sem cache compartilhado seguem enviando x-request-id e IP', async () => {
+    fetchMock.mockImplementation(async () => json({ id: '1' }));
+    await apiFetch('/a', { schema });
+    expect(sentHeaders(0).get('x-request-id')).not.toBeNull();
+    expect(sentHeaders(0).get('x-apex-client-ip')).toBe('203.0.113.7');
+  });
+});
+
+describe('apiFetch: caminho', () => {
+  it.each(['@evil.com/x', '//evil', 'https://evil', '.evil.com', '/\\evil.com', 'a'])(
+    'rejeita %s sem chamar fetch',
+    async (path) => {
+      await expect(apiFetch(path, { schema })).rejects.toThrow(/caminho/);
+      expect(fetchMock).not.toHaveBeenCalled();
+    },
+  );
+
+  it('aceita caminho com query', async () => {
+    fetchMock.mockImplementation(async () => json({ id: '1' }));
+    await apiFetch('/a?x=1', { schema });
+    expect(fetchMock.mock.calls[0]![0]).toBe('http://api.test/a?x=1');
+  });
+});
+
+describe('apiFetch: erros internos do Next e IP', () => {
+  it('prefere x-real-ip ao x-forwarded-for', async () => {
+    fetchMock.mockImplementation(async () => json({ id: '1' }));
+    headersMock.mockImplementationOnce(
+      async () => new Headers({ 'x-forwarded-for': '1.1.1.1', 'x-real-ip': '198.51.100.9' }),
+    );
+    await apiFetch('/a', { schema });
+    expect(sentHeaders(0).get('x-apex-client-ip')).toBe('198.51.100.9');
+  });
+
+  it('não engole erro interno do Next vindo de headers()', async () => {
+    const internal = new Error('DynamicServerError');
+    headersMock.mockRejectedValueOnce(internal);
+    rethrowMock.mockImplementation((e) => {
+      throw e;
+    });
+    await expect(apiFetch('/a', { schema })).rejects.toBe(internal);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('não engole nem repete erro interno do Next vindo do fetch', async () => {
+    const internal = new Error('NEXT_REDIRECT');
+    fetchMock.mockRejectedValue(internal);
+    rethrowMock.mockImplementation((e) => {
+      throw e;
+    });
+    const result = await settle(apiFetch('/a', { schema }));
+    expect((result as { error: unknown }).error).toBe(internal);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('apiFetch: timeout cobre o corpo', () => {
+  it('aborta quando o corpo nunca termina de chegar', async () => {
+    const body = new ReadableStream({ start() {} });
+    fetchMock.mockImplementation(async (_u: string, init: RequestInit) => {
+      const res = new Response(body, { status: 200 });
+      init.signal?.addEventListener('abort', () => {
+        /* o stream pendente é cancelado pelo leitor */
+      });
+      return res;
+    });
+    const outcome = apiFetch('/a', { method: 'POST', body: {}, schema }).catch((e: unknown) => e);
+    await vi.advanceTimersByTimeAsync(8_001);
+    expect(await outcome).toMatchObject({ code: 'NETWORK_ERROR' });
+  });
+
+  it('GET com 502 HTML repete e termina INVALID_RESPONSE com status 502', async () => {
+    fetchMock.mockImplementation(
+      async () => new Response('<html>Bad Gateway</html>', { status: 502 }),
+    );
+    const result = await settle(apiFetch('/a', { schema }));
+    expect((result as { error: ApiError }).error).toMatchObject({
+      status: 502,
+      code: 'INVALID_RESPONSE',
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 });

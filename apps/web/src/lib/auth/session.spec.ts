@@ -26,12 +26,12 @@ vi.mock('react', async (original) => ({
   },
 }));
 
-const sign = (secret: string, exp: number) =>
+const sign = (secret: string, exp: number, aud = 'apex-api:access') =>
   new SignJWT({ role: 'ADMIN', name: 'Bia' })
     .setProtectedHeader({ alg: 'HS256' })
     .setSubject(USER_ID)
     .setIssuer('apex-api')
-    .setAudience('apex-api:access')
+    .setAudience(aud)
     .setIssuedAt(Math.floor(Date.now() / 1000) - 5)
     .setExpirationTime(exp)
     .sign(new TextEncoder().encode(secret));
@@ -66,6 +66,7 @@ describe('getSession', () => {
       undefined,
       { value: await sign(SECRET, Math.floor(Date.now() / 1000) - 1) },
       { value: await sign('b'.repeat(32), future) },
+      { value: await sign(SECRET, future, 'apex-api:refresh') },
     ];
     for (const cookie of cases) {
       cookieGet.mockReturnValue(cookie);
@@ -79,5 +80,14 @@ describe('getSession', () => {
     const [a, b] = [await getSession(), await getSession()];
     expect(a).toBe(b);
     expect(cookiesMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('toSessionUser', () => {
+  it('remove o accessToken', async () => {
+    const { toSessionUser } = await import('./session');
+    expect(
+      toSessionUser({ userId: USER_ID, role: 'ADMIN', name: 'Bia', accessToken: 'segredo' }),
+    ).toEqual({ userId: USER_ID, role: 'ADMIN', name: 'Bia' });
   });
 });

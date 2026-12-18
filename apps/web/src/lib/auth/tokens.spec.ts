@@ -1,6 +1,6 @@
 // @vitest-environment node
 // jose compara Uint8Array por realm; no jsdom a chave de teste seria recusada.
-import { SignJWT } from 'jose';
+import { SignJWT, generateKeyPair } from 'jose';
 import { describe, expect, it } from 'vitest';
 import { cookieOptions, verifyAccessToken } from './tokens';
 
@@ -52,6 +52,36 @@ describe('verifyAccessToken', () => {
   it('rejeita papel desconhecido e lixo', async () => {
     expect(await verifyAccessToken(await sign({ role: 'ROOT' }), SECRET)).toBeNull();
     expect(await verifyAccessToken('nao-e-jwt', SECRET)).toBeNull();
+  });
+});
+
+describe('verifyAccessToken: algoritmos', () => {
+  const claims = () =>
+    new SignJWT({ role: 'AGENT', name: 'Ana' })
+      .setSubject(USER_ID)
+      .setIssuer('apex-api')
+      .setAudience('apex-api:access')
+      .setIssuedAt(now() - 5)
+      .setExpirationTime(now() + 600);
+
+  it('rejeita alg none', async () => {
+    const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url');
+    const payload = {
+      sub: USER_ID,
+      role: 'ADMIN',
+      iss: 'apex-api',
+      aud: 'apex-api:access',
+      iat: now(),
+      exp: now() + 600,
+    };
+    const token = `${b64({ alg: 'none', typ: 'JWT' })}.${b64(payload)}.`;
+    expect(await verifyAccessToken(token, SECRET)).toBeNull();
+  });
+
+  it('rejeita token assinado com RS256', async () => {
+    const { privateKey } = await generateKeyPair('RS256');
+    const token = await claims().setProtectedHeader({ alg: 'RS256' }).sign(privateKey);
+    expect(await verifyAccessToken(token, SECRET)).toBeNull();
   });
 });
 
