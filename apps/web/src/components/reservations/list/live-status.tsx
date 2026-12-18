@@ -5,7 +5,8 @@ import { formatTime } from '@/lib/format/datetime';
  * Indicador da faixa navy (Reservations.dc.html:49, MobileList.dc.html:27): ponto verde com halo
  * e texto #A8E6D2. O protótipo diz "Atualizando ao vivo, última às 14:52" / "Ao vivo"; a
  * atualização ao vivo (SSE) só chega no Plano 4, então até lá o texto diz só a hora dos dados,
- * para não prometer o que a tela ainda não faz.
+ * para não prometer o que a tela ainda não faz. Decisão do controlador (revisão da Task 8): aceito
+ * no Plano 2; o texto "ao vivo" do protótipo volta no Plano 4, junto com o SSE.
  */
 export function LiveStatus({
   at,
