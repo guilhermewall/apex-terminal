@@ -1,7 +1,7 @@
 import { cx } from '@/components/ui/cx';
 import { formatTime } from '@/lib/format/datetime';
 
-/** O que o indicador mostra (Ruling R3). `connecting` aparece como `offline`. */
+/** O que o indicador mostra (Ruling R3). `connecting` aparece como `live` (P5). */
 export type LiveIndicatorState = 'live' | 'reconnecting' | 'offline';
 
 function label(state: LiveIndicatorState, time: string, compact: boolean): string {
