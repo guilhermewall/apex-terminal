@@ -74,6 +74,23 @@ const envObject = z.object({
   ).describe(
     'segredo compartilhado com o front para revalidar o cache (mín. 16 caracteres) | gere com `openssl rand -hex 16` ou rode `pnpm setup`',
   ),
+  BFF_SHARED_SECRET: blankAsUnset(
+    z
+      .string(required)
+      .refine(notPlaceholder, placeholderIssue)
+      .min(32, { error: 'deve ter no mínimo 32 caracteres.' }),
+  ).describe(
+    'segredo que o BFF (Next.js) envia no header x-apex-bff-secret para a API confiar no IP do cliente no rate limit (mín. 32 caracteres) | gere com `openssl rand -base64 48` ou rode `pnpm setup`; use o mesmo valor no front',
+  ),
+  AUTH_RATE_LIMIT: blankAsUnset(z.coerce.number().int().positive().default(10)).describe(
+    'requisições por janela, por IP, nas rotas de auth | informe um inteiro positivo',
+  ),
+  AUTH_RATE_TTL_SECONDS: blankAsUnset(z.coerce.number().int().positive().default(60)).describe(
+    'duração da janela do rate limit, em segundos | informe um inteiro positivo',
+  ),
+  LOGIN_EMAIL_RATE_LIMIT: blankAsUnset(z.coerce.number().int().positive().default(5)).describe(
+    'tentativas de login por janela para o mesmo e-mail | informe um inteiro positivo',
+  ),
   LOG_LEVEL: blankAsUnset(
     z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   ).describe('nível de log do pino | use fatal, error, warn, info, debug, trace ou silent'),

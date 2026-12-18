@@ -53,7 +53,14 @@ describe('LOG_REDACT_PATHS', () => {
     });
     const logger = pino({ redact: LOG_REDACT_PATHS }, sink);
     logger.info({
-      req: { headers: { authorization: 'Bearer SEGREDO', cookie: 'sid=SEGREDO', host: 'x' } },
+      req: {
+        headers: {
+          authorization: 'Bearer SEGREDO',
+          cookie: 'sid=SEGREDO',
+          'x-apex-bff-secret': 'SEGREDO',
+          host: 'x',
+        },
+      },
       res: { headers: { 'set-cookie': ['sid=SEGREDO'] } },
     });
     const out = lines.join('');

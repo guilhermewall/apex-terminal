@@ -80,7 +80,7 @@ describe('isOccupantViolation', () => {
 });
 
 describe('isLockTimeout', () => {
-  it('reconhece o SQLSTATE 55P03 na mensagem do Prisma', () => {
+  it('reconhece o SQLSTATE 55P03 na mensagem de um erro do Prisma', () => {
     expect(
       isLockTimeout(
         prismaUnknown(
@@ -90,17 +90,26 @@ describe('isLockTimeout', () => {
     ).toBe(true);
   });
 
-  it('reconhece o 55P03 no meta (P2010 de $queryRaw) e na causa', () => {
-    expect(isLockTimeout({ code: 'P2010', meta: { code: '55P03', message: 'lock timeout' } })).toBe(
-      true,
-    );
-    expect(isLockTimeout({ cause: { code: '55P03' } })).toBe(true);
-    expect(isLockTimeout({ code: '55P03' })).toBe(true);
+  it('reconhece o 55P03 no code e no meta.code de um erro do Prisma', () => {
+    const named = (extra: object) =>
+      Object.assign(new Error('x'), { name: 'PrismaClientKnownRequestError' }, extra);
+    expect(
+      isLockTimeout(named({ code: 'P2010', meta: { code: '55P03', message: 'lock timeout' } })),
+    ).toBe(true);
+    expect(isLockTimeout(named({ code: '55P03' }))).toBe(true);
   });
 
-  it('não confunde com outros erros', () => {
-    expect(isLockTimeout(new Error('connection refused'))).toBe(false);
-    expect(isLockTimeout({ code: 'P2002', meta: { target: ['slotId'] } })).toBe(false);
+  it('só vale para erros do Prisma: texto de usuário com "55P03" não conta', () => {
+    expect(isLockTimeout(new Error('code: "55P03"'))).toBe(false);
+    expect(isLockTimeout({ code: '55P03' })).toBe(false);
+    expect(isLockTimeout({ message: '/55P03', name: 'NotFoundException' })).toBe(false);
+    expect(isLockTimeout(Object.assign(new Error('Cannot GET /55P03'), { status: 404 }))).toBe(
+      false,
+    );
+  });
+
+  it('não confunde com outros erros do Prisma', () => {
+    expect(isLockTimeout(prismaUnknown('connection refused'))).toBe(false);
     expect(isLockTimeout(prismaUnknown('code: "23P01" slot_no_overlap'))).toBe(false);
     expect(isLockTimeout(null)).toBe(false);
     expect(isLockTimeout('55P03')).toBe(false);

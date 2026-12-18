@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { SignJWT } from 'jose';
+import { ACCESS_TOKEN_AUDIENCE, ACCESS_TOKEN_ISSUER } from './token-claims';
 import { EnvService } from '@/infra/env/env.service';
 import {
   type AccessTokenPayload,
@@ -21,6 +22,8 @@ export class JoseEncrypter extends Encrypter {
     return new SignJWT({ role: payload.role, name: payload.name })
       .setProtectedHeader({ alg: 'HS256' })
       .setSubject(payload.sub)
+      .setIssuer(ACCESS_TOKEN_ISSUER)
+      .setAudience(ACCESS_TOKEN_AUDIENCE)
       .setIssuedAt(now)
       .setExpirationTime(now + expiresInSeconds)
       .sign(this.key);

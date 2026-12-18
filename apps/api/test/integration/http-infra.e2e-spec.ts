@@ -4,7 +4,9 @@ import {
   BadRequestException,
   Body,
   Controller,
+  ConflictException,
   ForbiddenException,
+  MethodNotAllowedException,
   Get,
   Param,
   Post,
@@ -13,12 +15,12 @@ import {
 } from '@nestjs/common';
 import { SignJWT } from 'jose';
 import request from 'supertest';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { left, right } from '@/core/either';
 import { DomainError } from '@/core/errors/domain-error';
 import { ApiZodBody, ApiZodQuery, ApiZodResponse } from '@/infra/http/api-zod.decorators';
-import { AuthRateLimit } from '@/infra/http/auth-rate-limit.decorator';
+import { AuthRateLimit, LoginRateLimit } from '@/infra/http/auth-rate-limit.decorator';
 import { CurrentUser } from '@/infra/http/auth/current-user.decorator';
 import { Public } from '@/infra/http/auth/public.decorator';
 import { Roles } from '@/infra/http/auth/roles.decorator';
@@ -28,6 +30,7 @@ import { ZodValidationPipe } from '@/infra/http/zod-validation.pipe';
 import { createTestApp } from './helpers/create-test-app';
 
 const SECRET = process.env.JWT_SECRET as string;
+const BFF_SECRET = process.env.BFF_SHARED_SECRET as string;
 const key = new TextEncoder().encode(SECRET);
 const USER_ID = '0b7e5c34-6f3c-4a43-9f75-2f1d5b7b7c11';
 
@@ -150,6 +153,23 @@ class TestController {
     throw new BadRequestException('algo');
   }
 
+  @Get('conflict')
+  conflict() {
+    throw new ConflictException();
+  }
+
+  @Get('not-allowed')
+  notAllowed() {
+    throw new MethodNotAllowedException();
+  }
+
+  @Public()
+  @LoginRateLimit()
+  @Post('login')
+  login(@Body() body: unknown) {
+    return { ok: true, body: typeof body };
+  }
+
   @Public()
   @AuthRateLimit()
   @Get('limited')
@@ -160,12 +180,20 @@ class TestController {
 
 async function sign(
   claims: Record<string, unknown>,
-  opts: { alg?: string; exp?: number | string; secret?: Uint8Array } = {},
+  opts: {
+    alg?: string;
+    exp?: number | string | null;
+    iat?: number;
+    aud?: string | null;
+    iss?: string | null;
+    secret?: Uint8Array;
+  } = {},
 ) {
-  const jwt = new SignJWT(claims)
-    .setProtectedHeader({ alg: opts.alg ?? 'HS256' })
-    .setIssuedAt(Math.floor(Date.now() / 1000) - 120);
-  jwt.setExpirationTime(opts.exp ?? '5m');
+  const jwt = new SignJWT(claims).setProtectedHeader({ alg: opts.alg ?? 'HS256' });
+  jwt.setIssuedAt(opts.iat ?? Math.floor(Date.now() / 1000) - 120);
+  if (opts.exp !== null) jwt.setExpirationTime(opts.exp ?? '5m');
+  if (opts.iss !== null) jwt.setIssuer(opts.iss ?? 'apex-api');
+  if (opts.aud !== null) jwt.setAudience(opts.aud ?? 'apex-api:access');
   return jwt.sign(opts.secret ?? key);
 }
 
@@ -356,6 +384,43 @@ describe('infra HTTP', () => {
       );
     });
 
+    it('token sem exp retorna 401 (nunca expiraria)', async () => {
+      const token = await sign(validClaims(), { exp: null });
+      expectUnauthenticated(await http().get('/t/me').set('Authorization', `Bearer ${token}`));
+    });
+
+    it('token sem iat, iss ou aud retorna 401', async () => {
+      expectUnauthenticated(
+        await http()
+          .get('/t/me')
+          .set('Authorization', `Bearer ${await sign(validClaims(), { iss: null })}`),
+      );
+      expectUnauthenticated(
+        await http()
+          .get('/t/me')
+          .set('Authorization', `Bearer ${await sign(validClaims(), { aud: null })}`),
+      );
+    });
+
+    it('exp muito além do TTL do access token (1 ano) retorna 401', async () => {
+      const now = Math.floor(Date.now() / 1000);
+      const token = await sign(validClaims(), { iat: now, exp: now + 365 * 24 * 3600 });
+      expectUnauthenticated(await http().get('/t/me').set('Authorization', `Bearer ${token}`));
+    });
+
+    it('audience ou issuer diferentes, com o segredo certo, retornam 401', async () => {
+      const otherAud = await sign(validClaims(), { aud: 'apex-api:refresh' });
+      expectUnauthenticated(await http().get('/t/me').set('Authorization', `Bearer ${otherAud}`));
+      const otherIss = await sign(validClaims(), { iss: 'outro' });
+      expectUnauthenticated(await http().get('/t/me').set('Authorization', `Bearer ${otherIss}`));
+    });
+
+    it('o esquema Bearer não diferencia maiúsculas', async () => {
+      const token = await sign(validClaims());
+      expect((await http().get('/t/me').set('Authorization', `bearer ${token}`)).status).toBe(200);
+      expect((await http().get('/t/me').set('Authorization', `BEARER ${token}`)).status).toBe(200);
+    });
+
     it('@Public funciona sem token (e com token inválido, que é ignorado)', async () => {
       expect((await http().get('/t/public')).body).toEqual({ public: true });
       expect((await http().get('/t/public').set('Authorization', 'Bearer lixo')).status).toBe(200);
@@ -521,6 +586,43 @@ describe('infra HTTP', () => {
       });
     });
 
+    it('rota inexistente com "55P03" no caminho é 404, não lock timeout', async () => {
+      const res = await http()
+        .get('/55P03')
+        .set('Authorization', await bearer());
+      expect(res.status).toBe(404);
+      expect(res.body.code).toBe('RESOURCE_NOT_FOUND');
+    });
+
+    it('ConflictException genérica (409) → CONCURRENT_OPERATION', async () => {
+      const res = await http()
+        .get('/t/conflict')
+        .set('Authorization', await bearer());
+      expect(res.status).toBe(409);
+      expect(res.body.code).toBe('CONCURRENT_OPERATION');
+    });
+
+    it('405 e outros 4xx sem código no catálogo mantêm o status, com código neutro (nunca VALIDATION_ERROR)', async () => {
+      const res = await http()
+        .get('/t/not-allowed')
+        .set('Authorization', await bearer());
+      expect(res.status).toBe(405);
+      expect(res.body).toEqual({
+        statusCode: 405,
+        code: 'INTERNAL_ERROR',
+        message: 'Requisição não suportada.',
+      });
+    });
+
+    it('payload grande demais (413 do body-parser) → VALIDATION_ERROR com status 413', async () => {
+      const res = await http()
+        .post('/t/body')
+        .set('Authorization', await bearer())
+        .send({ name: 'x'.repeat(300_000), passenger: { document: 'x' } });
+      expect(res.status).toBe(413);
+      expect(res.body.code).toBe('VALIDATION_ERROR');
+    });
+
     it('rota inexistente (404 do Nest) → RESOURCE_NOT_FOUND', async () => {
       const res = await http()
         .get('/nao-existe')
@@ -555,10 +657,10 @@ describe('infra HTTP', () => {
       expect(res.headers['x-powered-by']).toBeUndefined();
     });
 
-    it('CORS responde apenas com a origem configurada (o navegador barra as demais), com credenciais', async () => {
+    it('CORS responde apenas com a origem configurada (o navegador barra as demais) e sem credenciais', async () => {
       const ok = await http().get('/t/public').set('Origin', 'http://localhost:3000');
       expect(ok.headers['access-control-allow-origin']).toBe('http://localhost:3000');
-      expect(ok.headers['access-control-allow-credentials']).toBe('true');
+      expect(ok.headers['access-control-allow-credentials']).toBeUndefined();
       const other = await http().get('/t/public').set('Origin', 'http://evil.example');
       expect(other.headers['access-control-allow-origin']).toBe('http://localhost:3000');
     });
@@ -598,22 +700,27 @@ describe('infra HTTP', () => {
   });
 });
 
-describe('rate limit (throttler "auth")', () => {
+describe('rate limit (throttlers "auth" e "login")', () => {
   let app: INestApplication;
+  const server = () => app.getHttpServer();
 
-  beforeAll(async () => {
+  beforeEach(async () => {
     app = await createTestApp({ controllers: [TestController] });
   });
-  afterAll(async () => {
+  afterEach(async () => {
     await app.close();
   });
 
+  const hit = (ip?: string, secret?: string) => {
+    const r = request(server()).get('/t/limited');
+    if (ip) r.set('x-apex-client-ip', ip);
+    if (secret) r.set('x-apex-bff-secret', secret);
+    return r;
+  };
+
   it('a 11ª requisição na janela retorna 429 RATE_LIMITED; as 10 primeiras passam', async () => {
-    const server = app.getHttpServer();
-    for (let i = 0; i < 10; i++) {
-      expect((await request(server).get('/t/limited')).status, `req ${i + 1}`).toBe(200);
-    }
-    const res = await request(server).get('/t/limited');
+    for (let i = 0; i < 10; i++) expect((await hit()).status, `req ${i + 1}`).toBe(200);
+    const res = await hit();
     expect(res.status).toBe(429);
     expect(res.body).toEqual({
       statusCode: 429,
@@ -624,9 +731,57 @@ describe('rate limit (throttler "auth")', () => {
   });
 
   it('o limite não é global: rotas sem o decorator não são limitadas', async () => {
-    const server = app.getHttpServer();
     for (let i = 0; i < 15; i++) {
-      expect((await request(server).get('/t/public')).status).toBe(200);
+      expect((await request(server()).get('/t/public')).status).toBe(200);
     }
+  });
+
+  it('x-apex-client-ip forjado sem o segredo é ignorado: continua um único balde (req.ip)', async () => {
+    for (let i = 0; i < 10; i++) expect((await hit(`203.0.113.${i + 1}`)).status).toBe(200);
+    expect((await hit('203.0.113.99')).status).toBe(429);
+  });
+
+  it('com segredo errado o IP informado também é ignorado', async () => {
+    const wrong = 'x'.repeat(BFF_SECRET.length);
+    for (let i = 0; i < 10; i++) expect((await hit(`203.0.113.${i + 1}`, wrong)).status).toBe(200);
+    expect((await hit('203.0.113.99', wrong)).status).toBe(429);
+  });
+
+  it('com o segredo, cada IP de cliente tem o seu balde', async () => {
+    for (let i = 0; i < 10; i++) expect((await hit('203.0.113.1', BFF_SECRET)).status).toBe(200);
+    expect((await hit('203.0.113.1', BFF_SECRET)).status).toBe(429);
+    for (let i = 0; i < 12; i++) {
+      expect((await hit(`198.51.100.${i + 1}`, BFF_SECRET)).status, `ip ${i}`).toBe(200);
+    }
+  });
+
+  it('o login limita por e-mail normalizado: o 6º bloqueia mesmo vindo de IPs diferentes', async () => {
+    const login = (email: string, ip: string) =>
+      request(server())
+        .post('/t/login')
+        .set('x-apex-bff-secret', BFF_SECRET)
+        .set('x-apex-client-ip', ip)
+        .send({ email, password: 'qualquer' });
+
+    const variants = [
+      'ana@apex.dev',
+      ' ANA@apex.dev',
+      'Ana@Apex.dev ',
+      'ana@apex.dev',
+      'ANA@APEX.DEV',
+    ];
+    for (const [i, email] of variants.entries()) {
+      expect((await login(email, `203.0.113.${i + 1}`)).status, email).toBe(201);
+    }
+    const blocked = await login('ana@apex.dev', '203.0.113.50');
+    expect(blocked.status).toBe(429);
+    expect(blocked.body.code).toBe('RATE_LIMITED');
+    expect((await login('outra@apex.dev', '203.0.113.50')).status).toBe(201);
+  });
+
+  it('login sem e-mail no corpo cai no balde do IP', async () => {
+    const noEmail = () => request(server()).post('/t/login').send({});
+    for (let i = 0; i < 5; i++) expect((await noEmail()).status).toBe(201);
+    expect((await noEmail()).status).toBe(429);
   });
 });

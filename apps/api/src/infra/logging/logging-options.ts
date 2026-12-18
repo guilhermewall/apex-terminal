@@ -7,6 +7,7 @@ export const LOG_REDACT_PATHS = [
   'req.headers.cookie',
   'req.headers["set-cookie"]',
   'res.headers["set-cookie"]',
+  'req.headers["x-apex-bff-secret"]',
 ];
 
 const SAFE_REQUEST_ID = /^[A-Za-z0-9_-]{1,64}$/;

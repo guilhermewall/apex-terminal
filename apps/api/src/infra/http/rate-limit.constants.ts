@@ -1,3 +1,3 @@
+/** Balde por IP do cliente (rotas de auth) e balde por e-mail (login). */
 export const AUTH_THROTTLER = 'auth';
-export const AUTH_RATE_LIMIT = 10;
-export const AUTH_RATE_TTL_MS = 60_000;
+export const LOGIN_THROTTLER = 'login';

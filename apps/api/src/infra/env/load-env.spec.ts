@@ -6,7 +6,11 @@ afterEach(() => vi.restoreAllMocks());
 describe('loadEnv', () => {
   it('devolve o Env parseado sem encerrar o processo quando válido', () => {
     const exit = vi.spyOn(process, 'exit').mockImplementation((() => undefined) as never);
-    const env = loadEnv({ JWT_SECRET: 'a'.repeat(40), REVALIDATE_SECRET: 'b'.repeat(20) });
+    const env = loadEnv({
+      JWT_SECRET: 'a'.repeat(40),
+      REVALIDATE_SECRET: 'b'.repeat(20),
+      BFF_SHARED_SECRET: 'c'.repeat(40),
+    });
     expect(env.PORT).toBe(3333);
     expect(exit).not.toHaveBeenCalled();
   });

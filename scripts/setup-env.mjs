@@ -14,6 +14,7 @@ const appsDir = join(root, 'apps');
 const generators = {
   JWT_SECRET: () => randomBytes(48).toString('base64'),
   REVALIDATE_SECRET: () => randomBytes(16).toString('hex'),
+  BFF_SHARED_SECRET: () => randomBytes(48).toString('base64'),
 };
 const fallback = () => randomBytes(32).toString('base64url');
 

@@ -3,6 +3,7 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import type { Express } from 'express';
 import helmet from 'helmet';
 import { Logger } from 'nestjs-pino';
+import { z } from 'zod';
 import { EnvService } from '@/infra/env/env.service';
 
 /**
@@ -11,6 +12,9 @@ import { EnvService } from '@/infra/env/env.service';
  * (APP_GUARD/APP_FILTER); aqui ficam logger, helmet, CORS e Swagger.
  */
 export function configureApp(app: INestApplication): void {
+  // Mensagens do Zod sem texto próprio saem em português, nunca no inglês padrão.
+  z.config(z.locales.pt());
+
   const env = app.get(EnvService);
   app.useLogger(app.get(Logger));
 
@@ -20,7 +24,8 @@ export function configureApp(app: INestApplication): void {
   }
 
   app.use(helmet());
-  app.enableCors({ origin: env.get('CORS_ORIGIN'), credentials: true });
+  // Sem `credentials`: o front chama a API pelo BFF com Bearer; a API nunca lê cookies.
+  app.enableCors({ origin: env.get('CORS_ORIGIN') });
 
   const config = new DocumentBuilder()
     .setTitle('Apex Terminal API')

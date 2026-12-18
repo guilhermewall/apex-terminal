@@ -56,15 +56,18 @@ export function isOccupantViolation(error: unknown): boolean {
 
 /**
  * `SET LOCAL lock_timeout` estourou (SQLSTATE 55P03, lock_not_available) enquanto outra transação
- * segurava o lock da linha. Como a 23P01, chega como erro bruto do Prisma com o SQLSTATE na
- * mensagem, no `code` ou no `meta`; por isso a detecção é pelo SQLSTATE. Vira 409
- * CONCURRENT_OPERATION no filtro HTTP, e não 500.
+ * segurava o lock da linha. Chega como erro bruto do Prisma com o SQLSTATE no `code`, no
+ * `meta.code` ou na mensagem do Postgres (`code: "55P03"`). Só vale para erros cujo `name`
+ * começa com `PrismaClient`: texto vindo do usuário (ex.: um caminho `/55P03` numa mensagem de
+ * 404) jamais pode virar 409. Vira 409 CONCURRENT_OPERATION no filtro HTTP, e não 500.
  */
 export function isLockTimeout(error: unknown): boolean {
-  const like = asErrorLike(error);
-  if (!like) return false;
-  const texts = evidence(like);
-  const cause = asErrorLike(like.cause);
-  if (cause) texts.push(...evidence(cause));
-  return texts.some((t) => t.includes(LOCK_TIMEOUT_SQLSTATE));
+  const like = asErrorLike(error) as (ErrorLike & { name?: unknown }) | null;
+  if (!like || typeof like.name !== 'string' || !like.name.startsWith('PrismaClient')) return false;
+  const meta = typeof like.meta === 'object' && like.meta !== null ? like.meta : null;
+  if (like.code === LOCK_TIMEOUT_SQLSTATE) return true;
+  if ((meta as { code?: unknown } | null)?.code === LOCK_TIMEOUT_SQLSTATE) return true;
+  return (
+    typeof like.message === 'string' && like.message.includes(`code: "${LOCK_TIMEOUT_SQLSTATE}"`)
+  );
 }

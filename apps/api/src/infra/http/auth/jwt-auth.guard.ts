@@ -6,7 +6,7 @@ import type { RequestWithUser } from './current-user.decorator';
 import { JwtVerifier } from './jwt-verifier';
 import { IS_PUBLIC_KEY } from './public.decorator';
 
-const BEARER = /^Bearer (\S+)$/;
+const BEARER = /^Bearer (\S+)$/i;
 
 /** Guard global: toda rota exige Bearer válido, salvo as marcadas com @Public(). */
 @Injectable()

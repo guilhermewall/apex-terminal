@@ -1,6 +1,7 @@
 import { Global, Module } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { ThrottlerModule } from '@nestjs/throttler';
+import { EnvService } from '@/infra/env/env.service';
 import { Encrypter } from '@/modules/identity/domain/user/application/cryptography/encrypter';
 import { HashComparer } from '@/modules/identity/domain/user/application/cryptography/hash-comparer';
 import { Hasher } from '@/modules/identity/domain/user/application/cryptography/hasher';
@@ -15,14 +16,15 @@ import { BcryptHasher } from './cryptography/bcrypt-hasher';
 import { CryptoTokenGenerator } from './cryptography/crypto-token-generator';
 import { Sha256TokenHasher } from './cryptography/sha256-token-hasher';
 import { DomainErrorFilter } from './domain-error.filter';
-import { AUTH_RATE_LIMIT, AUTH_RATE_TTL_MS, AUTH_THROTTLER } from './rate-limit.constants';
+import { buildThrottlerOptions } from './throttler-config';
 
 @Global()
 @Module({
   imports: [
-    // Só declara o throttler `auth`; quem aplica é o @AuthRateLimit() por rota (sem APP_GUARD).
-    ThrottlerModule.forRoot({
-      throttlers: [{ name: AUTH_THROTTLER, limit: AUTH_RATE_LIMIT, ttl: AUTH_RATE_TTL_MS }],
+    // Só declara os throttlers; quem aplica é @AuthRateLimit()/@LoginRateLimit() por rota (sem APP_GUARD).
+    ThrottlerModule.forRootAsync({
+      inject: [EnvService],
+      useFactory: buildThrottlerOptions,
     }),
   ],
   providers: [

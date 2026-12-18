@@ -18,6 +18,8 @@ describe('JoseEncrypter + JwtVerifier', () => {
     const claims = JSON.parse(Buffer.from(token.split('.')[1]!, 'base64url').toString());
     expect(claims.sub).toBe(payload.sub);
     expect(claims.exp - claims.iat).toBe(900);
+    expect(claims.iss).toBe('apex-api');
+    expect(claims.aud).toBe('apex-api:access');
     await expect(new JwtVerifier(env).verify(token)).resolves.toEqual({
       userId: payload.sub,
       role: 'ADMIN',

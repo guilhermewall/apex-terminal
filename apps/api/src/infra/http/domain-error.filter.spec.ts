@@ -29,7 +29,11 @@ describe('DomainErrorFilter', () => {
   });
 
   it('lock timeout: 409 e log de aviso, sem log de erro', () => {
-    const { logger, status } = run({ message: 'code: "55P03"' });
+    const { logger, status } = run(
+      Object.assign(new Error('PostgresError { code: "55P03" }'), {
+        name: 'PrismaClientUnknownRequestError',
+      }),
+    );
     expect(status).toHaveBeenCalledWith(409);
     expect(logger.warn).toHaveBeenCalledTimes(1);
     expect(logger.error).not.toHaveBeenCalled();

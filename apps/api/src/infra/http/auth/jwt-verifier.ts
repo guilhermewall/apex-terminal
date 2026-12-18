@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { EnvService } from '@/infra/env/env.service';
 import { DomainErrorHttpException } from '../domain-error-http.exception';
 import type { AuthenticatedUser } from './authenticated-user';
+import { ACCESS_TOKEN_AUDIENCE, ACCESS_TOKEN_ISSUER } from './token-claims';
 import { TokenExpiredError, UnauthenticatedError } from './auth-errors';
 
 const payloadSchema = z.object({ sub: z.uuid(), role: Role, name: z.string() });
@@ -17,9 +18,11 @@ const payloadSchema = z.object({ sub: z.uuid(), role: Role, name: z.string() });
 @Injectable()
 export class JwtVerifier {
   private readonly key: Uint8Array;
+  private readonly maxLifetimeSeconds: number;
 
   constructor(env: EnvService) {
     this.key = new TextEncoder().encode(env.get('JWT_SECRET'));
+    this.maxLifetimeSeconds = env.get('ACCESS_TOKEN_TTL_SECONDS');
   }
 
   async verify(token: string): Promise<AuthenticatedUser> {
@@ -28,11 +31,21 @@ export class JwtVerifier {
       ({ payload } = await jwtVerify(token, this.key, {
         algorithms: ['HS256'],
         clockTolerance: 0,
+        issuer: ACCESS_TOKEN_ISSUER,
+        audience: ACCESS_TOKEN_AUDIENCE,
+        // Sem `exp` o token valeria para sempre.
+        requiredClaims: ['exp', 'iat', 'sub', 'iss', 'aud'],
       }));
     } catch (error) {
       if (error instanceof errors.JWTExpired) {
         throw new DomainErrorHttpException(new TokenExpiredError());
       }
+      throw new DomainErrorHttpException(new UnauthenticatedError());
+    }
+
+    // Um exp muito à frente do iat (ex.: 1 ano) vale como token forjado, mesmo com a assinatura certa.
+    const { exp, iat } = payload as { exp: number; iat: number };
+    if (exp - iat > this.maxLifetimeSeconds) {
       throw new DomainErrorHttpException(new UnauthenticatedError());
     }
 

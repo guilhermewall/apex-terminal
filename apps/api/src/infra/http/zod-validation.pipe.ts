@@ -1,10 +1,7 @@
 import { type ArgumentMetadata, Injectable, type PipeTransform } from '@nestjs/common';
-import { z } from 'zod';
+import type { z } from 'zod';
 import { ValidationDomainError } from '@/core/errors/validation-domain-error';
 import { DomainErrorHttpException } from './domain-error-http.exception';
-
-// Mensagens que os schemas não definem saem em português, nunca no inglês padrão do Zod.
-z.config(z.locales.pt());
 
 /**
  * Valida body, query ou param com um schema do `@apex/contracts` e devolve o valor parseado

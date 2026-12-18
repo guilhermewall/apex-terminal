@@ -22,6 +22,7 @@ const MESSAGES = {
   [ErrorCode.INTERNAL_ERROR]: 'Erro interno. Tente novamente em instantes.',
   malformed: 'Requisição malformada.',
   invalid: 'Requisição inválida.',
+  unsupported: 'Requisição não suportada.',
 } as const;
 
 interface Rendered {
@@ -42,24 +43,6 @@ function clientErrorStatus(error: unknown): number | undefined {
   return expose === true && typeof value === 'number' && value >= 400 && value < 500
     ? value
     : undefined;
-}
-
-function fromStatus(status: number): Rendered {
-  switch (status) {
-    case 401:
-      return envelope(ErrorCode.UNAUTHENTICATED, MESSAGES.UNAUTHENTICATED);
-    case 403:
-      return envelope(ErrorCode.FORBIDDEN_ACTION, MESSAGES.FORBIDDEN_ACTION);
-    // O catálogo não tem um NOT_FOUND genérico: rota inexistente é um recurso inexistente.
-    case 404:
-      return envelope(ErrorCode.RESOURCE_NOT_FOUND, MESSAGES.RESOURCE_NOT_FOUND);
-    case 429:
-      return envelope(ErrorCode.RATE_LIMITED, MESSAGES.RATE_LIMITED);
-    case 400:
-      return envelope(ErrorCode.VALIDATION_ERROR, MESSAGES.malformed, 400);
-    default:
-      return envelope(ErrorCode.VALIDATION_ERROR, MESSAGES.invalid, status);
-  }
 }
 
 /**
@@ -88,11 +71,7 @@ export class DomainErrorFilter implements ExceptionFilter {
       return { status, body };
     }
 
-    if (isLockTimeout(exception)) {
-      this.logger.warn({ err: exception, requestId: request.id }, 'Lock timeout (55P03)');
-      return envelope(ErrorCode.CONCURRENT_OPERATION, MESSAGES.CONCURRENT_OPERATION);
-    }
-
+    // HttpException antes de tudo: a mensagem de um 404 carrega o caminho pedido (texto do usuário).
     if (exception instanceof HttpException) {
       const status = exception.getStatus();
       if (status >= 500) {
@@ -102,14 +81,53 @@ export class DomainErrorFilter implements ExceptionFilter {
         this.logUnexpected(exception, request);
         return envelope(ErrorCode.INTERNAL_ERROR, MESSAGES.INTERNAL_ERROR, status);
       }
-      return fromStatus(status);
+      return this.fromClientStatus(status, exception, request);
     }
 
     const clientStatus = clientErrorStatus(exception);
-    if (clientStatus) return fromStatus(clientStatus);
+    if (clientStatus) return this.fromClientStatus(clientStatus, exception, request);
+
+    if (isLockTimeout(exception)) {
+      this.logger.warn({ err: exception, requestId: request.id }, 'Lock timeout (55P03)');
+      return envelope(ErrorCode.CONCURRENT_OPERATION, MESSAGES.CONCURRENT_OPERATION);
+    }
 
     this.logUnexpected(exception, request);
     return envelope(ErrorCode.INTERNAL_ERROR, MESSAGES.INTERNAL_ERROR);
+  }
+
+  /**
+   * 4xx que não vieram de um DomainError. O catálogo não tem um código genérico por status, então:
+   * 400/413/415 são VALIDATION_ERROR (o 400 de JSON malformado é do spec 8.2); 409 puro é
+   * CONCURRENT_OPERATION; 405 e demais 4xx são inesperados (o nosso front não os produz): logam e
+   * devolvem o próprio status com INTERNAL_ERROR, nunca com um código de validação que enganaria.
+   */
+  private fromClientStatus(
+    status: number,
+    error: unknown,
+    request: Request & { id?: unknown },
+  ): Rendered {
+    switch (status) {
+      case 401:
+        return envelope(ErrorCode.UNAUTHENTICATED, MESSAGES.UNAUTHENTICATED);
+      case 403:
+        return envelope(ErrorCode.FORBIDDEN_ACTION, MESSAGES.FORBIDDEN_ACTION);
+      // O catálogo não tem um NOT_FOUND genérico: rota inexistente é um recurso inexistente.
+      case 404:
+        return envelope(ErrorCode.RESOURCE_NOT_FOUND, MESSAGES.RESOURCE_NOT_FOUND);
+      case 409:
+        return envelope(ErrorCode.CONCURRENT_OPERATION, MESSAGES.CONCURRENT_OPERATION);
+      case 429:
+        return envelope(ErrorCode.RATE_LIMITED, MESSAGES.RATE_LIMITED);
+      case 400:
+        return envelope(ErrorCode.VALIDATION_ERROR, MESSAGES.malformed, 400);
+      case 413:
+      case 415:
+        return envelope(ErrorCode.VALIDATION_ERROR, MESSAGES.invalid, status);
+      default:
+        this.logUnexpected(error, request);
+        return envelope(ErrorCode.INTERNAL_ERROR, MESSAGES.unsupported, status);
+    }
   }
 
   private logUnexpected(error: unknown, request: Request & { id?: unknown }): void {
