@@ -55,6 +55,13 @@ describe('validateProposal', () => {
     expect(validateProposal(board, H3, '13:00', '14:00')).toEqual({ ok: true });
   });
 
+  it('janela semiaberta: começar exatamente quando outro termina não sobrepõe', () => {
+    // check-in do Hangar 3 vai até 13:00; o livre começa 14:00
+    expect(validateProposal(board, H3, '13:00', '13:30')).toEqual({ ok: true });
+    // o livre do Hangar 3 termina 16:00
+    expect(validateProposal(board, H3, '16:00', '16:30')).toEqual({ ok: true });
+  });
+
   it('fim antes ou igual ao início: END_NOT_AFTER_START', () => {
     expect(validateProposal(board, H3, '17:00', '15:00')).toEqual({
       ok: false,
@@ -106,6 +113,15 @@ describe('validateProposal', () => {
       reason: 'IN_PAST',
     });
     expect(validateProposal(board, H3, '16:00', '17:00', now)).toEqual({ ok: true });
+    // começar exatamente agora também é passado (a API exige startsAt > now)
+    expect(validateProposal(board, H3, '17:00', '17:30', new Date(at('17:00')))).toEqual({
+      ok: false,
+      reason: 'IN_PAST',
+    });
+    // um minuto depois de agora já vale
+    expect(validateProposal(board, H3, '17:01', '17:30', new Date(at('17:00')))).toEqual({
+      ok: true,
+    });
     // Outro dia, depois: tudo no futuro.
     expect(validateProposal({ ...board, date: '2026-12-18' }, H3, '06:00', '07:00', now)).toEqual({
       ok: true,

@@ -326,20 +326,13 @@
   );
 }
 
-/* Bloco "cancelado" do mapa de slots: listras a 135° (AdminSlots.dc.html:253); a amostra da
-   legenda usa listras mais finas (:85). */
+/* Bloco "cancelado" do mapa de slots: listras a 135° de 4px (AdminSlots.dc.html:253); a amostra
+   da legenda as afina para 3px com --stripe (:85). */
 @utility slot-stripes {
   background: repeating-linear-gradient(
     135deg,
-    var(--color-status-cancelled-bg) 0 4px,
-    var(--color-slot-cancelled-stripe) 4px 8px
-  );
-}
-@utility slot-stripes-sm {
-  background: repeating-linear-gradient(
-    135deg,
-    var(--color-status-cancelled-bg) 0 3px,
-    var(--color-slot-cancelled-stripe) 3px 6px
+    var(--color-status-cancelled-bg) 0 var(--stripe, 4px),
+    var(--color-slot-cancelled-stripe) var(--stripe, 4px) calc(var(--stripe, 4px) * 2)
   );
 }
 

@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { BoardLegend } from './board-legend';
+import { BOARD_TONE_CLASS } from './board-tones';
 
 describe('BoardLegend (AdminSlots.dc.html:79-86, MobileAdminSlots.dc.html:56-63)', () => {
   it.each(['desktop', 'mobile'] as const)(
@@ -20,8 +21,23 @@ describe('BoardLegend (AdminSlots.dc.html:79-86, MobileAdminSlots.dc.html:56-63)
       for (const item of items) {
         expect(item.querySelector('i')).toHaveAttribute('aria-hidden', 'true');
       }
+      // as cores vêm do bloco do mapa, sem soletrar os tons de novo
+      const tones = [
+        'free',
+        'pending',
+        'confirmed',
+        'checked-in',
+        'completed',
+        'cancelled',
+      ] as const;
+      items.forEach((item, i) => {
+        for (const cls of BOARD_TONE_CLASS[tones[i]!].block.split(' ')) {
+          expect(item.querySelector('i')!.classList).toContain(cls);
+        }
+      });
+      // listras do cancelado mais finas que as do bloco (3px, AdminSlots.dc.html:85)
       expect(screen.getByText('Cancelado').querySelector('i')!.className).toContain(
-        'border-dashed',
+        '[--stripe:3px]',
       );
     },
   );

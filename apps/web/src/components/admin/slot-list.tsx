@@ -48,7 +48,7 @@ export function SlotList({ focus, dayShort }: { focus: Focus; dayShort: string }
           {focus.items.length === 0 && (
             <tr className="group">
               <td colSpan={4} className={cx(TD, 'pr-6 pl-6 text-ink-secondary')}>
-                Nenhum slot neste dia.
+                Nenhum slot neste recurso.
               </td>
             </tr>
           )}

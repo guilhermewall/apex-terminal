@@ -53,11 +53,11 @@ describe('SlotList, desktop (AdminSlots.dc.html:108-123)', () => {
     expect(ver.closest('tr')!.className).not.toContain('bg-surface-selected');
   });
 
-  it('recurso sem slots no dia: uma linha dizendo isso', () => {
+  it('recurso sem slots no dia: uma linha dizendo isso (o mapa ao lado mostra os outros)', () => {
     const empty = { ...board, resources: [{ ...board.resources[0]!, slots: [] }] };
     const view = buildBoardView(empty, { kind: 'none' });
     render(<SlotList focus={view.focus!} dayShort={view.dayShort} />);
-    expect(screen.getByText('Nenhum slot neste dia.')).toBeInTheDocument();
+    expect(screen.getByText('Nenhum slot neste recurso.')).toBeInTheDocument();
   });
 });
 
