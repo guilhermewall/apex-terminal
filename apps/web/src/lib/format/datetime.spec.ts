@@ -1,0 +1,67 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import {
+  formatDateTime,
+  formatDayLong,
+  formatDayShort,
+  formatRemaining,
+  formatTime,
+  saoPauloToday,
+  toLocalDate,
+} from './datetime';
+
+const originalTz = process.env.TZ;
+
+// O fuso do processo nunca pode vazar para a interface: roda em UTC, Tóquio e São Paulo.
+describe.each(['UTC', 'Asia/Tokyo', 'America/Sao_Paulo'])('formatação com TZ=%s', (tz) => {
+  beforeEach(() => {
+    process.env.TZ = tz;
+  });
+  afterEach(() => {
+    if (originalTz === undefined) delete process.env.TZ;
+    else process.env.TZ = originalTz;
+  });
+
+  it('mostra 01:30Z como 22:30 do dia anterior em São Paulo', () => {
+    expect(formatTime('2026-12-18T01:30:00Z')).toBe('22:30');
+    expect(formatDayShort('2026-12-18T01:30:00Z')).toBe('17 dez');
+    expect(formatDayLong('2026-12-18T01:30:00Z')).toBe('quinta-feira, 17 de dezembro');
+    expect(formatDateTime('2026-12-18T01:30:00Z')).toBe('17 dez, 22:30');
+    expect(toLocalDate('2026-12-18T01:30:00Z')).toBe('2026-12-17');
+  });
+
+  it('formata 15:00 de Brasília (18:00Z)', () => {
+    expect(formatTime('2026-12-17T18:00:00Z')).toBe('15:00');
+    expect(formatDayShort('2026-12-17T18:00:00Z')).toBe('17 dez');
+  });
+
+  it('a meia-noite de São Paulo (03:00Z) já é o dia seguinte', () => {
+    expect(toLocalDate('2026-12-18T02:59:59Z')).toBe('2026-12-17');
+    expect(toLocalDate('2026-12-18T03:00:00Z')).toBe('2026-12-18');
+    expect(formatTime('2026-12-18T03:00:00Z')).toBe('00:00');
+  });
+
+  it('saoPauloToday usa o dia local de São Paulo, não o UTC', () => {
+    expect(saoPauloToday(new Date('2026-12-18T02:00:00Z'))).toBe('2026-12-17');
+    expect(saoPauloToday(new Date('2026-12-18T02:59:59.999Z'))).toBe('2026-12-17');
+    expect(saoPauloToday(new Date('2026-12-18T03:00:00Z'))).toBe('2026-12-18');
+  });
+});
+
+describe('formatRemaining', () => {
+  const MIN = 60_000;
+  it('combina horas e minutos', () => {
+    expect(formatRemaining(200 * MIN)).toBe('3 h 20 min');
+  });
+  it('omite a parte zerada', () => {
+    expect(formatRemaining(180 * MIN)).toBe('3 h');
+    expect(formatRemaining(40 * MIN)).toBe('40 min');
+  });
+  it('trunca segundos', () => {
+    expect(formatRemaining(200 * MIN + 59_999)).toBe('3 h 20 min');
+  });
+  it('menos de 1 min (inclui zero e negativo)', () => {
+    expect(formatRemaining(59_999)).toBe('menos de 1 min');
+    expect(formatRemaining(0)).toBe('menos de 1 min');
+    expect(formatRemaining(-5 * MIN)).toBe('menos de 1 min');
+  });
+});
