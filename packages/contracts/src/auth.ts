@@ -25,9 +25,10 @@ export const loginBody = z.object({
 export type LoginBody = z.infer<typeof loginBody>;
 
 export const refreshBody = z.object({
-  refreshToken: z.string({ error: 'Informe o refresh token.' }).min(1, {
-    error: 'Informe o refresh token.',
-  }),
+  refreshToken: z
+    .string({ error: 'Informe o refresh token.' })
+    .min(1, { error: 'Informe o refresh token.' })
+    .max(256, { error: 'O refresh token é longo demais.' }),
 });
 export type RefreshBody = z.infer<typeof refreshBody>;
 

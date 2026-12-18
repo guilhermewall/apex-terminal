@@ -13,16 +13,26 @@ export const listSlotsQuery = z.object({
     .min(1, { error: 'O mínimo é 1 pessoa.' })
     .max(50, { error: 'O máximo é 50 pessoas.' })
     .optional(),
+  /** `free` (padrão) só os livres; `all` inclui os já ocupados, marcados com `available: false`. */
+  availability: z.enum(['free', 'all']).default('free'),
 });
 export type ListSlotsQuery = z.infer<typeof listSlotsQuery>;
 
-export const slotResponse = z.object({
+/** O slot em si (criação e embutido na reserva): "disponível" não tem sentido ali. */
+export const slotSummary = z.object({
   id: z.string(),
   resourceId: z.string(),
   startsAt: isoDateTime,
   endsAt: isoDateTime,
 });
+export type SlotSummary = z.infer<typeof slotSummary>;
+
+/** Slot na consulta pública. `available` é o único dado de reservas: a API nunca expõe quem reservou. */
+export const slotResponse = slotSummary.extend({ available: z.boolean() });
 export type SlotResponse = z.infer<typeof slotResponse>;
+
+export const publicSlotResponse = slotResponse.extend({ resource: resourceResponse });
+export type PublicSlotResponse = z.infer<typeof publicSlotResponse>;
 
 export const slotBoardQuery = z.object({ date: localDate });
 export type SlotBoardQuery = z.infer<typeof slotBoardQuery>;

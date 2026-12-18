@@ -1,0 +1,325 @@
+@import 'tailwindcss';
+
+/*
+ * Tokens do protótipo aprovado (docs/design/design-tokens.md, v3 a v3.3), nomeados por papel.
+ * Os hex só existem neste arquivo; os componentes usam as utilidades (bg-navy, text-ink, ...).
+ */
+@theme {
+  /* Marca */
+  --color-navy: #0a2a5e;
+  --color-navy-hover: #123e86;
+  --color-navy-deep: #061a3d;
+  --color-brass: #c9a56a; /* só acento: ponto do logo, seta entre horários, anel do horário selecionado */
+  --color-tint: #eaf0fa; /* seleção, item ativo, chips de comodidade e de horário livre */
+  --color-lightbox: #0a1428;
+  --color-link-light: #c7d3e8; /* links e "terminal" do logo sobre navy */
+  --color-on-navy-muted: #d5deee; /* texto e links secundários sobre a foto do login */
+  --color-on-navy-subtle: #e3eaf6; /* chip "Acesso de leitura" e filtros sobre a faixa navy */
+
+  /* Superfícies e bordas */
+  --color-canvas: #f4f6fa;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f9fafc; /* cabeçalho da tabela */
+  --color-surface-selected: #f9f5ec; /* linha selecionada em Slots */
+  --color-border: #e1e6ef;
+  --color-border-input: #d3dae6;
+  --color-input-muted: #f7f9fc; /* fundo de input do login */
+  --color-grid-line: #eef1f6;
+  --color-grid-line-strong: #dce2ec;
+  --color-row-hover: #f7f9fc; /* linha da tabela da listagem sob o ponteiro */
+  --color-border-hover: #9db2d6; /* card de recurso sob o ponteiro (NewReservation .card:hover) */
+
+  /* Texto */
+  --color-ink: #0f1b33;
+  --color-ink-secondary: #5a6478;
+  --color-ink-tertiary: #3b4559;
+  --color-ink-disabled: #7c869a; /* botão bloqueado ("Cancelar reserva" a menos de 4 h) */
+  --color-ink-faint: #9aa4b6; /* "Página anterior" sem página anterior (Reservations.dc.html:116) */
+
+  /* Indicador de atualização da faixa navy (Reservations.dc.html:49, MobileList.dc.html:27) */
+  --color-live-text: #a8e6d2;
+  --color-live-dot: #3cc79c;
+
+  /* Placeholder de foto */
+  --color-photo-placeholder: #dce5f3;
+  --color-photo-placeholder-text: #3b5a8f;
+  /* Placeholder da foto cheia do login (saguão), por trás do véu navy */
+  --color-photo-placeholder-dark: #1b3a6e;
+  --color-photo-placeholder-dark-text: #9db2d6;
+
+  /* Status: fundo / texto / ponto */
+  --color-status-pending-bg: #fff3dc;
+  --color-status-pending-fg: #7a4f00;
+  --color-status-pending-dot: #d99a1e;
+  --color-status-confirmed-bg: #e4ecfb;
+  --color-status-confirmed-fg: #1a3f8f;
+  --color-status-confirmed-dot: #2f5fcc;
+  --color-status-checked-in-bg: #ddf3ec;
+  --color-status-checked-in-fg: #0f6b53;
+  --color-status-checked-in-dot: #13976f;
+  --color-status-completed-bg: #eceff4;
+  --color-status-completed-fg: #3b4559;
+  --color-status-completed-dot: #7c869a;
+  --color-status-cancelled-bg: #fdecea;
+  --color-status-cancelled-fg: #9e2b24;
+  --color-status-cancelled-dot: #d6483d;
+
+  /* Erro */
+  --color-error: #9e2b24;
+  --color-error-border: #d6483d;
+  --color-error-hover: #85241e; /* hover do botão de perigo cheio (sem valor no protótipo) */
+  --color-error-banner-bg: #fdf0ee;
+  --color-error-banner-border: #f1c2bc;
+  --color-error-banner-fg: #7e211b; /* texto e ação do banner de erro */
+  --color-error-action-border: #ebb3ac;
+
+  /* Aviso âmbar (sessão expirada): fundo e texto são os de status-pending */
+  --color-warning-border: #f0d49a;
+
+  /* Skeleton (listagem, tweak estado=carregando) */
+  --color-skeleton: #e8ecf3;
+  --color-skeleton-highlight: #f3f5f9;
+
+  /* Mapa de slots (admin) */
+  --color-slot-free-border: #9db2d6;
+  --color-slot-pending-bg: #fce3b0;
+  --color-slot-completed-bg: #c9d0dc;
+  --color-slot-cancelled-stripe: #f6c9c4;
+  --color-slot-proposed-ok: #13976f;
+  --color-slot-proposed-conflict: #d6483d;
+
+  /* Raios */
+  --radius-card: 16px;
+  --radius-modal: 20px;
+  --radius-modal-sm: 18px;
+  --radius-button: 12px;
+  --radius-button-mobile: 14px;
+  --radius-input: 10px;
+  --radius-chip: 999px;
+  --radius-input-mobile: 12px;
+  --radius-banner: 14px;
+  --radius-sheet: 22px; /* folha que sobe de baixo no mobile */
+
+  /* Sombras: só em elementos flutuantes (cartão de embarque, modais) */
+  --shadow-floating: 0 12px 40px rgb(10 42 94 / 0.14);
+  --shadow-floating-strong: 0 24px 60px rgb(6 26 61 / 0.35); /* diálogo e card do login */
+  --shadow-login-card-sm: 0 16px 40px rgb(6 26 61 / 0.22); /* card do login no celular */
+  --shadow-chip: 0 2px 8px rgb(6 26 61 / 0.14); /* chip de capacidade sobre a foto */
+  --shadow-selected-ring: 0 0 0 2px #fff, 0 0 0 4px #c9a56a;
+  --shadow-live-halo: 0 0 0 4px rgb(60 199 156 / 0.22);
+  --shadow-day-strip: 0 10px 30px rgb(10 42 94 / 0.16); /* faixa de dias (MobileList) */
+  --shadow-day-selected: 0 0 0 2px #c9a56a; /* dia escolhido: anel latão */
+  --shadow-list-card: 0 1px 0 #e1e6ef; /* cartão de reserva no celular */
+  --shadow-mobile-cta: 0 10px 24px rgb(10 42 94 / 0.28); /* "Nova reserva" fixo no celular */
+  --shadow-card-hover: 0 6px 20px rgb(10 42 94 / 0.08); /* card de recurso sob o ponteiro */
+  --shadow-slot-selected: 0 0 0 3px #c9a56a; /* horário escolhido: anel latão (MobileNew:139) */
+  --shadow-hero-card: 0 10px 30px rgb(10 42 94 / 0.14); /* card sobre a foto (MobileNew:32) */
+  --shadow-photo-button: 0 2px 10px rgb(6 26 61 / 0.2); /* botão redondo sobre a foto (MobileNew:30) */
+  /* TicketCard (v3.3): drop-shadow segue o recorte do picote */
+  --drop-shadow-ticket: 0 12px 24px rgb(10 42 94 / 0.14);
+  --drop-shadow-ticket-sm: 0 10px 18px rgb(10 42 94 / 0.14); /* MobileDetail */
+  --drop-shadow-ticket-photo: 0 18px 30px rgb(6 26 61 / 0.35);
+  --drop-shadow-ticket-raised: 0 16px 28px rgb(10 42 94 / 0.16); /* ErrorPage */
+  --drop-shadow-ticket-raised-sm: 0 14px 24px rgb(10 42 94 / 0.16); /* MobileError */
+  /* Resumo da Nova reserva: troca a borda de 1px por um contorno que acompanha o vão (dois
+     drop-shadow em sequência; ver a utilidade drop-shadow-ticket-outline abaixo) */
+  --drop-shadow-ticket-outline-edge: 0 0 1px rgb(10 42 94 / 0.28);
+  --drop-shadow-ticket-outline-lift: 0 1px 2px rgb(10 42 94 / 0.08);
+
+  /* Movimento */
+  --animate-shimmer: shimmer 1.4s linear infinite;
+  --animate-sheet-in: sheet-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-dialog-in: dialog-in 160ms ease-out;
+
+  @keyframes shimmer {
+    from {
+      background-position: 200% 0;
+    }
+    to {
+      background-position: -200% 0;
+    }
+  }
+  @keyframes sheet-in {
+    from {
+      transform: translateY(100%);
+    }
+  }
+  @keyframes dialog-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+
+  /* Tipografia (as variáveis vêm do next/font no layout) */
+  --font-sans: var(--font-geist), system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+}
+
+@layer base {
+  html {
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Foco visível: anel latão de 2px com respiro de 2px, o mesmo do protótipo. */
+  :where(
+    a,
+    button,
+    input,
+    select,
+    textarea,
+    summary,
+    [tabindex]:not([tabindex='-1'])
+  ):focus-visible {
+    outline: 2px solid var(--color-brass);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/*
+ * TicketCard (v3.3): o vão do picote é transparente de verdade. Cada metade corta um quarto de
+ * círculo nos dois cantos da borda do picote; as duas metades juntas formam o semicírculo. Duas
+ * camadas de radial-gradient, cada uma cobrindo ~metade, somadas (sem mask-composite).
+ * O raio do vão vem de --tk-notch (prop notchRadius do componente; 10px no protótipo).
+ */
+@utility tk-t {
+  background-color: var(--color-surface);
+  --tk-mask:
+    radial-gradient(
+        circle at 0 100%,
+        #0000 var(--tk-notch, 10px),
+        #000 calc(var(--tk-notch, 10px) + 0.5px)
+      )
+      left / 51% 100% no-repeat,
+    radial-gradient(
+        circle at 100% 100%,
+        #0000 var(--tk-notch, 10px),
+        #000 calc(var(--tk-notch, 10px) + 0.5px)
+      )
+      right / 51% 100% no-repeat;
+  -webkit-mask: var(--tk-mask);
+  mask: var(--tk-mask);
+}
+@utility tk-b {
+  background-color: var(--color-surface);
+  --tk-mask:
+    radial-gradient(
+        circle at 0 0,
+        #0000 var(--tk-notch, 10px),
+        #000 calc(var(--tk-notch, 10px) + 0.5px)
+      )
+      left / 51% 100% no-repeat,
+    radial-gradient(
+        circle at 100% 0,
+        #0000 var(--tk-notch, 10px),
+        #000 calc(var(--tk-notch, 10px) + 0.5px)
+      )
+      right / 51% 100% no-repeat;
+  -webkit-mask: var(--tk-mask);
+  mask: var(--tk-mask);
+}
+@utility tk-l {
+  background-color: var(--color-surface);
+  --tk-mask:
+    radial-gradient(
+        circle at 100% 0,
+        #0000 var(--tk-notch, 10px),
+        #000 calc(var(--tk-notch, 10px) + 0.5px)
+      )
+      top / 100% 51% no-repeat,
+    radial-gradient(
+        circle at 100% 100%,
+        #0000 var(--tk-notch, 10px),
+        #000 calc(var(--tk-notch, 10px) + 0.5px)
+      )
+      bottom / 100% 51% no-repeat;
+  -webkit-mask: var(--tk-mask);
+  mask: var(--tk-mask);
+}
+@utility tk-r {
+  background-color: var(--color-surface);
+  --tk-mask:
+    radial-gradient(
+        circle at 0 0,
+        #0000 var(--tk-notch, 10px),
+        #000 calc(var(--tk-notch, 10px) + 0.5px)
+      )
+      top / 100% 51% no-repeat,
+    radial-gradient(
+        circle at 0 100%,
+        #0000 var(--tk-notch, 10px),
+        #000 calc(var(--tk-notch, 10px) + 0.5px)
+      )
+      bottom / 100% 51% no-repeat;
+  -webkit-mask: var(--tk-mask);
+  mask: var(--tk-mask);
+}
+
+/* Véu navy sobre a foto do login: horizontal no desktop (Main.dc.html), vertical no celular
+   (MobileLogin.dc.html). Em sRGB, como no protótipo (o bg-linear do Tailwind interpola em oklab). */
+@utility login-veil {
+  background: linear-gradient(
+    90deg,
+    rgb(6 26 61 / 0.9) 0%,
+    rgb(6 26 61 / 0.55) 50%,
+    rgb(6 26 61 / 0.25) 100%
+  );
+}
+@utility login-veil-mobile {
+  background: linear-gradient(
+    180deg,
+    rgb(6 26 61 / 0.7) 0%,
+    rgb(6 26 61 / 0.35) 45%,
+    rgb(6 26 61 / 0.9) 100%
+  );
+}
+
+/* Lista com rolagem horizontal sem barra (abas de status no celular, MobileList .hs). */
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Véu do "Nova reserva" fixo no rodapé do celular (MobileList.dc.html:53), em sRGB. */
+@utility mobile-cta-veil {
+  background: linear-gradient(rgb(244 246 250 / 0), var(--color-canvas) 40%);
+}
+
+/* O drop-shadow-* do Tailwind aceita uma sombra só; o contorno precisa de duas. */
+@utility drop-shadow-ticket-outline {
+  filter: drop-shadow(var(--drop-shadow-ticket-outline-edge))
+    drop-shadow(var(--drop-shadow-ticket-outline-lift));
+}
+
+/* Skeleton: brilho que corre da direita para a esquerda; parado com prefers-reduced-motion. */
+@utility skeleton {
+  display: block;
+  border-radius: 6px;
+  background-image: linear-gradient(
+    90deg,
+    var(--color-skeleton),
+    var(--color-skeleton-highlight),
+    var(--color-skeleton)
+  );
+  background-size: 200% 100%;
+  animation: var(--animate-shimmer);
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}

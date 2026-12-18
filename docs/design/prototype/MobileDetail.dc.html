@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Apex Terminal — Reserva APX-9F1A (celular)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0A2A5E}
+button:focus-visible,a:focus-visible,textarea:focus-visible{outline:2px solid #C9A56A;outline-offset:2px}
+
+/* TicketCard: vão semicircular transparente no picote (raio 10px) */
+.tk-t,.tk-b,.tk-l,.tk-r{background:#fff}
+.tk-t{-webkit-mask:radial-gradient(circle at 0 100%,#0000 10px,#000 10.5px) left/51% 100% no-repeat,radial-gradient(circle at 100% 100%,#0000 10px,#000 10.5px) right/51% 100% no-repeat;mask:radial-gradient(circle at 0 100%,#0000 10px,#000 10.5px) left/51% 100% no-repeat,radial-gradient(circle at 100% 100%,#0000 10px,#000 10.5px) right/51% 100% no-repeat}
+.tk-b{-webkit-mask:radial-gradient(circle at 0 0,#0000 10px,#000 10.5px) left/51% 100% no-repeat,radial-gradient(circle at 100% 0,#0000 10px,#000 10.5px) right/51% 100% no-repeat;mask:radial-gradient(circle at 0 0,#0000 10px,#000 10.5px) left/51% 100% no-repeat,radial-gradient(circle at 100% 0,#0000 10px,#000 10.5px) right/51% 100% no-repeat}
+.tk-l{-webkit-mask:radial-gradient(circle at 100% 0,#0000 10px,#000 10.5px) top/100% 51% no-repeat,radial-gradient(circle at 100% 100%,#0000 10px,#000 10.5px) bottom/100% 51% no-repeat;mask:radial-gradient(circle at 100% 0,#0000 10px,#000 10.5px) top/100% 51% no-repeat,radial-gradient(circle at 100% 100%,#0000 10px,#000 10.5px) bottom/100% 51% no-repeat}
+.tk-r{-webkit-mask:radial-gradient(circle at 0 0,#0000 10px,#000 10.5px) top/100% 51% no-repeat,radial-gradient(circle at 0 100%,#0000 10px,#000 10.5px) bottom/100% 51% no-repeat;mask:radial-gradient(circle at 0 0,#0000 10px,#000 10.5px) top/100% 51% no-repeat,radial-gradient(circle at 0 100%,#0000 10px,#000 10.5px) bottom/100% 51% no-repeat}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; overflow: hidden; position: relative; display: flex; flex-direction: column; background: #F4F6FA; font-family: Geist, system-ui, sans-serif; color: #0F1B33">
+  <div style="flex: 1; overflow-y: auto; display: flex; flex-direction: column">
+    <div style="position: relative; flex-shrink: 0">
+      <div data-picture-slot style="width: 100%; height: 190px; background: #DCE5F3; color: #3B5A8F; display: flex; align-items: center; justify-content: center; padding-bottom: 40px; box-sizing: border-box; font-size: 14px">Gate E2 — acesso ao pátio</div>
+      <a href="MobileList.dc.html" aria-label="Voltar" style="position: absolute; left: 14px; top: 14px; width: 44px; height: 44px; border-radius: 50%; background: #fff; color: #0F1B33; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 10px rgba(6,26,61,.2)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a>
+      <span style="position: absolute; right: 14px; top: 18px; padding: 6px 10px; border-radius: 999px; background: rgba(15,27,51,.7); color: #fff; font-size: 12px">{{userName}}, {{roleLabel}}</span>
+    </div>
+    <section aria-label="Cartão da reserva" style="position: relative; margin: -48px 16px 0; filter: drop-shadow(0 10px 18px rgba(10,42,94,.14))">
+    <div class="tk-t" style="border-radius: 18px 18px 0 0">
+      <div style="padding: 18px 20px 16px; display: flex; flex-direction: column; gap: 8px">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px"><span style="font-size: 13px; color: #5A6478">Gate, Terminal E</span><span style="{{badge}}"><span style="{{dot}}"></span>{{statusLabel}}</span></div>
+        <h1 style="margin: 0; font-size: 26px; font-weight: 600; letter-spacing: -0.02em">Gate E2</h1>
+        <div style="display: flex; align-items: center; gap: 12px">
+          <span style="font-size: 38px; line-height: 1; font-weight: 700; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; color: #0A2A5E">14:30</span>
+          <svg width="40" height="14" viewBox="0 0 40 14" fill="none" aria-hidden="true"><path d="M2 7h34M31 3l5 4-5 4" stroke="#C9A56A" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span style="font-size: 38px; line-height: 1; font-weight: 700; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; color: #0A2A5E">15:00</span>
+        </div>
+      </div>
+    </div>
+    <div class="tk-b" style="border-radius: 0 0 18px 18px">
+      <div style="border-top: 2px dashed #E1E6EF; margin: 0 14px" aria-hidden="true"></div>
+      <div style="padding: 14px 20px 18px; display: flex; justify-content: space-between; gap: 12px; font-size: 14px">
+        <div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; color: #5A6478">Data</span><span>Qua, 17 dez</span></div>
+        <div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; color: #5A6478">Pessoas</span><span>3 de até 16</span></div>
+        <div style="display: flex; flex-direction: column; gap: 2px; align-items: flex-end"><span style="font-size: 12px; color: #5A6478">Código</span><span style="font-family: 'Geist Mono', monospace; font-weight: 500">APX-9F1A</span></div>
+      </div>
+    </div>
+    </section>
+    <div style="padding: 16px 16px 20px; display: flex; flex-direction: column; gap: 14px">
+      <sc-if value="{{readOnlyNote}}" hint-placeholder-val="{{ false }}">
+        <p style="margin: 0; padding: 12px 14px; border-radius: 12px; background: #EAF0FA; font-size: 14px; line-height: 1.45; color: #1A3F8F">{{readOnlyText}}</p>
+      </sc-if>
+      <sc-if value="{{cancelBlocked}}" hint-placeholder-val="{{ false }}">
+        <p style="margin: 0; display: flex; gap: 8px; align-items: flex-start; padding: 12px 14px; border-radius: 12px; background: #FFF3DC; font-size: 14px; line-height: 1.45; color: #7A4F00"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="flex-shrink: 0; margin-top: 2px"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Faltam 2 h 40 min para o início. Cancelamentos fecham 4 h antes.</p>
+      </sc-if>
+      <section style="padding: 16px; background: #fff; border: 1px solid #E1E6EF; border-radius: 16px; display: flex; flex-direction: column; gap: 12px">
+        <div style="display: flex; flex-direction: column; gap: 2px"><h2 style="margin: 0; font-size: 17px; font-weight: 600">Passageiro principal</h2><span style="font-size: 13px; color: #5A6478">Quem responde pela reserva: passageiro, tripulante ou operador.</span></div>
+        <dl style="margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px">
+          <div style="grid-column: 1 / -1; display: flex; flex-direction: column; gap: 3px"><dt style="font-size: 12px; color: #5A6478">Nome</dt><dd style="margin: 0; font-size: 15px">Beatriz Nogueira</dd></div>
+          <div style="display: flex; flex-direction: column; gap: 3px"><dt style="font-size: 12px; color: #5A6478">Documento</dt><dd style="margin: 0; font-family: 'Geist Mono', monospace; font-size: 14px">***.456.789-**</dd></div>
+          <div style="display: flex; flex-direction: column; gap: 3px"><dt style="font-size: 12px; color: #5A6478">Aeronave</dt><dd style="margin: 0; font-family: 'Geist Mono', monospace; font-size: 14px">PR-BNG</dd></div>
+        </dl>
+      </section>
+      <section style="padding: 16px; background: #fff; border: 1px solid #E1E6EF; border-radius: 16px; display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font-size: 17px; font-weight: 600">Histórico</h2>
+        <ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px">
+          <sc-for list="{{history}}" as="h" hint-placeholder-count="2">
+            <li style="display: flex; gap: 12px; align-items: flex-start"><span style="{{h.dot}}"></span><div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 500">{{h.title}}</span><span style="font-size: 13px; color: #5A6478">{{h.meta}}</span></div></li>
+          </sc-for>
+        </ol>
+      </section>
+    </div>
+  </div>
+  <sc-if value="{{showActions}}" hint-placeholder-val="{{ true }}">
+    <div style="padding: 14px 16px 22px; background: #fff; border-top: 1px solid #E1E6EF; display: flex; gap: 10px; flex-shrink: 0">
+      <sc-if value="{{canCancel}}" hint-placeholder-val="{{ true }}"><button type="button" disabled="{{cancelBlocked}}" onClick="{{openDlg}}" style="{{cancelStyle}}">Cancelar</button></sc-if>
+      <sc-if value="{{canConfirm}}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{confirm}}" style="flex: 1; height: 54px; border-radius: 14px; border: 0; background: #0A2A5E; color: #fff; font: inherit; font-weight: 600; cursor: pointer">Confirmar reserva</button></sc-if>
+      <sc-if value="{{canCheckin}}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{checkin}}" style="flex: 1; height: 54px; border-radius: 14px; border: 0; background: #0A2A5E; color: #fff; font: inherit; font-weight: 600; cursor: pointer">Fazer check-in</button></sc-if>
+      <sc-if value="{{canComplete}}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{complete}}" style="flex: 1; height: 54px; border-radius: 14px; border: 0; background: #0A2A5E; color: #fff; font: inherit; font-weight: 600; cursor: pointer">Concluir atendimento</button></sc-if>
+    </div>
+  </sc-if>
+  <sc-if value="{{dlg}}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; inset: 0; background: rgba(15, 27, 51, .55); display: flex; align-items: flex-end">
+      <div role="dialog" aria-modal="true" aria-labelledby="sh-t" style="width: 100%; background: #fff; border-radius: 22px 22px 0 0; padding: 12px 20px 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px">
+        <span style="width: 40px; height: 4px; border-radius: 2px; background: #D3DAE6; align-self: center" aria-hidden="true"></span>
+        <h2 id="sh-t" style="margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.02em">Cancelar esta reserva?</h2>
+        <p style="margin: 0; font-size: 15px; line-height: 1.5; color: #3B4559">O Gate E2 das 14:30 volta a ficar disponível. Uma reserva cancelada não pode ser reaberta.</p>
+        <div style="display: flex; flex-direction: column; gap: 6px"><label for="mw" style="font-size: 14px; font-weight: 500">Motivo <span style="font-weight: 400; color: #5A6478">(opcional)</span></label><textarea id="mw" rows="2" style="box-sizing: border-box; width: 100%; padding: 10px 12px; border: 1px solid #D3DAE6; border-radius: 10px; font: inherit; font-size: 16px; resize: none"></textarea></div>
+        <button type="button" onClick="{{doCancel}}" style="height: 54px; border-radius: 14px; border: 0; background: #9E2B24; color: #fff; font: inherit; font-weight: 600; cursor: pointer">Cancelar reserva</button>
+        <button type="button" onClick="{{closeDlg}}" style="height: 50px; border-radius: 14px; border: 1px solid #D3DAE6; background: #fff; font: inherit; cursor: pointer">Manter reserva</button>
+      </div>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"role":{"editor":"enum","options":["AGENT","ADMIN","VIEWER"],"default":"AGENT"},"status":{"editor":"enum","options":["PENDING","CONFIRMED","CHECKED_IN","COMPLETED","CANCELLED"],"default":"CONFIRMED"},"menosDe4h":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+const ST = {
+  PENDING:    { label: 'Pendente',   bg: '#FFF3DC', fg: '#7A4F00', dot: '#D99A1E' },
+  CONFIRMED:  { label: 'Confirmada', bg: '#E4ECFB', fg: '#1A3F8F', dot: '#2F5FCC' },
+  CHECKED_IN: { label: 'Check-in feito', bg: '#DDF3EC', fg: '#0F6B53', dot: '#13976F' },
+  COMPLETED:  { label: 'Concluída',  bg: '#ECEFF4', fg: '#3B4559', dot: '#7C869A' },
+  CANCELLED:  { label: 'Cancelada',  bg: '#FDECEA', fg: '#9E2B24', dot: '#D6483D' }
+};
+const USERS = { AGENT: ['Marina Alves', 'agente'], ADMIN: ['Paulo Reis', 'admin'], VIEWER: ['Lia Campos', 'leitura'] };
+const EV = {
+  PENDING: ['Reserva criada', 'Marina Alves, 16 dez às 18:02'],
+  CONFIRMED: ['Confirmada', 'Paulo Reis, 16 dez às 18:40'],
+  CHECKED_IN: ['Check-in feito', 'Marina Alves, 17 dez às 14:12'],
+  COMPLETED: ['Atendimento concluído', 'Marina Alves, 17 dez às 15:04'],
+  CANCELLED: ['Cancelada', 'Marina Alves, 16 dez às 21:15']
+};
+const ORDER = ['PENDING', 'CONFIRMED', 'CHECKED_IN', 'COMPLETED'];
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { local: null, dlg: false }; }
+  renderVals() {
+    const role = this.props.role ?? 'AGENT';
+    const status = this.state.local ?? this.props.status ?? 'CONFIRMED';
+    const lt4 = this.props.menosDe4h ?? false;
+    const staff = role !== 'VIEWER';
+    const st = ST[status];
+    const done = status === 'COMPLETED' || status === 'CANCELLED';
+    const path = status === 'CANCELLED' ? ['PENDING', 'CANCELLED'] : ORDER.slice(0, ORDER.indexOf(status) + 1);
+    const history = path.slice().reverse().map((k) => ({ title: EV[k][0], meta: EV[k][1],
+      dot: 'width:10px;height:10px;border-radius:50%;flex-shrink:0;margin-top:6px;background:' + ST[k].dot + ';box-shadow:0 0 0 4px ' + ST[k].bg }));
+    const canCancel = staff && (status === 'PENDING' || status === 'CONFIRMED');
+    const go = (n) => () => this.setState({ local: n });
+    return {
+      userName: USERS[role][0], roleLabel: USERS[role][1],
+      statusLabel: st.label,
+      badge: 'display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;font-size:12px;font-weight:500;background:' + st.bg + ';color:' + st.fg,
+      dot: 'width:6px;height:6px;border-radius:50%;background:' + st.dot,
+      history, showActions: staff && !done,
+      canConfirm: status === 'PENDING', canCheckin: status === 'CONFIRMED', canComplete: status === 'CHECKED_IN',
+      canCancel, cancelBlocked: canCancel && lt4,
+      cancelStyle: 'height:54px;padding:0 18px;border-radius:14px;font:inherit;font-weight:500;' + (lt4 ? 'background:#F4F6FA;color:#7C869A;border:1px solid #E1E6EF;cursor:not-allowed' : 'background:#fff;color:#9E2B24;border:1px solid #EBB3AC;cursor:pointer'),
+      readOnlyNote: !staff || done,
+      readOnlyText: !staff ? 'Seu acesso é de leitura. Para confirmar, fazer check-in ou cancelar, fale com um agente do terminal.' : 'Reservas concluídas ou canceladas não podem mais ser alteradas.',
+      dlg: this.state.dlg,
+      openDlg: () => this.setState({ dlg: true }), closeDlg: () => this.setState({ dlg: false }),
+      doCancel: () => this.setState({ dlg: false, local: 'CANCELLED' }),
+      confirm: go('CONFIRMED'), checkin: go('CHECKED_IN'), complete: go('COMPLETED')
+    };
+  }
+}
+</script>
+</body>
+</html>

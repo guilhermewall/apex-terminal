@@ -1,0 +1,82 @@
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { ResourcePhoto } from './resource-photo';
+
+describe('ResourcePhoto', () => {
+  it('com src, renderiza a imagem (next/image) com o alt', () => {
+    render(
+      <ResourcePhoto
+        variant="cover"
+        photo={{ src: '/resources/gate-e2/cover.webp', alt: 'Gate E2', caption: 'Gate E2' }}
+      />,
+    );
+    const img = screen.getByRole('img', { name: 'Gate E2' });
+    expect(img.getAttribute('src')).toContain('gate-e2');
+    expect(document.querySelector('[data-picture-slot]')).toBeNull();
+  });
+
+  it('sem src, mostra o placeholder do protótipo (data-picture-slot) com a legenda', () => {
+    render(
+      <ResourcePhoto
+        variant="strip"
+        photo={{ src: null, alt: 'Gate E2', caption: 'Gate E2 — Terminal 2' }}
+      />,
+    );
+    const slot = document.querySelector('[data-picture-slot]') as HTMLElement;
+    expect(slot).toHaveTextContent('Gate E2 — Terminal 2');
+    expect(slot.className).toContain('bg-photo-placeholder');
+    expect(slot.className).toContain('text-photo-placeholder-text');
+    expect(screen.queryByRole('img')).toBeNull();
+  });
+
+  it('serviço na capa: ícone em fundo tint, sem legenda', () => {
+    const { container } = render(
+      <ResourcePhoto
+        variant="cover"
+        photo={{ src: null, alt: 'Handling', serviceIcon: 'HANDLING' }}
+      />,
+    );
+    const tile = container.querySelector('[data-service-icon="HANDLING"]') as HTMLElement;
+    expect(tile.className).toContain('bg-tint');
+    expect(tile.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it('miniatura do celular (MobileNew.dc.html:19,112): 88px raio 12, ícone de serviço 40px traço 1.3', () => {
+    const { container } = render(
+      <ResourcePhoto
+        variant="thumb"
+        photo={{ src: null, alt: 'Catering', serviceIcon: 'CATERING' }}
+      />,
+    );
+    const tile = container.querySelector('[data-service-icon="CATERING"]') as HTMLElement;
+    expect(tile.className).toContain('size-[88px]');
+    expect(tile.className).toContain('rounded-input-mobile');
+    const svg = tile.querySelector('svg')!;
+    expect(svg.getAttribute('width')).toBe('40');
+    expect(svg.getAttribute('stroke-width')).toBe('1.3');
+  });
+
+  it('miniatura sem foto: legenda 11px no placeholder', () => {
+    render(
+      <ResourcePhoto
+        variant="thumb"
+        photo={{ src: null, alt: 'Aurora', caption: 'Sala VIP Aurora' }}
+      />,
+    );
+    const slot = document.querySelector('[data-picture-slot]') as HTMLElement;
+    expect(slot.className).toContain('text-[11px]');
+  });
+
+  it('topo da Nova reserva no celular (MobileNew.dc.html:29): 200px, legenda acima do card sobreposto', () => {
+    const { container } = render(
+      <ResourcePhoto
+        variant="hero"
+        photo={{ src: null, alt: 'Aurora', caption: 'Sala VIP Aurora' }}
+      />,
+    );
+    expect((container.firstChild as HTMLElement).className).toContain('h-[200px]');
+    const slot = document.querySelector('[data-picture-slot]') as HTMLElement;
+    expect(slot.className).toContain('pb-12');
+    expect(slot.className).toContain('text-sm');
+  });
+});

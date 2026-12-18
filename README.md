@@ -75,6 +75,47 @@ pnpm turbo lint typecheck test         # lint, tipos e testes unitários
 pnpm test:e2e                          # testes de integração (banco apex_test; o Postgres precisa estar no ar: pnpm db:up)
 ```
 
+## Rodando o web
+
+O web é um Next.js 15 (App Router) em `apps/web`. O navegador só fala com ele; o servidor do Next chama a API (BFF) e guarda os tokens em cookies httpOnly.
+
+```bash
+pnpm setup                   # cria também apps/web/.env (depois do da API)
+pnpm --filter @apex/web dev  # só o web, em http://localhost:3000
+pnpm dev                     # API (:3333) e web (:3000) juntos, via turbo
+```
+
+O `pnpm setup` **copia** `JWT_SECRET` e `BFF_SHARED_SECRET` do `apps/api/.env` para o `apps/web/.env`: a API valida os dois e o web precisa dos mesmos valores (o web verifica os access tokens e assina as chamadas à API com eles). `API_URL` sai da `PORT` da API. Se o `apps/web/.env` já existe com um segredo diferente do da API, o `pnpm setup` avisa e não sobrescreve.
+
+Como a API, o web **não sobe com a configuração inválida**: o boot lista todas as chaves ruins, o motivo e como resolver. Nenhuma variável tem prefixo `NEXT_PUBLIC_`.
+
+| Variável            | Obrigatória / padrão          | O que é                                                                                  |
+| ------------------- | ----------------------------- | ---------------------------------------------------------------------------------------- |
+| `API_URL`           | **obrigatória**               | URL da API, chamada só pelo servidor do Next (`http://localhost:3333`).                  |
+| `JWT_SECRET`        | **obrigatória** (copiada)     | Verifica os access tokens no middleware (mínimo 32). Igual ao da API.                    |
+| `BFF_SHARED_SECRET` | **obrigatória** (copiada)     | Enviado no header `x-apex-bff-secret` para a API confiar no IP do cliente (mín. 32). Igual ao da API. |
+| `WEB_URL`           | **obrigatória**               | URL pública do web (`http://localhost:3000`).                                            |
+| `NODE_ENV`          | `development`                 | `development`, `test` ou `production`.                                                   |
+
+### BFF e cookies httpOnly
+
+O navegador nunca vê um token. O login é uma Server Action que chama a API e grava `apex_at` (access) e `apex_rt` (refresh) em cookies `httpOnly`, `sameSite=lax`, `path=/` (e `secure` em produção). Nenhum token vai para props, `localStorage` ou URL. O middleware verifica o access token com `jose` e, perto de expirar, renova **antes** da página renderizar, reescrevendo os cookies também nos headers da mesma requisição: o Server Component já recebe o token novo. Duas requisições paralelas com o mesmo refresh (prefetch e navegação) recebem `REFRESH_TOKEN_ROTATED` na segunda; o middleware não desloga, segue com o que tem ou repete a URL com os cookies novos.
+
+### Cache
+
+| Dado                                      | Política                                      | Por quê                                                                                      |
+| ----------------------------------------- | --------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Recursos e slots (públicos, sem token)    | `publicCache(tags)`: `revalidate: 60` + tags  | Mesmo conteúdo para todos; a tag permite revalidar sob demanda.                              |
+| Reservas, histórico, `/auth/me`, mutações | `privateNoStore()`: `cache: 'no-store'`       | É dado de um usuário. Cache por tempo serviria a reserva de uma pessoa a outra.              |
+
+Dado autenticado não tem cache por tempo: a reserva muda por ação de terceiros (confirmação, cancelamento por conflito) e mostrar estado velho em uma fila de aprovação é pior que uma chamada a mais. As páginas usam `cache()` do React só para deduplicar dentro de uma requisição.
+
+A regra é imposta em dois lugares: `apiFetch` lança erro se receber `accessToken` junto de `next.revalidate`, `next.tags` ou `force-cache`, e `cache-audit.spec.ts` falha se algum call site escolher o cache sem os helpers de `lib/api/cache-policy.ts`. Chamadas com cache compartilhado enviam só headers constantes (sem `x-request-id` nem IP do cliente, que variam por visita), senão a chave do Data Cache do Next nunca repetiria e o cache jamais daria hit.
+
+### Server e Client Components
+
+Tudo é Server Component, a menos que precise de estado ou de evento do navegador. Client Components: o formulário de login e o de nova reserva (estado, validação e `useActionState`), o seletor de pessoas e o de dia (interação), os filtros da listagem (escrevem na URL), o diálogo de cancelamento e as ações do detalhe (Radix Dialog, estado pendente), o menu do usuário e o link ativo da navegação (`usePathname`), as fronteiras de erro e o botão "Tentar de novo" (exigência do Next), `FreshRegion`/`stale-data` (limites de Suspense da navegação), e as peças de apoio `components/ui/dialog.tsx` (Radix Dialog), `components/reservations/list/list-skeleton.tsx`, `components/errors/current-path.tsx` (`usePathname`) e `components/errors/error-boundary-ticket.tsx` (`useRouter`, usado pelos boundaries).
+
 ## Variáveis de ambiente
 
 Ficam em `apps/api/.env` (criado pelo `pnpm setup`; o modelo é `apps/api/.env.example`). A API valida tudo ao subir e **não sobe com a configuração inválida**. Esta tabela é conferida por um teste contra o schema em `apps/api/src/infra/env/env.schema.ts`: uma variável nova no schema sem linha aqui quebra o build.
@@ -153,12 +194,14 @@ O PDF define o núcleo; o que segue foi decidido além dele ou em desacordo com 
 - **`GET /resources/:idOrSlug`**: o detalhe do recurso aceita o id ou o slug, porque a página pública do recurso usa o slug na URL e o restante da API trabalha com o id; assim o front não precisa de uma consulta extra de tradução.
 - **`DELETE /slots/:id`**: o PDF cria slots mas não os remove; sem isso o ADMIN não corrige um slot criado errado. É remoção lógica (`deletedAt`) e só vale enquanto o slot não tem reservas ativas (R11, `SLOT_HAS_RESERVATIONS`).
 - **`GET /slots/board`**: o mapa do dia do ADMIN (slots por recurso com status agregado e quantos pedidos pendentes). Montá-lo no cliente a partir de `/slots` e `/reservations` custaria uma consulta por recurso.
+- **`GET /slots/:id` (público) e `GET /slots?availability=all`**: o protótipo mostra horários já confirmados como indisponíveis, e o login com `next=/reservations/new?slotId=…` precisa mostrar recurso e horário de um slot conhecido só pelo id. A API expõe só o booleano `available`, nunca quem reservou: o leitor conta os ocupantes (`OCCUPYING_STATUSES`) sem selecionar nenhuma coluna de reserva ou passageiro. O padrão de `/slots` continua `free`, então o contrato antigo não muda. `GET /slots/:id` devolve também o slot que já começou (com `available: false`, para a tela ainda mostrar o que a pessoa ia reservar); removido ou inexistente é `404 SLOT_NOT_FOUND`, e um id que não é UUID também (nunca 500); só um id com mais de 100 caracteres é barrado antes da busca, com `422 VALIDATION_ERROR`. `slotResponse` ganhou `available`; o slot embutido na reserva e a resposta de `POST /slots` usam `slotSummary`, sem o campo, porque ali "disponível" não faz sentido.
 - **`GET /reservations/:id/history`**: a linha do tempo de uma reserva (quem fez o quê e quando, incluindo ações do sistema). É o que torna o cancelamento por conflito explicável.
 - **`Idempotency-Key` em `POST /reservations`**: um clique duplo ou um retry de rede não pode criar duas reservas. Detalhes abaixo.
 - **`POST /auth/refresh` com rotação e detecção de reuso**: cada refresh devolve um token novo e invalida o anterior; se um token já usado reaparece, a **família inteira** é revogada (indício de roubo). Uma janela curta (`REFRESH_REUSE_GRACE_SECONDS`) tolera duas abas renovando ao mesmo tempo.
 
 ### Autenticação
 
+- **`refreshToken` tem no máximo 256 caracteres** (`/auth/refresh` e `/auth/logout`, `422` acima disso): o token emitido tem bem menos, e o limite evita hashear e consultar o banco com um corpo arbitrariamente grande.
 - **`POST /auth/logout` é público.** O refresh token no corpo é a credencial. Exigir o access token faria o logout falhar justamente quando ele já expirou, e o caminho "renovar para poder sair" rotacionaria a própria família que se quer revogar. A rota é idempotente: devolve 200 mesmo com um token desconhecido, sem revelar se ele existia.
 - **O access token continua válido até expirar (15 min) depois do logout.** É o tradeoff padrão do JWT stateless: validar o token não consulta o banco. O logout revoga a família de refresh, então a sessão não se renova e morre no fim da validade do access token. Com mais tempo: uma denylist de `jti` com TTL igual ao do token.
 
@@ -186,6 +229,17 @@ O PDF define o núcleo; o que segue foi decidido além dele ou em desacordo com 
 - Nas rotas de auth, por **IP do cliente**. O tráfego chega pelo BFF (o servidor do front), então o IP real viaja num header, e só é aceito quando acompanhado do `BFF_SHARED_SECRET` (comparação em tempo constante); sem o segredo, usa-se o IP da conexão. Do contrário qualquer cliente forjaria o próprio balde.
 - No login há um segundo balde **por e-mail** que conta **só as falhas** (`INVALID_CREDENTIALS`): segura quem tenta adivinhar a senha de uma conta mesmo vindo de vários IPs, sem bloquear várias pessoas entrando certo na mesma conta de demonstração. Atingido o limite, o e-mail fica bloqueado até a janela (aberta pela primeira falha) fechar, inclusive para a senha certa. Um login certo não zera o balde, para um acerto no meio não devolver tentativas a quem está adivinhando. Cada tentativa reserva a vaga antes de conferir a senha e a devolve se o resultado não for falha de credencial; assim tentativas simultâneas não passam todas pela checagem antes de alguma ser contada. O balde por IP continua contando toda requisição.
 - **Os contadores ficam em memória e valem para uma instância.** O deploy roda uma só, então isso basta e evita uma dependência a mais. Com várias instâncias, cada uma teria o seu limite: aí o throttler passa a usar storage Redis (e o balde de falhas do login, o mesmo Redis).
+
+### Web
+
+- **Tokens só em cookies httpOnly, via BFF, com refresh no middleware.** Um token em JavaScript do navegador é roubável por XSS. O refresh no middleware (reescrevendo os headers da própria requisição) evita o "primeiro clique depois de expirar dá erro"; o `REFRESH_TOKEN_ROTATED` de requisições paralelas não derruba a sessão.
+- **Cache público só sem token, e com headers constantes.** Dado por usuário nunca entra no cache compartilhado (erro em tempo de execução e teste de auditoria); chamadas cacheáveis não mandam `x-request-id` nem IP para a chave do Next ser estável. Tabela em "Cache" acima.
+- **São Paulo em todo lugar.** Datas, filtro de dia e "hoje" usam `America/Sao_Paulo`, nunca o fuso da máquina: um slot às 22:30 de Brasília aparece em hoje, às 22:30, e não à 01:30 do dia seguinte.
+- **Uma `Idempotency-Key` por montagem do formulário** de nova reserva, mais o botão desabilitado no envio: o clique duplo cria uma reserva só. Para tentar de novo depois de um erro de domínio, o formulário gera outra chave.
+- **Navegação em produção com contorno (React/Flight 19.2).** No build de produção, uma transição de navegação às vezes nunca terminava por causa da divisão de linhas RSC no Flight do React 19.2. O contorno (um limite de Suspense novo por resposta) está descrito nos comentários do topo de `apps/web/src/app/(app)/reservations/page.tsx` e de `apps/web/src/app/(app)/reservations/[id]/fresh-region.tsx`. **Qualquer atualização de Next ou React deve repetir a sonda de navegação em produção** (`next build && next start`, navegar entre listagem e detalhe) antes de remover ou confiar no contorno.
+- **"Atualizado às HH:mm" no lugar de "ao vivo".** Sem tempo real não dá para prometer "ao vivo"; o rótulo diz a hora da última leitura até o SSE do Plano 4.
+- **As páginas 404 respondem HTTP 200.** O `loading.tsx` já enviou o início da resposta (streaming) antes de o `notFound()` rodar, e o status HTTP sai junto com o primeiro byte. A página renderizada é a correta (com o aviso de "não encontrado"); é um comportamento conhecido do Next, não um erro de roteamento.
+- **Histórico, capacidade e sessão expirada vieram para o Plano 2** (a spec os previa no Plano 3): fazem parte das telas Detalhe, Nova reserva, Listagem e Login, e deixá-los para depois obrigaria a reabrir as mesmas telas. O web usa `GET /slots?availability=all` para mostrar horários ocupados como indisponíveis.
 
 ### Banco
 

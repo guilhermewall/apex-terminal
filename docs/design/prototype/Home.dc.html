@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Apex Terminal — Disponibilidade</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F4F6FA}
+a{color:#0A2A5E}a:hover{color:#123E86}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #C9A56A;outline-offset:2px}
+html{scroll-padding-top:24px}
+.wrap{max-width:1144px;margin:0 auto;padding:0 48px}
+.fld{display:flex;flex-direction:column;gap:6px;flex:1 1 180px;min-width:0;padding:10px 18px;border-radius:14px}
+.fld label,.fld .lb{font-size:13px;font-weight:500;color:#3B4559}
+.fld select,.fld input{height:36px;border:0;background:transparent;font:inherit;font-size:16px;color:#0F1B33;padding:0;width:100%}
+.grp{display:flex;flex-wrap:wrap;gap:32px;padding:40px 0;border-top:1px solid #E1E6EF}
+.gh{flex:1 1 220px;min-width:0;display:flex;flex-direction:column;gap:10px}
+.gh h3{margin:0;font-size:24px;font-weight:600;letter-spacing:-0.02em}
+.gh p{margin:0;font-size:15px;line-height:1.55;color:#5A6478;max-width:32ch}
+.gg{flex:999 1 600px;min-width:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:20px}
+.rc{display:flex;flex-direction:column;background:#fff;border-radius:16px;overflow:hidden;text-decoration:none;color:#0F1B33;border:1px solid #E1E6EF}
+.rc:hover{border-color:#9DB2D6;box-shadow:0 10px 30px rgba(10,42,94,.10)}
+.ph{background:#DCE5F3;color:#3B5A8F;display:flex;align-items:center;justify-content:center;font-size:13px;text-align:center;padding:12px;box-sizing:border-box}
+.cap{position:absolute;left:12px;top:12px;display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;background:#fff;color:#0A2A5E;font-size:13px;font-weight:500;box-shadow:0 2px 8px rgba(6,26,61,.14)}
+.rb{padding:16px 18px 18px;display:flex;flex-direction:column;gap:12px}
+.rn{font-size:18px;font-weight:600;letter-spacing:-0.01em}
+.rl{font-size:14px;color:#5A6478}
+.tms{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.tl{font-size:13px;color:#5A6478;margin-right:2px}
+.tc{padding:5px 10px;border-radius:8px;background:#EAF0FA;color:#0A2A5E;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
+.none{font-size:14px;color:#9E2B24}
+.warn{font-size:13px;color:#9E2B24;font-weight:500}
+.svc{width:100%;aspect-ratio:4 / 3;background:#EAF0FA;color:#0A2A5E;display:flex;align-items:center;justify-content:center}
+.fl{color:#C7D3E8;text-decoration:none;font-size:15px;min-height:44px;display:inline-flex;align-items:center}
+.fl:hover{color:#fff}
+@media (prefers-reduced-motion: reduce){*{transition:none!important}}
+
+/* TicketCard: vão semicircular transparente no picote (raio 10px) */
+.tk-t,.tk-b,.tk-l,.tk-r{background:#fff}
+.tk-t{-webkit-mask:radial-gradient(circle at 0 100%,#0000 10px,#000 10.5px) left/51% 100% no-repeat,radial-gradient(circle at 100% 100%,#0000 10px,#000 10.5px) right/51% 100% no-repeat;mask:radial-gradient(circle at 0 100%,#0000 10px,#000 10.5px) left/51% 100% no-repeat,radial-gradient(circle at 100% 100%,#0000 10px,#000 10.5px) right/51% 100% no-repeat}
+.tk-b{-webkit-mask:radial-gradient(circle at 0 0,#0000 10px,#000 10.5px) left/51% 100% no-repeat,radial-gradient(circle at 100% 0,#0000 10px,#000 10.5px) right/51% 100% no-repeat;mask:radial-gradient(circle at 0 0,#0000 10px,#000 10.5px) left/51% 100% no-repeat,radial-gradient(circle at 100% 0,#0000 10px,#000 10.5px) right/51% 100% no-repeat}
+.tk-l{-webkit-mask:radial-gradient(circle at 100% 0,#0000 10px,#000 10.5px) top/100% 51% no-repeat,radial-gradient(circle at 100% 100%,#0000 10px,#000 10.5px) bottom/100% 51% no-repeat;mask:radial-gradient(circle at 100% 0,#0000 10px,#000 10.5px) top/100% 51% no-repeat,radial-gradient(circle at 100% 100%,#0000 10px,#000 10.5px) bottom/100% 51% no-repeat}
+.tk-r{-webkit-mask:radial-gradient(circle at 0 0,#0000 10px,#000 10.5px) top/100% 51% no-repeat,radial-gradient(circle at 0 100%,#0000 10px,#000 10.5px) bottom/100% 51% no-repeat;mask:radial-gradient(circle at 0 0,#0000 10px,#000 10.5px) top/100% 51% no-repeat,radial-gradient(circle at 0 100%,#0000 10px,#000 10.5px) bottom/100% 51% no-repeat}
+</style>
+</helmet>
+<div style="font-family: Geist, system-ui, sans-serif; color: #0F1B33; background: #F4F6FA">
+  <section style="position: relative; min-height: 640px; overflow: hidden; background: #0A2A5E">
+    <div data-picture-slot style="position: absolute; inset: 0; background: #1B3A6E; color: #9DB2D6; display: flex; align-items: center; justify-content: center; font-size: 14px">Terminal E — pátio ao entardecer, jato executivo no gate</div>
+    <div style="position: absolute; inset: 0; background: linear-gradient(180deg, rgba(6,26,61,.72) 0%, rgba(6,26,61,.2) 38%, rgba(6,26,61,.82) 100%)" aria-hidden="true"></div>
+    <div class="wrap" style="position: relative; min-height: 640px; display: flex; flex-direction: column">
+      <header style="display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 24px 0; color: #fff">
+        <a href="Home.dc.html" aria-label="Apex Terminal, início" style="display: flex; align-items: center; gap: 10px; color: #fff; text-decoration: none">
+          <svg width="30" height="30" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M5 28 L16 5 L25 23 L8 23" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="16" cy="5" r="2.4" fill="#C9A56A"/></svg>
+          <span style="font-size: 22px; font-weight: 600; letter-spacing: -0.02em">apex</span><span style="font-size: 15px; color: #C7D3E8">terminal</span>
+        </a>
+        <nav aria-label="Principal" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
+          <a href="#disponiveis" class="fl" style="padding: 0 12px">Recursos</a>
+          <a href="#duvidas" class="fl" style="padding: 0 12px">Dúvidas</a>
+          <a href="Main.dc.html" style="display: inline-flex; align-items: center; height: 44px; padding: 0 20px; border-radius: 12px; background: #fff; color: #0A2A5E; font-weight: 600; font-size: 15px; text-decoration: none">Entrar</a>
+        </nav>
+      </header>
+      <div style="flex: 1; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 32px; padding-bottom: 136px">
+        <div style="flex: 1 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 16px; color: #fff; max-width: 620px">
+          <h1 style="margin: 0; font-size: 52px; line-height: 1.05; font-weight: 600; letter-spacing: -0.03em">Salas, gates e hangares no horário do seu voo</h1>
+          <p style="margin: 0; font-size: 17px; line-height: 1.55; color: #D5DEEE; max-width: 52ch">Veja o que está livre no Terminal E sem criar conta. Para reservar, entre com o acesso que a administração do terminal criou para você.</p>
+        </div>
+        <a href="ResourceGallery.dc.html" aria-label="Próximo horário livre: Sala VIP Aurora, 13:00 às 14:00, até 12 pessoas" style="position: relative; flex: 0 1 300px; min-width: 0; display: flex; flex-direction: column; text-decoration: none; color: #0F1B33; filter: drop-shadow(0 18px 30px rgba(6,26,61,.35)); transform: rotate(-2deg)">
+        <div class="tk-t" style="border-radius: 18px 18px 0 0">
+          <div style="padding: 18px 20px 14px; display: flex; flex-direction: column; gap: 6px">
+            <span style="font-size: 13px; color: #5A6478">Próximo horário livre</span>
+            <span style="font-size: 17px; font-weight: 600">Sala VIP Aurora</span>
+            <span style="display: flex; align-items: center; gap: 10px"><span style="font-size: 34px; line-height: 1; font-weight: 700; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; color: #0A2A5E">13:00</span><svg width="34" height="12" viewBox="0 0 34 12" fill="none" aria-hidden="true"><path d="M2 6h28M25 2l5 4-5 4" stroke="#C9A56A" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span style="font-size: 34px; line-height: 1; font-weight: 700; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; color: #0A2A5E">14:00</span></span>
+          </div>
+        </div>
+        <div class="tk-b" style="border-radius: 0 0 18px 18px">
+          <div style="border-top: 2px dashed #E1E6EF; margin: 0 14px" aria-hidden="true"></div>
+          <div style="padding: 12px 20px 16px; display: flex; justify-content: space-between; font-size: 14px; color: #3B4559"><span>Qua, 17 dez</span><span>Até 12 pessoas</span></div>
+        </div>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <div class="wrap" style="position: relative; margin-top: -84px">
+    <form role="search" aria-label="Ver disponibilidade" style="display: flex; flex-wrap: wrap; align-items: stretch; gap: 4px; padding: 10px; background: #fff; border-radius: 22px; box-shadow: 0 20px 50px rgba(10,42,94,.18)">
+      <div class="fld" style="flex: 1.3 1 200px">
+        <label for="s-type">Tipo de recurso</label>
+        <select id="s-type" value="{{t}}" onChange="{{setType}}">
+          <option value="ALL">Todos os recursos</option>
+          <option value="VIP">Sala VIP</option>
+          <option value="GATE">Gate</option>
+          <option value="HANGAR">Hangar</option>
+          <option value="SERV">Serviços de solo</option>
+        </select>
+      </div>
+      <span style="width: 1px; background: #E1E6EF; margin: 14px 0" aria-hidden="true"></span>
+      <div class="fld">
+        <label for="s-date">Data</label>
+        <input id="s-date" type="date" value="2026-12-17">
+      </div>
+      <span style="width: 1px; background: #E1E6EF; margin: 14px 0" aria-hidden="true"></span>
+      <div class="fld">
+        <label for="s-hour">Horário <span style="font-weight: 400; color: #5A6478">(opcional)</span></label>
+        <select id="s-hour">
+          <option>Qualquer horário</option>
+          <option>Manhã, 6h às 12h</option>
+          <option>Tarde, 12h às 18h</option>
+          <option>Noite, 18h às 24h</option>
+        </select>
+      </div>
+      <span style="width: 1px; background: #E1E6EF; margin: 14px 0" aria-hidden="true"></span>
+      <div class="fld" style="flex: 1 1 170px">
+        <span class="lb" id="s-pax-l">Pessoas</span>
+        <div role="group" aria-labelledby="s-pax-l" style="display: flex; align-items: center; gap: 10px; height: 36px">
+          <button type="button" onClick="{{dec}}" aria-label="Menos uma pessoa" style="width: 36px; height: 36px; border-radius: 50%; border: 1px solid #D3DAE6; background: #fff; color: #0A2A5E; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+          <output aria-live="polite" style="min-width: 24px; text-align: center; font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums">{{p}}</output>
+          <button type="button" onClick="{{inc}}" aria-label="Mais uma pessoa" style="width: 36px; height: 36px; border-radius: 50%; border: 1px solid #D3DAE6; background: #fff; color: #0A2A5E; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+        </div>
+      </div>
+      <a href="#disponiveis" style="flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 64px; padding: 0 28px; border-radius: 16px; background: #0A2A5E; color: #fff; font-weight: 600; font-size: 16px; text-decoration: none"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>Ver disponibilidade</a>
+    </form>
+  </div>
+
+  <main id="disponiveis" class="wrap" style="padding-top: 72px; padding-bottom: 40px">
+    <div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; padding-bottom: 32px">
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <h2 style="margin: 0; font-size: 38px; line-height: 1.08; font-weight: 600; letter-spacing: -0.025em">{{resultTitle}}</h2>
+        <p style="margin: 0; font-size: 16px; color: #5A6478">Horários de quarta, 17 de dezembro. Toque num recurso para ver fotos e todos os horários.</p>
+      </div>
+      <span style="display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: #0F6B53"><span style="width: 8px; height: 8px; border-radius: 50%; background: #13976F; box-shadow: 0 0 0 4px #D3F0E6"></span>Atualizado às 14:52</span>
+    </div>
+
+    <sc-if value="{{showVip}}" hint-placeholder-val="{{ true }}">
+      <section class="grp" aria-labelledby="g-vip">
+        <div class="gh"><h3 id="g-vip">Salas VIP</h3><p>Espera privativa com acesso direto ao pátio. A capacidade conta o passageiro e os acompanhantes.</p></div>
+        <div class="gg">
+          <a class="rc" href="ResourceGallery.dc.html" style="{{dim.aurora}}">
+            <div style="position: relative"><div data-picture-slot class="ph" style="width: 100%; aspect-ratio: 4 / 3">Sala VIP Aurora — salão principal</div><span class="cap"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M17 20v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2M10 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM21 20v-2a4 4 0 0 0-3-3.9M16 2.1a4 4 0 0 1 0 7.8"/></svg>Até 12 pessoas</span></div>
+            <div class="rb"><div style="display: flex; flex-direction: column; gap: 2px"><span class="rn">Sala VIP Aurora</span><span class="rl">Terminal E, piso 2</span></div><sc-if value="{{warn.aurora}}" hint-placeholder-val="{{ false }}"><span class="warn">Comporta até 12 pessoas</span></sc-if><div class="tms"><span class="tl">Livre às</span><span class="tc">13:00</span><span class="tc">15:00</span></div></div>
+          </a>
+          <a class="rc" href="ResourceGallery.dc.html" style="{{dim.boreal}}">
+            <div style="position: relative"><div data-picture-slot class="ph" style="width: 100%; aspect-ratio: 4 / 3">Sala VIP Boreal — sala reservada</div><span class="cap"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M17 20v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2M10 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM21 20v-2a4 4 0 0 0-3-3.9M16 2.1a4 4 0 0 1 0 7.8"/></svg>Até 6 pessoas</span></div>
+            <div class="rb"><div style="display: flex; flex-direction: column; gap: 2px"><span class="rn">Sala VIP Boreal</span><span class="rl">Terminal E, piso 2</span></div><sc-if value="{{warn.boreal}}" hint-placeholder-val="{{ false }}"><span class="warn">Comporta até 6 pessoas</span></sc-if><div class="tms"><span class="tl">Livre às</span><span class="tc">11:00</span><span class="tc">16:30</span><span class="tc">18:00</span></div></div>
+          </a>
+          <a class="rc" href="ResourceGallery.dc.html" style="{{dim.austral}}">
+            <div style="position: relative"><div data-picture-slot class="ph" style="width: 100%; aspect-ratio: 4 / 3">Sala VIP Austral — lounge com vista da pista</div><span class="cap"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M17 20v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2M10 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM21 20v-2a4 4 0 0 0-3-3.9M16 2.1a4 4 0 0 1 0 7.8"/></svg>Até 20 pessoas</span></div>
+            <div class="rb"><div style="display: flex; flex-direction: column; gap: 2px"><span class="rn">Sala VIP Austral</span><span class="rl">Terminal E, piso 3</span></div><sc-if value="{{warn.austral}}" hint-placeholder-val="{{ false }}"><span class="warn">Comporta até 20 pessoas</span></sc-if><div class="tms"><span class="none">Sem horários livres hoje.</span><span class="tl">Próximo: 18 dez, 09:00</span></div></div>
+          </a>
+        </div>
+      </section>
+    </sc-if>
+
+    <sc-if value="{{showGate}}" hint-placeholder-val="{{ true }}">
+      <section class="grp" aria-labelledby="g-gate">
+        <div class="gh"><h3 id="g-gate">Gates</h3><p>Embarque remoto com carro até a aeronave. Cada gate recebe um grupo por vez.</p></div>
+        <div class="gg">
+          <a class="rc" href="ResourceGallery.dc.html" style="{{dim.e1}}">
+            <div style="position: relative"><div data-picture-slot class="ph" style="width: 100%; aspect-ratio: 4 / 3">Gate E1 — sala de embarque</div><span class="cap"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M17 20v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2M10 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM21 20v-2a4 4 0 0 0-3-3.9M16 2.1a4 4 0 0 1 0 7.8"/></svg>Até 16 pessoas</span></div>
+            <div class="rb"><div style="display: flex; flex-direction: column; gap: 2px"><span class="rn">Gate E1</span><span class="rl">Pátio norte</span></div><sc-if value="{{warn.e1}}" hint-placeholder-val="{{ false }}"><span class="warn">Comporta até 16 pessoas</span></sc-if><div class="tms"><span class="tl">Livre às</span><span class="tc">10:00</span><span class="tc">12:30</span><span class="tc">20:00</span></div></div>
+          </a>
+          <a class="rc" href="ResourceGallery.dc.html" style="{{dim.e2}}">
+            <div style="position: relative"><div data-picture-slot class="ph" style="width: 100%; aspect-ratio: 4 / 3">Gate E2 — acesso ao pátio</div><span class="cap"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M17 20v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2M10 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM21 20v-2a4 4 0 0 0-3-3.9M16 2.1a4 4 0 0 1 0 7.8"/></svg>Até 16 pessoas</span></div>
+            <div class="rb"><div style="display: flex; flex-direction: column; gap: 2px"><span class="rn">Gate E2</span><span class="rl">Pátio norte</span></div><sc-if value="{{warn.e2}}" hint-placeholder-val="{{ false }}"><span class="warn">Comporta até 16 pessoas</span></sc-if><div class="tms"><span class="tl">Livre às</span><span class="tc">16:00</span><span class="tc">17:30</span><span class="tc">19:00</span></div></div>
+          </a>
+          <a class="rc" href="ResourceGallery.dc.html" style="{{dim.e4}}">
+            <div style="position: relative"><div data-picture-slot class="ph" style="width: 100%; aspect-ratio: 4 / 3">Gate E4 — saída para o pátio sul</div><span class="cap"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M17 20v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2M10 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM21 20v-2a4 4 0 0 0-3-3.9M16 2.1a4 4 0 0 1 0 7.8"/></svg>Até 16 pessoas</span></div>
+            <div class="rb"><div style="display: flex; flex-direction: column; gap: 2px"><span class="rn">Gate E4</span><span class="rl">Pátio sul</span></div><sc-if value="{{warn.e4}}" hint-placeholder-val="{{ false }}"><span class="warn">Comporta até 16 pessoas</span></sc-if><div class="tms"><span class="tl">Livre às</span><span class="tc">13:00</span><span class="tc">18:00</span></div></div>
+          </a>
+        </div>
+      </section>
+    </sc-if>
+
+    <sc-if value="{{showHangar}}" hint-placeholder-val="{{ true }}">
+      <section class="grp" aria-labelledby="g-hgr">
+        <div class="gh"><h3 id="g-hgr">Hangares</h3><p>Pernoite e manutenção leve. Cada hangar guarda uma aeronave por vez.</p></div>
+        <div class="gg">
+          <a class="rc" href="ResourceGallery.dc.html">
+            <div style="position: relative"><div data-picture-slot class="ph" style="width: 100%; aspect-ratio: 4 / 3">Hangar 1 — vista interna</div><span class="cap"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M2 20V10l10-6 10 6v10M6 20v-6h12v6M2 20h20"/></svg>1 aeronave</span></div>
+            <div class="rb"><div style="display: flex; flex-direction: column; gap: 2px"><span class="rn">Hangar 1</span><span class="rl">Até Phenom 300</span></div><div class="tms"><span class="tl">Livre às</span><span class="tc">14:00</span></div></div>
+          </a>
+          <a class="rc" href="ResourceGallery.dc.html">
+            <div style="position: relative"><div data-picture-slot class="ph" style="width: 100%; aspect-ratio: 4 / 3">Hangar 3 — vista interna</div><span class="cap"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M2 20V10l10-6 10 6v10M6 20v-6h12v6M2 20h20"/></svg>1 aeronave</span></div>
+            <div class="rb"><div style="display: flex; flex-direction: column; gap: 2px"><span class="rn">Hangar 3</span><span class="rl">Até Global 7500</span></div><div class="tms"><span class="tl">Livre às</span><span class="tc">18:00</span></div></div>
+          </a>
+          <a class="rc" href="ResourceGallery.dc.html">
+            <div style="position: relative"><div data-picture-slot class="ph" style="width: 100%; aspect-ratio: 4 / 3">Hangar 5 — portão aberto</div><span class="cap"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M2 20V10l10-6 10 6v10M6 20v-6h12v6M2 20h20"/></svg>1 aeronave</span></div>
+            <div class="rb"><div style="display: flex; flex-direction: column; gap: 2px"><span class="rn">Hangar 5</span><span class="rl">Até Gulfstream G650</span></div><div class="tms"><span class="tl">Livre às</span><span class="tc">09:00</span><span class="tc">15:00</span></div></div>
+          </a>
+        </div>
+      </section>
+    </sc-if>
+
+    <sc-if value="{{showServ}}" hint-placeholder-val="{{ true }}">
+      <section class="grp" aria-labelledby="g-svc">
+        <div class="gh"><h3 id="g-svc">Serviços de solo</h3><p>Combinados com a sua sala, gate ou hangar. Serviços não contam pessoas.</p></div>
+        <div class="gg">
+          <a class="rc" href="ResourceGallery.dc.html">
+            <div class="svc"><svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h14M5 10h10M15 8l3 3v6a1.5 1.5 0 0 0 3 0V9l-3-3"/></svg></div>
+            <div class="rb"><div style="display: flex; flex-direction: column; gap: 2px"><span class="rn">Abastecimento Jet A-1</span><span class="rl">Caminhão no pátio</span></div><div class="tms"><span class="tl">Livre às</span><span class="tc">15:30</span><span class="tc">16:00</span><span class="tc">17:00</span><span class="tl">e mais 2</span></div></div>
+          </a>
+          <a class="rc" href="ResourceGallery.dc.html">
+            <div class="svc"><svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17h18M5 17a7 7 0 0 1 14 0M12 8V6M10 6h4M2 20h20"/></svg></div>
+            <div class="rb"><div style="display: flex; flex-direction: column; gap: 2px"><span class="rn">Catering de bordo</span><span class="rl">Entrega na aeronave</span></div><div class="tms"><span class="tl">Livre às</span><span class="tc">15:00</span><span class="tc">18:30</span></div></div>
+          </a>
+          <a class="rc" href="ResourceGallery.dc.html">
+            <div class="svc"><svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zM9 7V4h6v3M9 20v1M15 20v1"/></svg></div>
+            <div class="rb"><div style="display: flex; flex-direction: column; gap: 2px"><span class="rn">Handling e bagagens</span><span class="rl">Pátio 2</span></div><div class="tms"><span class="none">Sem horários livres hoje.</span><span class="tl">Próximo: 18 dez, 07:00</span></div></div>
+          </a>
+        </div>
+      </section>
+    </sc-if>
+  </main>
+
+  <section id="duvidas" style="background: #fff; border-top: 1px solid #E1E6EF">
+    <div class="wrap" style="display: flex; flex-wrap: wrap; gap: 48px; padding-top: 80px; padding-bottom: 88px">
+      <div style="flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font-size: 38px; line-height: 1.08; font-weight: 600; letter-spacing: -0.025em">Dúvidas sobre reservas</h2>
+        <p style="margin: 0; font-size: 16px; line-height: 1.55; color: #5A6478; max-width: 34ch">As regras valem para todos os recursos do terminal. Ainda com dúvida? Fale com a equipe no balcão do Terminal E.</p>
+      </div>
+      <div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; border-top: 1px solid #E1E6EF">
+        <sc-for list="{{faq}}" as="f" hint-placeholder-count="5">
+          <div style="border-bottom: 1px solid #E1E6EF">
+            <h3 style="margin: 0">
+              <button type="button" aria-expanded="{{f.exp}}" onClick="{{f.toggle}}" style="width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 72px; padding: 16px 4px; border: 0; background: transparent; font: inherit; font-size: 18px; font-weight: 500; color: #0F1B33; text-align: left; cursor: pointer">{{f.q}}<span style="{{f.chev}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span></button>
+            </h3>
+            <sc-if value="{{f.on}}" hint-placeholder-val="{{ false }}">
+              <p style="margin: 0; padding: 0 56px 24px 4px; font-size: 16px; line-height: 1.6; color: #3B4559; max-width: 68ch">{{f.a}}</p>
+            </sc-if>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+  </section>
+
+  <footer style="background: #0A2A5E; color: #fff">
+    <div class="wrap" style="display: flex; flex-direction: column; gap: 32px; padding-top: 56px; padding-bottom: 40px">
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 24px">
+        <div style="display: flex; flex-direction: column; gap: 10px">
+          <span style="display: flex; align-items: center; gap: 10px"><svg width="28" height="28" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M5 28 L16 5 L25 23 L8 23" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="16" cy="5" r="2.4" fill="#C9A56A"/></svg><span style="font-size: 21px; font-weight: 600; letter-spacing: -0.02em">apex</span><span style="font-size: 15px; color: #C7D3E8">terminal</span></span>
+          <span style="font-size: 15px; color: #C7D3E8">Reservas do terminal de aviação executiva.</span>
+        </div>
+        <nav aria-label="Rodapé" style="display: flex; flex-wrap: wrap; gap: 4px 28px">
+          <a class="fl" href="https://github.com/guilhermewall/apex-terminal">GitHub</a>
+          <a class="fl" href="#">Documentação da API (Swagger)</a>
+          <a class="fl" href="Main.dc.html">Entrar</a>
+        </nav>
+      </div>
+      <div style="border-top: 1px solid rgba(255,255,255,.16); padding-top: 20px; font-size: 14px; color: #C7D3E8">© 2026 Guilherme Peixoto, Apex T.</div>
+    </div>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":3420}}'>
+const CAP = { aurora: 12, boreal: 6, austral: 20, e1: 16, e2: 16, e4: 16 };
+const LABEL = { ALL: 'Recursos', VIP: 'Salas VIP', GATE: 'Gates', HANGAR: 'Hangares', SERV: 'Serviços de solo' };
+const FAQ = [
+  ['Até quando posso cancelar uma reserva?', 'Até 4 horas antes do início do horário. Depois disso o sistema bloqueia o cancelamento e a equipe do terminal precisa ser avisada no balcão.'],
+  ['Quem confirma a minha reserva?', 'Toda reserva começa como pendente. Um agente ou administrador do terminal confere os dados e confirma. A partir da confirmação, o horário é só seu: ninguém mais consegue reservar o mesmo recurso nesse intervalo.'],
+  ['Como funciona o check-in?', 'Ao chegar, apresente o código da reserva (APX e quatro caracteres) e um documento a um agente. Ele registra o check-in e libera o recurso. Depois do uso, o agente conclui o atendimento.'],
+  ['Quantas pessoas posso levar?', 'Cada sala e gate mostra a capacidade. O número de pessoas da reserva inclui o passageiro e os acompanhantes e não pode passar desse limite. Hangares recebem uma aeronave por vez e serviços de solo não contam pessoas.'],
+  ['Preciso de conta para ver os horários?', 'Não. Os horários livres ficam abertos para qualquer pessoa. Para reservar, entre com a conta que a administração do terminal criou para você; depois do login você volta ao horário que escolheu.']
+];
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { t: 'ALL', p: 2, open: 0 }; }
+  renderVals() {
+    const { t, p, open } = this.state;
+    const show = (k) => t === 'ALL' || t === k;
+    const dim = {}, warn = {};
+    Object.keys(CAP).forEach((k) => { const over = p > CAP[k]; warn[k] = over; dim[k] = over ? 'opacity:.55' : ''; });
+    const faq = FAQ.map(([q, a], i) => ({ q, a, on: i === open, exp: i === open ? 'true' : 'false',
+      toggle: () => this.setState({ open: i === open ? -1 : i }),
+      chev: 'flex-shrink:0;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#0A2A5E;background:' + (i === open ? '#EAF0FA' : 'transparent') + ';transition:transform .2s;transform:rotate(' + (i === open ? '45deg' : '0deg') + ')' }));
+    return { t, p, dim, warn, faq,
+      showVip: show('VIP'), showGate: show('GATE'), showHangar: show('HANGAR'), showServ: show('SERV'),
+      resultTitle: LABEL[t] + ' livres para ' + p + (p === 1 ? ' pessoa' : ' pessoas'),
+      setType: (e) => this.setState({ t: e.target.value }),
+      dec: () => this.setState({ p: Math.max(1, p - 1) }), inc: () => this.setState({ p: Math.min(30, p + 1) }) };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,4 +1,4 @@
-import { type CreateSlotBody, createSlotBody, ErrorCode, slotResponse } from '@apex/contracts';
+import { type CreateSlotBody, createSlotBody, ErrorCode, slotSummary } from '@apex/contracts';
 import { Body, Controller, HttpCode, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import {
@@ -25,7 +25,7 @@ export class CreateSlotController {
   @Post()
   @HttpCode(201)
   @ApiZodBody(createSlotBody)
-  @ApiZodResponse(201, slotResponse)
+  @ApiZodResponse(201, slotSummary)
   @ApiDomainErrors(
     ...AUTH_ERRORS,
     ErrorCode.FORBIDDEN_ACTION,

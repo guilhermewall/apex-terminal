@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Apex Terminal — Reservas (celular)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0A2A5E}
+a:focus-visible,button:focus-visible{outline:2px solid #C9A56A;outline-offset:2px}
+.hs{scrollbar-width:none}.hs::-webkit-scrollbar{display:none}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; overflow: hidden; position: relative; display: flex; flex-direction: column; background: #F4F6FA; font-family: Geist, system-ui, sans-serif; color: #0F1B33">
+  <header style="background: #0A2A5E; padding: 12px 20px 58px; display: flex; flex-direction: column; gap: 14px; color: #fff; flex-shrink: 0">
+    <div style="display: flex; align-items: center; justify-content: space-between">
+      <a href="Home.dc.html" aria-label="Apex Terminal, início público" style="display: flex; align-items: center; gap: 7px; color: #fff; text-decoration: none; min-height: 44px"><svg width="24" height="24" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M5 28 L16 5 L25 23 L8 23" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="16" cy="5" r="2.4" fill="#C9A56A"/></svg><span style="font-size: 19px; font-weight: 600; letter-spacing: -0.02em">apex</span></a>
+      <a href="Main.dc.html" aria-label="Conta de Marina Alves, agente" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; text-decoration: none"><span style="width: 34px; height: 34px; border-radius: 50%; background: #fff; color: #0A2A5E; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 12px">MA</span></a>
+    </div>
+    <div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 12px">
+      <h1 style="margin: 0; font-size: 30px; line-height: 1.05; font-weight: 600; letter-spacing: -0.025em">Reservas</h1>
+      <span style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: #A8E6D2; padding-bottom: 3px"><span style="width: 7px; height: 7px; border-radius: 50%; background: #3CC79C; box-shadow: 0 0 0 4px rgba(60,199,156,.22)"></span>Ao vivo</span>
+    </div>
+  </header>
+  <div role="group" aria-label="Escolher dia" style="position: relative; margin: -44px 16px 0; padding: 8px; background: #fff; border-radius: 18px; box-shadow: 0 10px 30px rgba(10,42,94,.16); display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; flex-shrink: 0">
+    <sc-for list="{{days}}" as="d" hint-placeholder-count="7">
+      <button type="button" aria-pressed="{{d.on}}" aria-label="{{d.aria}}" onClick="{{d.pick}}" style="{{d.style}}"><span style="font-size: 11px; opacity: .8">{{d.wd}}</span><span style="font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums">{{d.n}}</span></button>
+    </sc-for>
+  </div>
+  <div class="hs" role="group" aria-label="Filtrar por status" style="display: flex; gap: 6px; padding: 14px 16px 12px; overflow-x: auto; flex-shrink: 0">
+    <sc-for list="{{tabs}}" as="t" hint-placeholder-count="6">
+      <button type="button" aria-pressed="{{t.on}}" onClick="{{t.pick}}" style="{{t.style}}">{{t.label}}<span style="font-variant-numeric: tabular-nums; opacity: .75">{{t.count}}</span></button>
+    </sc-for>
+  </div>
+  <div style="flex: 1; overflow-y: auto; padding: 0 16px 104px; display: flex; flex-direction: column; gap: 10px">
+    <sc-for list="{{rows}}" as="r" hint-placeholder-count="5">
+      <a href="MobileDetail.dc.html" style="display: flex; gap: 14px; align-items: stretch; padding: 14px; background: #fff; border-radius: 16px; text-decoration: none; color: #0F1B33; box-shadow: 0 1px 0 #E1E6EF">
+        <div style="display: flex; flex-direction: column; justify-content: center; width: 62px; flex-shrink: 0; padding-right: 12px; border-right: 2px dashed #E1E6EF"><span style="font-size: 20px; font-weight: 700; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; color: #0A2A5E">{{r.start}}</span><span style="font-size: 12px; color: #5A6478; font-variant-numeric: tabular-nums">até {{r.end}}</span></div>
+        <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px">
+          <span style="display: flex; align-items: center; gap: 7px; font-weight: 600; font-size: 15px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0A2A5E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0"><path d="{{r.icon}}"/></svg>{{r.resource}}</span>
+          <span style="font-size: 13px; color: #5A6478">{{r.who}}</span>
+          <span style="{{r.badge}}"><span style="{{r.dot}}"></span>{{r.status}}</span>
+        </div>
+      </a>
+    </sc-for>
+    <p style="margin: 4px 0 0; text-align: center; font-size: 13px; color: #5A6478">Página 1 de 4. <a href="#" style="display: inline-block; min-height: 32px; line-height: 32px">Próxima página</a></p>
+  </div>
+  <div style="position: absolute; left: 0; right: 0; bottom: 0; padding: 16px 16px 22px; background: linear-gradient(rgba(244,246,250,0), #F4F6FA 40%)">
+    <a href="MobileNew.dc.html" style="height: 54px; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 16px; background: #0A2A5E; color: #fff; text-decoration: none; font-weight: 600; box-shadow: 0 10px 24px rgba(10,42,94,.28)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Nova reserva</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+const ST = {
+  PENDING:    { label: 'Pendente',   bg: '#FFF3DC', fg: '#7A4F00', dot: '#D99A1E' },
+  CONFIRMED:  { label: 'Confirmada', bg: '#E4ECFB', fg: '#1A3F8F', dot: '#2F5FCC' },
+  CHECKED_IN: { label: 'Check-in feito', bg: '#DDF3EC', fg: '#0F6B53', dot: '#13976F' },
+  COMPLETED:  { label: 'Concluída',  bg: '#ECEFF4', fg: '#3B4559', dot: '#7C869A' },
+  CANCELLED:  { label: 'Cancelada',  bg: '#FDECEA', fg: '#9E2B24', dot: '#D6483D' }
+};
+const ICON = {
+  VIP: 'M4 11V8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v3M2 13a2 2 0 0 1 4 0v2h12v-2a2 2 0 0 1 4 0v5H2zM5 18v2M19 18v2',
+  GATE: 'M5 21V5a2 2 0 0 1 2-2h7l4 4v14M3 21h18M14 3v4h4M10 12h2',
+  HANGAR: 'M2 20V10l10-6 10 6v10M6 20v-6h12v6M2 20h20',
+  FUEL: 'M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h14M5 10h10M15 8l3 3v6a1.5 1.5 0 0 0 3 0V9l-3-3',
+  CATERING: 'M3 17h18M5 17a7 7 0 0 1 14 0M12 8V6M10 6h4M2 20h20'
+};
+const DATA = [
+  { start: '09:00', end: '10:00', resource: 'Sala VIP Aurora', i: 'VIP', who: 'Helena Prado, 5 pessoas', s: 'COMPLETED' },
+  { start: '11:00', end: '13:00', resource: 'Hangar 3', i: 'HANGAR', who: 'Ricardo Tavares, PS-RTV', s: 'CHECKED_IN' },
+  { start: '14:30', end: '15:00', resource: 'Gate E2', i: 'GATE', who: 'Beatriz Nogueira, 3 pessoas', s: 'CONFIRMED' },
+  { start: '15:00', end: '15:45', resource: 'Catering no Hangar 3', i: 'CATERING', who: 'Otávio Mendes', s: 'PENDING' },
+  { start: '16:00', end: '16:30', resource: 'Abastecimento Jet A-1', i: 'FUEL', who: 'Carla Hirata', s: 'PENDING' },
+  { start: '17:00', end: '18:30', resource: 'Sala VIP Boreal', i: 'VIP', who: 'Fernando Lobo, 4 pessoas', s: 'CANCELLED' }
+];
+const DAYS = [['seg', 15], ['ter', 16], ['qua', 17], ['qui', 18], ['sex', 19], ['sáb', 20], ['dom', 21]];
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { f: 'ALL', d: 17 }; }
+  renderVals() {
+    const { f, d } = this.state;
+    const keys = ['ALL', 'PENDING', 'CONFIRMED', 'CHECKED_IN', 'COMPLETED', 'CANCELLED'];
+    const days = DAYS.map(([wd, n]) => ({ wd, n, on: n === d ? 'true' : 'false', aria: wd + ', ' + n + ' de dezembro', pick: () => this.setState({ d: n }),
+      style: 'display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:52px;border:0;border-radius:12px;font:inherit;cursor:pointer;' + (n === d ? 'background:#0A2A5E;color:#fff;box-shadow:0 0 0 2px #C9A56A' : 'background:transparent;color:#0F1B33') }));
+    const tabs = keys.map((k) => ({ label: k === 'ALL' ? 'Todas' : ST[k].label, on: k === f ? 'true' : 'false', pick: () => this.setState({ f: k }),
+      count: k === 'ALL' ? DATA.length : DATA.filter((x) => x.s === k).length,
+      style: 'flex-shrink:0;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:999px;font:inherit;font-size:14px;white-space:nowrap;cursor:pointer;' + (k === f ? 'background:#0A2A5E;color:#fff;border:1px solid #0A2A5E' : 'background:#fff;color:#3B4559;border:1px solid #D3DAE6') }));
+    const rows = DATA.filter((x) => f === 'ALL' || x.s === f).map((x) => {
+      const s = ST[x.s];
+      return { ...x, icon: ICON[x.i], status: s.label,
+        badge: 'align-self:flex-start;display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:500;background:' + s.bg + ';color:' + s.fg,
+        dot: 'width:6px;height:6px;border-radius:50%;background:' + s.dot };
+    });
+    return { days, tabs, rows };
+  }
+}
+</script>
+</body>
+</html>

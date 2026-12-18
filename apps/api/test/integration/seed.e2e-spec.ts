@@ -3,7 +3,7 @@ import { PrismaClient, type ReservationStatus } from '@prisma/client';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { addDays, saoPauloDateOf, saoPauloInstant } from '@/core/time/sao-paulo-day';
-import { CANCELLATION_DEADLINE_MS } from '@/modules/reservations/domain/reservation/enterprise/entities/reservation';
+import { CANCELLATION_DEADLINE_MS } from '@apex/contracts';
 import { PrismaReservationMapper } from '@/modules/reservations/infra/database/mappers/prisma-reservation.mapper';
 import { BcryptHasher } from '@/infra/http/cryptography/bcrypt-hasher';
 import { seed } from '../../prisma/seed';

@@ -226,6 +226,7 @@
               "schema": {
                 "properties": {
                   "refreshToken": {
+                    "maxLength": 256,
                     "minLength": 1,
                     "type": "string"
                   }
@@ -351,6 +352,7 @@
               "schema": {
                 "properties": {
                   "refreshToken": {
+                    "maxLength": 256,
                     "minLength": 1,
                     "type": "string"
                   }
@@ -3169,6 +3171,19 @@
               "minimum": 1,
               "type": "integer"
             }
+          },
+          {
+            "in": "query",
+            "name": "availability",
+            "required": false,
+            "schema": {
+              "default": "free",
+              "enum": [
+                "free",
+                "all"
+              ],
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -3179,6 +3194,9 @@
                   "items": {
                     "additionalProperties": false,
                     "properties": {
+                      "available": {
+                        "type": "boolean"
+                      },
                       "endsAt": {
                         "format": "date-time",
                         "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
@@ -3200,7 +3218,8 @@
                       "id",
                       "resourceId",
                       "startsAt",
-                      "endsAt"
+                      "endsAt",
+                      "available"
                     ],
                     "type": "object"
                   },
@@ -3645,6 +3664,152 @@
             "bearer": []
           }
         ],
+        "tags": [
+          "slots"
+        ]
+      },
+      "get": {
+        "operationId": "GetPublicSlotController_handle",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "available": {
+                      "type": "boolean"
+                    },
+                    "endsAt": {
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "resource": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "amenities": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "capacity": {
+                          "nullable": true,
+                          "type": "number"
+                        },
+                        "capacityLabel": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "coverImage": {
+                          "type": "string"
+                        },
+                        "description": {
+                          "type": "string"
+                        },
+                        "gallery": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "location": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "slug": {
+                          "type": "string"
+                        },
+                        "type": {
+                          "enum": [
+                            "VIP_LOUNGE",
+                            "GATE",
+                            "HANGAR",
+                            "FUEL",
+                            "CATERING",
+                            "HANDLING"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "slug",
+                        "name",
+                        "type",
+                        "capacity",
+                        "capacityLabel",
+                        "location",
+                        "description",
+                        "amenities",
+                        "coverImage",
+                        "gallery"
+                      ],
+                      "type": "object"
+                    },
+                    "resourceId": {
+                      "type": "string"
+                    },
+                    "startsAt": {
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "resourceId",
+                    "startsAt",
+                    "endsAt",
+                    "available",
+                    "resource"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "- `SLOT_NOT_FOUND`: Slot não encontrado."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "- `VALIDATION_ERROR`: Dados de entrada inválidos; `fields` aponta cada campo e o motivo."
+          }
+        },
         "tags": [
           "slots"
         ]

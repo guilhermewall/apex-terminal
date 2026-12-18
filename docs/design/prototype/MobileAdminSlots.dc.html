@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Apex Terminal — Slots (celular)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0A2A5E}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #C9A56A;outline-offset:2px}
+.hs{scrollbar-width:none}.hs::-webkit-scrollbar{display:none}
+.f{display:flex;flex-direction:column;gap:6px}
+.f label{font-size:14px;font-weight:500}
+.in{box-sizing:border-box;width:100%;height:50px;padding:0 12px;border:1px solid #D3DAE6;border-radius:12px;background:#fff;font:inherit;font-size:16px;color:#0F1B33}
+.lg{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.lg i{display:inline-block;width:12px;height:9px;border-radius:3px;box-sizing:border-box}
+.dl{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px}
+.dl dt{font-size:13px;color:#5A6478}
+.dl dd{margin:2px 0 0;font-size:15px}
+.sec{box-sizing:border-box;min-height:50px;padding:0 16px;display:flex;align-items:center;justify-content:center;text-align:center;border-radius:14px;border:1px solid #D3DAE6;background:#fff;font:inherit;font-weight:500;color:#0A2A5E;text-decoration:none;cursor:pointer}
+.pri{box-sizing:border-box;min-height:50px;padding:0 16px;display:flex;align-items:center;justify-content:center;text-align:center;border-radius:14px;border:0;background:#0A2A5E;color:#fff;font:inherit;font-weight:600;text-decoration:none;cursor:pointer}
+
+/* TicketCard: vão semicircular transparente no picote (raio 10px) */
+.tk-t,.tk-b,.tk-l,.tk-r{background:#fff}
+.tk-t{-webkit-mask:radial-gradient(circle at 0 100%,#0000 10px,#000 10.5px) left/51% 100% no-repeat,radial-gradient(circle at 100% 100%,#0000 10px,#000 10.5px) right/51% 100% no-repeat;mask:radial-gradient(circle at 0 100%,#0000 10px,#000 10.5px) left/51% 100% no-repeat,radial-gradient(circle at 100% 100%,#0000 10px,#000 10.5px) right/51% 100% no-repeat}
+.tk-b{-webkit-mask:radial-gradient(circle at 0 0,#0000 10px,#000 10.5px) left/51% 100% no-repeat,radial-gradient(circle at 100% 0,#0000 10px,#000 10.5px) right/51% 100% no-repeat;mask:radial-gradient(circle at 0 0,#0000 10px,#000 10.5px) left/51% 100% no-repeat,radial-gradient(circle at 100% 0,#0000 10px,#000 10.5px) right/51% 100% no-repeat}
+.tk-l{-webkit-mask:radial-gradient(circle at 100% 0,#0000 10px,#000 10.5px) top/100% 51% no-repeat,radial-gradient(circle at 100% 100%,#0000 10px,#000 10.5px) bottom/100% 51% no-repeat;mask:radial-gradient(circle at 100% 0,#0000 10px,#000 10.5px) top/100% 51% no-repeat,radial-gradient(circle at 100% 100%,#0000 10px,#000 10.5px) bottom/100% 51% no-repeat}
+.tk-r{-webkit-mask:radial-gradient(circle at 0 0,#0000 10px,#000 10.5px) top/100% 51% no-repeat,radial-gradient(circle at 0 100%,#0000 10px,#000 10.5px) bottom/100% 51% no-repeat;mask:radial-gradient(circle at 0 0,#0000 10px,#000 10.5px) top/100% 51% no-repeat,radial-gradient(circle at 0 100%,#0000 10px,#000 10.5px) bottom/100% 51% no-repeat}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; overflow: hidden; position: relative; display: flex; flex-direction: column; background: #F4F6FA; font-family: Geist, system-ui, sans-serif; color: #0F1B33">
+  <header style="background: #0A2A5E; padding: 10px 12px 20px; display: flex; flex-direction: column; gap: 6px; color: #fff; flex-shrink: 0">
+    <a href="MobileList.dc.html" style="display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 8px; color: #C7D3E8; text-decoration: none; font-size: 14px; align-self: flex-start"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Reservas</a>
+    <div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; padding: 0 8px">
+      <div style="display: flex; flex-direction: column; gap: 2px"><h1 style="margin: 0; font-size: 28px; font-weight: 600; letter-spacing: -0.025em">Slots</h1><span style="font-size: 14px; color: #C7D3E8">Qua, 17 dez. Toque num slot para agir.</span></div>
+      <span style="padding: 5px 10px; border-radius: 999px; background: rgba(255,255,255,.12); font-size: 12px">Paulo Reis, admin</span>
+    </div>
+  </header>
+  <div class="hs" role="group" aria-label="Recurso" style="display: flex; gap: 6px; padding: 14px 16px 8px; overflow-x: auto; flex-shrink: 0">
+    <sc-for list="{{chips}}" as="c" hint-placeholder-count="6">
+      <button type="button" aria-pressed="{{c.on}}" onClick="{{c.pick}}" style="{{c.style}}">{{c.name}}</button>
+    </sc-for>
+  </div>
+  <div style="flex: 1; overflow-y: auto; padding: 4px 16px 100px; display: flex; flex-direction: column; gap: 10px">
+    <div style="display: flex; flex-direction: column; gap: 8px; padding: 14px; background: #fff; border-radius: 16px; box-shadow: 0 1px 0 #E1E6EF">
+      <h2 style="margin: 0; font-size: 17px; font-weight: 600">{{resName}}</h2>
+      <div aria-hidden="true" style="position: relative; height: 22px; border-radius: 6px; background: repeating-linear-gradient(90deg, #F4F6FA 0 calc(16.666% - 1px), #DCE2EC calc(16.666% - 1px) 16.666%)">
+        <sc-for list="{{mini}}" as="m" hint-placeholder-count="4"><span style="{{m}}"></span></sc-for>
+      </div>
+      <div aria-hidden="true" style="display: flex; justify-content: space-between; font-size: 11px; color: #5A6478; font-variant-numeric: tabular-nums"><span>06</span><span>09</span><span>12</span><span>15</span><span>18</span><span>21</span><span>24</span></div>
+      <div style="display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 12px; color: #3B4559">
+        <span class="lg"><i style="background: #EAF0FA; border: 1px solid #9DB2D6"></i>Livre</span>
+        <span class="lg"><i style="background: #FCE3B0; border: 1px solid #D99A1E"></i>Pendente</span>
+        <span class="lg"><i style="background: #0A2A5E"></i>Confirmado</span>
+        <span class="lg"><i style="background: #13976F"></i>Check-in</span>
+        <span class="lg"><i style="background: #C9D0DC; border: 1px solid #7C869A"></i>Concluído</span>
+        <span class="lg"><i style="background: repeating-linear-gradient(135deg, #FDECEA 0 3px, #F6C9C4 3px 6px); border: 1px dashed #D6483D"></i>Cancelado</span>
+      </div>
+    </div>
+    <sc-for list="{{list}}" as="s" hint-placeholder-count="4">
+      <button type="button" aria-label="{{s.aria}}" aria-haspopup="dialog" onClick="{{s.pick}}" style="{{s.card}}">
+        <span style="{{s.swatch}}" aria-hidden="true"></span>
+        <span style="display: flex; flex-direction: column; gap: 4px; min-width: 0; text-align: left">
+          <span style="display: flex; align-items: center; gap: 8px; font-size: 19px; font-weight: 700; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; color: #0A2A5E">{{s.a}}<svg width="22" height="10" viewBox="0 0 22 10" fill="none" aria-hidden="true"><path d="M1 5h18M15 1l4 4-4 4" stroke="#C9A56A" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>{{s.b}}</span>
+          <span style="font-size: 13px; color: #5A6478">{{s.sub}}</span>
+        </span>
+        <span style="{{s.badge}}">{{s.state}}</span>
+      </button>
+    </sc-for>
+  </div>
+  <div style="position: absolute; left: 0; right: 0; bottom: 0; padding: 16px 16px 22px; background: linear-gradient(rgba(244,246,250,0), #F4F6FA 40%)">
+    <button type="button" onClick="{{openNew}}" aria-haspopup="dialog" style="width: 100%; height: 54px; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 16px; border: 0; background: #0A2A5E; color: #fff; font: inherit; font-weight: 600; cursor: pointer; box-shadow: 0 10px 24px rgba(10,42,94,.28)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Novo slot</button>
+  </div>
+
+  <sc-if value="{{sheetNew}}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; inset: 0; background: rgba(15,27,51,.55); display: flex; align-items: flex-end">
+      <form role="dialog" aria-modal="true" aria-labelledby="ms-h" style="width: 100%; max-height: 92%; overflow-y: auto; background: #fff; border-radius: 22px 22px 0 0; padding: 12px 18px 22px; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px">
+        <span style="width: 40px; height: 4px; border-radius: 2px; background: #D3DAE6; align-self: center" aria-hidden="true"></span>
+        <sc-if value="{{removedMsg}}" hint-placeholder-val="{{ false }}"><p role="status" style="margin: 0; padding: 10px 14px; border-radius: 12px; background: #DDF3EC; color: #0F6B53; font-size: 14px">{{removedMsg}}</p></sc-if>
+        <div style="display: flex; align-items: center; justify-content: space-between"><h2 id="ms-h" style="margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.02em">Novo slot</h2><button type="button" onClick="{{close}}" aria-label="Fechar" style="width: 44px; height: 44px; border-radius: 50%; border: 0; background: #F4F6FA; color: #0F1B33; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+        <div class="f"><label for="ms-r">Recurso</label><select id="ms-r" class="in" value="{{res}}" onChange="{{setRes}}"><sc-for list="{{opts}}" as="o" hint-placeholder-count="6"><option value="{{o.id}}">{{o.name}}</option></sc-for></select></div>
+        <div class="f"><label for="ms-d">Data</label><input id="ms-d" class="in" type="date" value="2026-12-17"></div>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+          <div class="f"><label for="ms-s">Início</label><input id="ms-s" class="in" type="time" step="900" value="{{start}}" onChange="{{setStart}}" aria-invalid="{{invalid}}" aria-describedby="ms-err" style="{{inBorder}}"></div>
+          <div class="f"><label for="ms-e">Fim</label><input id="ms-e" class="in" type="time" step="900" value="{{end}}" onChange="{{setEnd}}" aria-invalid="{{invalid}}" aria-describedby="ms-err" style="{{inBorder}}"></div>
+        </div>
+        <sc-if value="{{hasErr}}" hint-placeholder-val="{{ true }}"><p id="ms-err" role="alert" style="margin: 0; padding: 12px 14px; background: #FDF0EE; border: 1px solid #F1C2BC; border-radius: 12px; color: #7E211B; font-size: 14px; line-height: 1.45">{{err}}</p></sc-if>
+        <sc-if value="{{okMsg}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; font-size: 14px; color: #0F6B53">Horário livre neste recurso: {{start}} às {{end}}.</p></sc-if>
+        <button type="button" disabled="{{hasErr}}" style="{{btnStyle}}">Criar slot</button>
+      </form>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{sheetSlot}}" hint-placeholder-val="{{ true }}">
+    <div style="position: absolute; inset: 0; background: rgba(15,27,51,.55); display: flex; align-items: flex-end">
+      <div role="dialog" aria-modal="true" aria-labelledby="sl-h" style="width: 100%; max-height: 92%; overflow-y: auto; border-radius: 22px 22px 0 0; box-sizing: border-box; display: flex; flex-direction: column">
+      <div class="tk-t" style="border-radius: 22px 22px 0 0">
+        <div style="padding: 12px 18px 14px; display: flex; flex-direction: column; gap: 8px">
+          <span style="width: 40px; height: 4px; border-radius: 2px; background: #D3DAE6; align-self: center" aria-hidden="true"></span>
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px"><span style="{{sel.badge}}">{{sel.stLabel}}</span><button type="button" onClick="{{close}}" aria-label="Fechar" style="width: 44px; height: 44px; border-radius: 50%; border: 0; background: #F4F6FA; color: #0F1B33; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+          <h2 id="sl-h" style="margin: 0; font-size: 21px; font-weight: 600; letter-spacing: -0.015em">{{sel.resName}}</h2>
+          <div style="display: flex; align-items: center; gap: 10px"><span style="font-size: 32px; line-height: 1; font-weight: 700; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; color: #0A2A5E">{{sel.a}}</span><svg width="34" height="12" viewBox="0 0 40 14" fill="none" aria-hidden="true"><path d="M2 7h34M31 3l5 4-5 4" stroke="#C9A56A" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span style="font-size: 32px; line-height: 1; font-weight: 700; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; color: #0A2A5E">{{sel.b}}</span></div>
+        </div>
+      </div>
+      <div class="tk-b" style="border-radius: 0">
+        <div style="border-top: 2px dashed #E1E6EF; margin: 0 14px" aria-hidden="true"></div>
+
+        <sc-if value="{{isFree}}" hint-placeholder-val="{{ false }}">
+          <div style="padding: 16px 18px 22px; display: flex; flex-direction: column; gap: 16px">
+            <dl class="dl">
+              <div><dt>Capacidade</dt><dd>{{sel.cap}}</dd></div>
+              <div><dt>Data</dt><dd>Qua, 17 dez</dd></div>
+              <div style="grid-column: 1 / -1"><dt>Criado por</dt><dd>{{sel.by}}</dd></div>
+            </dl>
+            <sc-if value="{{removeErr}}" hint-placeholder-val="{{ false }}"><p role="alert" style="margin: 0; padding: 12px 14px; background: #FDF0EE; border: 1px solid #F1C2BC; border-radius: 12px; color: #7E211B; font-size: 14px; line-height: 1.45">Este slot tem reservas ativas e não pode ser removido.</p></sc-if>
+            <div style="display: flex; flex-direction: column; gap: 10px">
+              <a href="MobileNew.dc.html" class="pri">Criar reserva neste horário</a>
+              <button type="button" onClick="{{remove}}" class="sec" style="color: #9E2B24; border-color: #EBB3AC">Remover slot</button>
+            </div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{isPending}}" hint-placeholder-val="{{ true }}">
+          <div style="padding: 16px 18px 22px; display: flex; flex-direction: column; gap: 12px">
+            <div style="display: flex; flex-direction: column; gap: 4px"><h3 style="margin: 0; font-size: 17px; font-weight: 600">{{sel.reqTitle}}</h3><p style="margin: 0; font-size: 14px; line-height: 1.45; color: #5A6478">Cada slot aceita uma reserva confirmada: confirmar um pedido recusa os outros por conflito.</p></div>
+            <ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px">
+              <sc-for list="{{sel.reqs}}" as="q" hint-placeholder-count="3">
+                <li style="display: flex; align-items: center; gap: 10px; padding: 12px; border: 1px solid #E1E6EF; border-radius: 14px">
+                  <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">{{q.name}}</span><span style="font-size: 13px; color: #5A6478">{{q.pax}}</span><span style="font-family: 'Geist Mono', monospace; font-size: 13px; color: #3B4559">{{q.code}}</span></div>
+                  <button type="button" onClick="{{q.confirm}}" aria-label="{{q.aria}}" style="flex-shrink: 0; height: 44px; padding: 0 14px; border-radius: 12px; border: 0; background: #0A2A5E; color: #fff; font: inherit; font-weight: 600; cursor: pointer">Confirmar</button>
+                </li>
+              </sc-for>
+            </ul>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{isResv}}" hint-placeholder-val="{{ false }}">
+          <div style="padding: 16px 18px 22px; display: flex; flex-direction: column; gap: 16px">
+            <sc-if value="{{sel.note}}" hint-placeholder-val="{{ false }}"><p role="status" style="margin: 0; padding: 10px 14px; border-radius: 12px; background: #E4ECFB; color: #1A3F8F; font-size: 14px; line-height: 1.45">{{sel.note}}</p></sc-if>
+            <dl class="dl">
+              <div style="grid-column: 1 / -1"><dt>Passageiro principal</dt><dd style="font-weight: 600">{{sel.resv.name}}</dd></div>
+              <div><dt>Pessoas</dt><dd>{{sel.resv.pax}}</dd></div>
+              <div><dt>Código</dt><dd style="font-family: 'Geist Mono', monospace">{{sel.resv.code}}</dd></div>
+            </dl>
+            <sc-if value="{{sel.roNote}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; font-size: 14px; line-height: 1.45; color: #5A6478">{{sel.roNote}}</p></sc-if>
+            <div style="display: flex; flex-direction: column; gap: 10px">
+              <sc-if value="{{sel.canCheckin}}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{checkin}}" class="pri">Fazer check-in</button></sc-if>
+              <sc-if value="{{sel.canComplete}}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{complete}}" class="pri">Concluir atendimento</button></sc-if>
+              <a href="MobileDetail.dc.html" class="sec">Abrir reserva completa</a>
+            </div>
+          </div>
+        </sc-if>
+      </div>
+      </div>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"selecionado":{"editor":"enum","options":["nenhum","vazio (novo slot)","livre","pendente","confirmado","check-in","concluído","cancelado"],"default":"pendente"},"removerFalha":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+const RES = [
+  { id: 'aurora', name: 'Sala VIP Aurora', cap: 'Até 12 pessoas' },
+  { id: 'boreal', name: 'Sala VIP Boreal', cap: 'Até 6 pessoas' },
+  { id: 'e2', name: 'Gate E2', cap: 'Até 16 pessoas' },
+  { id: 'e4', name: 'Gate E4', cap: 'Até 16 pessoas' },
+  { id: 'h3', name: 'Hangar 3', cap: '1 aeronave, até Global 7500' },
+  { id: 'h5', name: 'Hangar 5', cap: '1 aeronave, até Gulfstream G650' }
+];
+const BY = 'Paulo Reis, 10 dez às 09:12';
+const SLOTS0 = [
+  { id: 's1', r: 'aurora', a: '09:00', b: '10:00', st: 'COMPLETED', resv: { name: 'Helena Prado', pax: '5 pessoas', code: 'APX-7Q2K' } },
+  { id: 's2', r: 'aurora', a: '13:00', b: '14:00', st: 'FREE' },
+  { id: 's3', r: 'aurora', a: '15:00', b: '16:00', st: 'PENDING', reqs: [
+    { name: 'Otávio Mendes', pax: '4 pessoas', code: 'APX-5K1M' },
+    { name: 'Camila Duarte', pax: '10 pessoas', code: 'APX-7T3P' },
+    { name: 'Rafael Souza', pax: '2 pessoas', code: 'APX-1W8Q' }] },
+  { id: 's4', r: 'aurora', a: '17:00', b: '18:00', st: 'CONFIRMED', resv: { name: 'Juliana Prates', pax: '8 pessoas', code: 'APX-2B9C' } },
+  { id: 's5', r: 'boreal', a: '11:00', b: '12:00', st: 'FREE' },
+  { id: 's6', r: 'boreal', a: '14:00', b: '15:00', st: 'FREE' },
+  { id: 's7', r: 'boreal', a: '17:00', b: '18:30', st: 'CANCELLED', resv: { name: 'Fernando Lobo', pax: '4 pessoas', code: 'APX-8R6N' } },
+  { id: 's8', r: 'e2', a: '14:30', b: '15:00', st: 'CONFIRMED', resv: { name: 'Beatriz Nogueira', pax: '3 pessoas', code: 'APX-9F1A' } },
+  { id: 's9', r: 'e2', a: '16:00', b: '16:30', st: 'PENDING', reqs: [
+    { name: 'Eduardo Lins', pax: '6 pessoas', code: 'APX-3Q7R' },
+    { name: 'Marta Ilha', pax: '12 pessoas', code: 'APX-8N2C' }] },
+  { id: 's10', r: 'e2', a: '17:30', b: '18:00', st: 'FREE' },
+  { id: 's11', r: 'e2', a: '19:00', b: '19:30', st: 'CONFIRMED', resv: { name: 'Sérgio Amaral', pax: '6 pessoas', code: 'APX-4H9P' } },
+  { id: 's12', r: 'e4', a: '13:00', b: '13:30', st: 'FREE' },
+  { id: 's13', r: 'e4', a: '21:15', b: '21:45', st: 'PENDING', reqs: [{ name: 'Gustavo Lima', pax: '9 pessoas', code: 'APX-6V3S' }] },
+  { id: 's14', r: 'h3', a: '11:00', b: '13:00', st: 'CHECKED_IN', resv: { name: 'Ricardo Tavares', pax: 'Aeronave PS-RTV', code: 'APX-3M8D' } },
+  { id: 's15', r: 'h3', a: '14:00', b: '16:00', st: 'FREE' },
+  { id: 's16', r: 'h3', a: '18:00', b: '22:00', st: 'FREE' },
+  { id: 's17', r: 'h5', a: '09:00', b: '12:00', st: 'FREE' },
+  { id: 's18', r: 'h5', a: '15:00', b: '18:00', st: 'PENDING', reqs: [
+    { name: 'Carla Hirata', pax: 'Aeronave PR-CHR', code: 'APX-2L4W' },
+    { name: 'Marcos Teixeira', pax: 'Aeronave PP-MTX', code: 'APX-9D5E' }] }
+];
+const ST = {
+  FREE: { label: 'Livre', bg: '#EAF0FA', fg: '#0A2A5E', block: 'background:#EAF0FA;border:1px solid #9DB2D6' },
+  PENDING: { label: 'Pendente', bg: '#FFF3DC', fg: '#7A4F00', block: 'background:#FCE3B0;border:1px solid #D99A1E' },
+  CONFIRMED: { label: 'Confirmada', bg: '#E4ECFB', fg: '#1A3F8F', block: 'background:#0A2A5E;border:1px solid #0A2A5E' },
+  CHECKED_IN: { label: 'Check-in feito', bg: '#DDF3EC', fg: '#0F6B53', block: 'background:#13976F;border:1px solid #13976F' },
+  COMPLETED: { label: 'Concluída', bg: '#ECEFF4', fg: '#3B4559', block: 'background:#C9D0DC;border:1px solid #7C869A' },
+  CANCELLED: { label: 'Cancelada', bg: '#FDECEA', fg: '#9E2B24', block: 'background:repeating-linear-gradient(135deg,#FDECEA 0 4px,#F6C9C4 4px 8px);border:1px dashed #D6483D' }
+};
+const START = { 'nenhum': null, 'vazio (novo slot)': 'new', 'livre': 's15', 'pendente': 's3', 'confirmado': 's8', 'check-in': 's14', 'concluído': 's1', 'cancelado': 's7' };
+const min = (t) => { const [h, m] = String(t || '0:0').split(':').map(Number); return h * 60 + m; };
+const pos = (a, b) => 'left:' + ((min(a) - 360) / 1080 * 100).toFixed(2) + '%;width:' + ((min(b) - min(a)) / 1080 * 100).toFixed(2) + '%';
+const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
+const de = (name) => (name.startsWith('Sala') ? 'da ' : 'do ') + name;
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { slots: SLOTS0, sel: null, view: null, res: 'h3', start: '15:00', end: '17:00', removeErr: false, removedMsg: '', note: {} }; }
+  renderVals() {
+    const { slots, res, start, end } = this.state;
+    const init = START[this.props.selecionado ?? 'pendente'];
+    const sel = this.state.sel ?? (init === 'new' ? { k: 'new' } : init ? { k: 'slot', id: init } : { k: 'none' });
+    const cur = sel.k === 'slot' ? slots.find((s) => s.id === sel.id) : null;
+    const initSlot = init && init !== 'new' ? SLOTS0.find((s) => s.id === init) : null;
+    const view = this.state.view ?? (initSlot ? initSlot.r : init === 'new' ? res : 'aurora');
+    const resName = (id) => RES.find((x) => x.id === id).name;
+    const fr = RES.find((x) => x.id === res);
+    const badOrder = min(end) <= min(start);
+    const clash = badOrder ? null : slots.filter((s) => s.r === res).find((s) => min(start) < min(s.b) && min(end) > min(s.a));
+    const art = fr.name.startsWith('Sala') ? 'A ' : 'O ';
+    const err = badOrder ? 'O fim precisa ser depois do início.' : clash ? art + fr.name + ' já tem um slot das ' + clash.a + ' às ' + clash.b + ' que sobrepõe este horário.' : '';
+    const hasErr = !!err;
+    const own = slots.filter((s) => s.r === view);
+    const chips = RES.map((x) => ({ name: x.name, on: x.id === view ? 'true' : 'false', pick: () => this.setState({ view: x.id, sel: { k: 'none' } }),
+      style: 'flex-shrink:0;min-height:40px;padding:0 14px;border-radius:999px;font:inherit;font-size:14px;white-space:nowrap;cursor:pointer;' + (x.id === view ? 'background:#0A2A5E;color:#fff;border:1px solid #0A2A5E' : 'background:#fff;color:#3B4559;border:1px solid #D3DAE6') }));
+    const mini = own.map((s) => 'position:absolute;top:3px;bottom:3px;border-radius:4px;box-sizing:border-box;' + pos(s.a, s.b) + ';' + ST[s.st].block + (cur && cur.id === s.id ? ';box-shadow:0 0 0 2px #fff,0 0 0 3.5px #C9A56A;z-index:1' : ''));
+    const list = own.map((s) => {
+      const n = s.st === 'PENDING' ? s.reqs.length : 0;
+      const on = !!cur && cur.id === s.id;
+      return { a: s.a, b: s.b, state: ST[s.st].label,
+        sub: n ? plural(n, 'pedido', 'pedidos') + ' disputando' : s.resv ? s.resv.name + ', ' + s.resv.code : 'Sem pedidos',
+        aria: resName(s.r) + ', ' + s.a + ' às ' + s.b + ', ' + ST[s.st].label.toLowerCase() + (n ? ', ' + plural(n, 'pedido', 'pedidos') : s.resv ? ', ' + s.resv.code : ''),
+        pick: () => this.setState({ sel: { k: 'slot', id: s.id }, removeErr: false, removedMsg: '' }),
+        card: 'display:flex;align-items:center;gap:12px;width:100%;padding:14px 14px 14px 12px;background:#fff;border-radius:16px;font:inherit;color:inherit;cursor:pointer;' + (on ? 'border:1px solid #C9A56A;box-shadow:0 0 0 2px #C9A56A' : 'border:1px solid #fff;box-shadow:0 1px 0 #E1E6EF'),
+        swatch: 'flex-shrink:0;width:6px;align-self:stretch;border-radius:3px;box-sizing:border-box;' + ST[s.st].block,
+        badge: 'margin-left:auto;flex-shrink:0;padding:5px 10px;border-radius:999px;font-size:12px;font-weight:500;white-space:nowrap;background:' + ST[s.st].bg + ';color:' + ST[s.st].fg };
+    });
+    let selV = {};
+    if (cur) {
+      const st = ST[cur.st];
+      const n = cur.reqs ? cur.reqs.length : 0;
+      selV = { resName: resName(cur.r), a: cur.a, b: cur.b, cap: RES.find((x) => x.id === cur.r).cap, by: BY,
+        stLabel: cur.st === 'FREE' ? 'Slot livre' : st.label,
+        badge: 'display:inline-flex;align-items:center;padding:5px 11px;border-radius:999px;font-size:13px;font-weight:500;background:' + st.bg + ';color:' + st.fg,
+        reqTitle: plural(n, 'pedido para este horário', 'pedidos para este horário'),
+        reqs: (cur.reqs || []).map((q) => ({ ...q, aria: 'Confirmar pedido de ' + q.name + ', ' + q.code,
+          confirm: () => this.setState({ slots: slots.map((s) => s.id === cur.id ? { ...s, st: 'CONFIRMED', resv: q, reqs: null } : s),
+            note: { ...this.state.note, [cur.id]: 'Reserva ' + q.code + ' confirmada.' + (n > 1 ? ' ' + plural(n - 1, 'pedido recusado', 'pedidos recusados') + ' por conflito de horário.' : '') } }) })),
+        resv: cur.resv || { name: '', pax: '', code: '' },
+        note: this.state.note[cur.id] || false,
+        canCheckin: cur.st === 'CONFIRMED', canComplete: cur.st === 'CHECKED_IN',
+        roNote: cur.st === 'COMPLETED' ? 'Atendimento concluído. Esta reserva não aceita mais mudanças.' : cur.st === 'CANCELLED' ? 'Reserva cancelada. O horário volta a aceitar pedidos.' : false };
+    }
+    const setSt = (v) => () => this.setState({ slots: slots.map((s) => s.id === cur.id ? { ...s, st: v } : s) });
+    return { chips, mini, list, res, start, end, err, hasErr, okMsg: !hasErr,
+      resName: resName(view) + ', ' + plural(own.length, 'slot', 'slots'),
+      opts: RES.map((x) => ({ id: x.id, name: x.name })),
+      invalid: hasErr ? 'true' : 'false', inBorder: hasErr ? 'border-color:#D6483D' : '',
+      btnStyle: 'height:54px;border-radius:14px;border:0;font:inherit;font-weight:600;' + (hasErr ? 'background:#E1E6EF;color:#5A6478' : 'background:#0A2A5E;color:#fff;cursor:pointer'),
+      sheetNew: sel.k === 'new', sheetSlot: !!cur, sel: selV,
+      isFree: !!cur && cur.st === 'FREE', isPending: !!cur && cur.st === 'PENDING', isResv: !!cur && !!cur.resv,
+      removeErr: this.state.removeErr, removedMsg: this.state.removedMsg || false,
+      openNew: () => this.setState({ sel: { k: 'new' }, res: view, removedMsg: '' }),
+      close: () => this.setState({ sel: { k: 'none' }, removedMsg: '' }),
+      remove: () => { if (this.props.removerFalha ?? false) { this.setState({ removeErr: true }); return; }
+        this.setState({ slots: slots.filter((s) => s.id !== cur.id), sel: { k: 'new' }, res: cur.r, start: cur.a, end: cur.b, removeErr: false,
+          removedMsg: 'Slot das ' + cur.a + ' às ' + cur.b + ' removido ' + de(resName(cur.r)) + '.' }); },
+      checkin: setSt('CHECKED_IN'), complete: setSt('COMPLETED'),
+      setRes: (e) => this.setState({ res: e.target.value }),
+      setStart: (e) => this.setState({ start: e.target.value }), setEnd: (e) => this.setState({ end: e.target.value }) };
+  }
+}
+</script>
+</body>
+</html>

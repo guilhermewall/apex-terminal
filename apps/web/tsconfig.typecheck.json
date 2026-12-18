@@ -1,0 +1,6 @@
+{
+  // O `next build` reescreve o include do tsconfig.json com .next/types (gerado por ele). O
+  // typecheck roda em paralelo ao build no turbo, então não pode depender desses arquivos.
+  "extends": "./tsconfig.json",
+  "include": ["next-env.d.ts", "src", "test", "vitest.config.ts", "next.config.ts"]
+}

@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Apex Terminal — Nova reserva (celular)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0A2A5E}
+a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #C9A56A;outline-offset:2px}
+input,textarea{box-sizing:border-box;width:100%}
+.hs{scrollbar-width:none}.hs::-webkit-scrollbar{display:none}
+.mc{display:flex;gap:14px;align-items:center;padding:10px;background:#fff;border-radius:16px;text-decoration:none;color:#0F1B33;box-shadow:0 1px 0 #E1E6EF}
+.th{width:88px;height:88px;flex-shrink:0;border-radius:12px;background:#DCE5F3;color:#3B5A8F;display:flex;align-items:center;justify-content:center;font-size:11px;text-align:center;padding:6px;box-sizing:border-box}
+.f{display:flex;flex-direction:column;gap:6px}
+.f label{font-size:14px;font-weight:500}
+.in{height:50px;padding:0 14px;border:1px solid #D3DAE6;border-radius:12px;font:inherit;font-size:16px;color:#0F1B33;background:#fff}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; overflow: hidden; position: relative; display: flex; flex-direction: column; background: #F4F6FA; font-family: Geist, system-ui, sans-serif; color: #0F1B33">
+  <sc-if value="{{isForm}}" hint-placeholder-val="{{ true }}">
+    <div style="flex: 1; overflow-y: auto; display: flex; flex-direction: column">
+      <div style="position: relative; flex-shrink: 0">
+        <div data-picture-slot style="width: 100%; height: 200px; background: #DCE5F3; color: #3B5A8F; display: flex; align-items: center; justify-content: center; padding-bottom: 48px; box-sizing: border-box; font-size: 14px">Sala VIP Aurora — salão principal</div>
+        <a href="MobileList.dc.html" aria-label="Voltar para reservas" style="position: absolute; left: 14px; top: 14px; width: 44px; height: 44px; border-radius: 50%; background: #fff; color: #0F1B33; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 10px rgba(6,26,61,.2)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a>
+      </div>
+      <section aria-labelledby="mn-t" style="position: relative; margin: -56px 16px 0; padding: 18px 18px 16px; background: #fff; border-radius: 18px; box-shadow: 0 10px 30px rgba(10,42,94,.14); display: flex; flex-direction: column; gap: 10px">
+        <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 10px">
+          <div style="display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="font-size: 13px; color: #5A6478">Nova reserva</span><h1 id="mn-t" style="margin: 0; font-size: 24px; line-height: 1.1; font-weight: 600; letter-spacing: -0.02em">Sala VIP Aurora</h1></div>
+          <button type="button" onClick="{{toPick}}" style="flex-shrink: 0; min-height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid #D3DAE6; background: #fff; color: #0A2A5E; font: inherit; font-size: 14px; cursor: pointer">Trocar</button>
+        </div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap; font-size: 13px">
+          <span style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px; background: #EAF0FA; color: #0A2A5E"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M17 20v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2M10 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM21 20v-2a4 4 0 0 0-3-3.9M16 2.1a4 4 0 0 1 0 7.8"/></svg>Até 12 pessoas</span>
+          <span style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px; background: #EAF0FA; color: #0A2A5E"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Qua, 17 dez</span>
+        </div>
+      </section>
+      <form style="padding: 20px 16px 24px; display: flex; flex-direction: column; gap: 22px">
+        <fieldset style="margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 10px">
+          <legend style="padding: 0; margin-bottom: 10px; font-size: 17px; font-weight: 600">Horário</legend>
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+            <sc-for list="{{times}}" as="s" hint-placeholder-count="4">
+              <button type="button" disabled="{{s.disabled}}" aria-pressed="{{s.on}}" onClick="{{s.pick}}" style="{{s.style}}"><span style="font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums">{{s.time}}</span><span style="font-size: 12px">{{s.note}}</span></button>
+            </sc-for>
+          </div>
+        </fieldset>
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; background: #fff; border-radius: 14px; border: 1px solid {{paxBorder}}">
+            <div style="display: flex; flex-direction: column; gap: 2px"><span id="pax-l" style="font-size: 15px; font-weight: 600">Pessoas</span><span style="font-size: 13px; color: #5A6478">Passageiro e acompanhantes</span></div>
+            <div role="group" aria-labelledby="pax-l" style="display: flex; align-items: center; gap: 12px">
+              <button type="button" onClick="{{dec}}" aria-label="Menos uma pessoa" style="width: 44px; height: 44px; border-radius: 50%; border: 1px solid #D3DAE6; background: #fff; color: #0A2A5E; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+              <output aria-live="polite" aria-describedby="pax-e" style="min-width: 22px; text-align: center; font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums">{{pax}}</output>
+              <button type="button" onClick="{{inc}}" aria-label="Mais uma pessoa" style="width: 44px; height: 44px; border-radius: 50%; border: 1px solid #D3DAE6; background: #fff; color: #0A2A5E; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+            </div>
+          </div>
+          <sc-if value="{{over}}" hint-placeholder-val="{{ false }}"><span id="pax-e" style="font-size: 13px; color: #9E2B24">A Sala VIP Aurora recebe até 12 pessoas. Reduza o grupo ou escolha a Sala VIP Austral (até 20).</span></sc-if>
+        </div>
+        <fieldset style="margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 14px">
+          <legend style="padding: 0; margin-bottom: 4px; font-size: 17px; font-weight: 600">Passageiro principal</legend>
+          <p style="margin: 0 0 2px; font-size: 13px; line-height: 1.45; color: #5A6478">Quem responde pela reserva: passageiro, tripulante ou operador.</p>
+          <div class="f"><label for="mn-n">Nome completo</label><input id="mn-n" class="in" value="Beatriz Nogueira" autocomplete="name"></div>
+          <div class="f"><label for="mn-d">Documento</label><input id="mn-d" class="in" value="12.345.678" aria-invalid="true" aria-describedby="mn-de" style="border-color: #D6483D"><span id="mn-de" style="font-size: 13px; color: #9E2B24">Informe o CPF completo (11 dígitos) ou o número do passaporte.</span></div>
+          <div class="f"><label for="mn-e">E-mail para confirmação</label><input id="mn-e" class="in" type="email" value="beatriz@nogueira.aero" autocomplete="email"></div>
+          <div class="f"><label for="mn-t2">Matrícula da aeronave <span style="font-weight: 400; color: #5A6478">(opcional)</span></label><input id="mn-t2" class="in" value="PR-BNG" style="font-family: 'Geist Mono', monospace"></div>
+          <div class="f"><label for="mn-o">Observações <span style="font-weight: 400; color: #5A6478">(opcional)</span></label><textarea id="mn-o" rows="2" style="padding: 12px 14px; border: 1px solid #D3DAE6; border-radius: 12px; font: inherit; font-size: 16px; resize: none">Chegada prevista 14:45.</textarea></div>
+        </fieldset>
+        <p style="margin: 0; font-size: 14px; line-height: 1.5; color: #3B4559">A reserva entra como pendente. Um agente confirma o horário antes do embarque.</p>
+      </form>
+    </div>
+    <div style="padding: 12px 16px 22px; background: #fff; border-top: 1px solid #E1E6EF; display: flex; align-items: center; gap: 14px; flex-shrink: 0">
+      <div style="display: flex; flex-direction: column; flex-shrink: 0"><span style="font-size: 12px; color: #5A6478">17 dez, {{pax}} {{paxWord}}</span><span style="font-size: 22px; line-height: 1.1; font-weight: 700; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; color: #0A2A5E">{{chosen}}</span></div>
+      <sc-if value="{{ok}}" hint-placeholder-val="{{ true }}"><a href="MobileDetail.dc.html" style="flex: 1; height: 54px; display: flex; align-items: center; justify-content: center; border-radius: 14px; background: #0A2A5E; color: #fff; font-weight: 600; text-decoration: none">Criar reserva</a></sc-if>
+      <sc-if value="{{over}}" hint-placeholder-val="{{ false }}"><button type="button" disabled="{{ true }}" style="flex: 1; height: 54px; border-radius: 14px; border: 0; background: #E1E6EF; color: #5A6478; font: inherit; font-weight: 600">Reduza as pessoas</button></sc-if>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{isPick}}" hint-placeholder-val="{{ false }}">
+    <header style="background: #0A2A5E; padding: 10px 12px 20px; display: flex; flex-direction: column; gap: 4px; color: #fff; flex-shrink: 0">
+      <button type="button" onClick="{{toForm}}" style="display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 8px; border: 0; background: transparent; color: #C7D3E8; font: inherit; font-size: 14px; align-self: flex-start; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Voltar ao formulário</button>
+      <h1 style="margin: 0; padding: 0 8px; font-size: 28px; font-weight: 600; letter-spacing: -0.025em">Escolha o recurso</h1>
+      <p style="margin: 0; padding: 0 8px; font-size: 14px; color: #C7D3E8">Livres em 17 dez para {{pax}} {{paxWord}}.</p>
+    </header>
+    <div class="hs" style="display: flex; gap: 6px; padding: 14px 16px; overflow-x: auto; flex-shrink: 0">
+      <button type="button" aria-pressed="true" style="flex-shrink: 0; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid #0A2A5E; background: #0A2A5E; color: #fff; font: inherit; font-size: 14px">Todos</button>
+      <button type="button" aria-pressed="false" style="flex-shrink: 0; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid #D3DAE6; background: #fff; color: #3B4559; font: inherit; font-size: 14px">Sala VIP</button>
+      <button type="button" aria-pressed="false" style="flex-shrink: 0; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid #D3DAE6; background: #fff; color: #3B4559; font: inherit; font-size: 14px">Gate</button>
+      <button type="button" aria-pressed="false" style="flex-shrink: 0; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid #D3DAE6; background: #fff; color: #3B4559; font: inherit; font-size: 14px">Hangar</button>
+      <button type="button" aria-pressed="false" style="flex-shrink: 0; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid #D3DAE6; background: #fff; color: #3B4559; font: inherit; font-size: 14px">Serviços</button>
+    </div>
+    <div style="flex: 1; overflow-y: auto; padding: 0 16px 24px; display: flex; flex-direction: column; gap: 10px">
+      <a class="mc" href="MobileResource.dc.html">
+        <div data-picture-slot class="th" style="width: 88px; height: 88px">Sala VIP Aurora — salão principal</div>
+        <div style="display: flex; flex-direction: column; gap: 3px; min-width: 0"><span style="font-size: 12px; color: #5A6478">Sala VIP, até 12 pessoas</span><span style="font-size: 16px; font-weight: 600">Sala VIP Aurora</span><span style="font-size: 13px; color: #0F6B53">2 horários livres</span></div>
+      </a>
+      <a class="mc" href="MobileResource.dc.html">
+        <div data-picture-slot class="th" style="width: 88px; height: 88px">Sala VIP Boreal — sala reservada</div>
+        <div style="display: flex; flex-direction: column; gap: 3px; min-width: 0"><span style="font-size: 12px; color: #5A6478">Sala VIP, até 6 pessoas</span><span style="font-size: 16px; font-weight: 600">Sala VIP Boreal</span><span style="font-size: 13px; color: #0F6B53">3 horários livres</span></div>
+      </a>
+      <a class="mc" href="MobileResource.dc.html">
+        <div data-picture-slot class="th" style="width: 88px; height: 88px">Gate E2 — acesso ao pátio</div>
+        <div style="display: flex; flex-direction: column; gap: 3px; min-width: 0"><span style="font-size: 12px; color: #5A6478">Gate, até 16 pessoas</span><span style="font-size: 16px; font-weight: 600">Gate E2</span><span style="font-size: 13px; color: #0F6B53">3 horários livres</span></div>
+      </a>
+      <a class="mc" href="MobileResource.dc.html">
+        <div data-picture-slot class="th" style="width: 88px; height: 88px">Hangar 3 — vista interna</div>
+        <div style="display: flex; flex-direction: column; gap: 3px; min-width: 0"><span style="font-size: 12px; color: #5A6478">Hangar, 1 aeronave até Global 7500</span><span style="font-size: 16px; font-weight: 600">Hangar 3</span><span style="font-size: 13px; color: #0F6B53">1 horário livre</span></div>
+      </a>
+      <a class="mc" href="MobileResource.dc.html">
+        <div class="th" style="background: #EAF0FA; color: #0A2A5E"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h14M5 10h10M15 8l3 3v6a1.5 1.5 0 0 0 3 0V9l-3-3"/></svg></div>
+        <div style="display: flex; flex-direction: column; gap: 3px; min-width: 0"><span style="font-size: 12px; color: #5A6478">Serviço, Jet A-1</span><span style="font-size: 16px; font-weight: 600">Abastecimento no pátio</span><span style="font-size: 13px; color: #0F6B53">5 horários livres</span></div>
+      </a>
+      <a class="mc" href="MobileResource.dc.html">
+        <div class="th" style="background: #EAF0FA; color: #0A2A5E"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17h18M5 17a7 7 0 0 1 14 0M12 8V6M10 6h4M2 20h20"/></svg></div>
+        <div style="display: flex; flex-direction: column; gap: 3px; min-width: 0"><span style="font-size: 12px; color: #5A6478">Serviço de bordo</span><span style="font-size: 16px; font-weight: 600">Catering no Hangar 3</span><span style="font-size: 13px; color: #0F6B53">2 horários livres</span></div>
+      </a>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"etapa":{"editor":"enum","options":["formulário","escolher recurso"],"default":"formulário"},"pessoas":{"editor":"int","min":1,"max":30,"default":3},"$preview":{"width":390,"height":844}}'>
+const TIMES = [['13:00–14:00', 'livre'], ['15:00–16:00', 'livre'], ['17:00–18:00', 'ocupado'], ['19:30–20:30', 'ocupado']];
+const CAP = 12;
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { step: null, sel: '15:00–16:00', pax: null }; }
+  renderVals() {
+    const step = this.state.step ?? ((this.props.etapa ?? 'formulário') === 'formulário' ? 'form' : 'pick');
+    const pax = this.state.pax ?? this.props.pessoas ?? 3;
+    const sel = this.state.sel;
+    const over = pax > CAP;
+    const times = TIMES.map(([time, st]) => {
+      const busy = st === 'ocupado', on = time === sel;
+      return { time, disabled: busy, on: on ? 'true' : 'false', note: busy ? 'Já confirmado' : (on ? 'Selecionado' : 'Disponível'),
+        pick: () => this.setState({ sel: time }),
+        style: 'display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:58px;padding:9px 12px;border-radius:12px;font:inherit;text-align:left;' +
+          (busy ? 'background:#F4F6FA;color:#7C869A;border:1px dashed #D3DAE6;text-decoration:line-through' :
+           on ? 'background:#0A2A5E;color:#fff;border:1px solid #0A2A5E;box-shadow:0 0 0 3px #C9A56A;cursor:pointer' : 'background:#fff;color:#0F1B33;border:1px solid #D3DAE6;cursor:pointer') };
+    });
+    return { isForm: step === 'form', isPick: step === 'pick', times, pax, over, ok: !over,
+      paxWord: pax === 1 ? 'pessoa' : 'pessoas', paxBorder: over ? '#D6483D' : '#E1E6EF',
+      chosen: sel.split('–')[0],
+      toPick: () => this.setState({ step: 'pick' }), toForm: () => this.setState({ step: 'form' }),
+      dec: () => this.setState({ pax: Math.max(1, pax - 1) }), inc: () => this.setState({ pax: Math.min(30, pax + 1) }) };
+  }
+}
+</script>
+</body>
+</html>

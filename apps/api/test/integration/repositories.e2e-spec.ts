@@ -324,7 +324,12 @@ describe('repositórios Prisma e read models', () => {
       await seedReservation(prisma, pendingOnly.id, adminId, { status: 'PENDING' });
       await seedReservation(prisma, cancelledOnly.id, adminId, { status: 'CANCELLED' });
 
-      const result = await availability.listFree({ date: day, now, partySize: 50 });
+      const result = await availability.listByDay({
+        date: day,
+        now,
+        partySize: 50,
+        availability: 'free',
+      });
 
       const ids = result.map((r) => r.slot.id.toString());
       expect(ids).toEqual([free.id, pendingOnly.id, cancelledOnly.id]);
@@ -332,7 +337,8 @@ describe('repositórios Prisma e read models', () => {
       expect(ids).not.toContain(removed.id);
       expect(ids).not.toContain(occupied.id);
       // Read model público: só slot e recurso, nada de reserva ou passageiro.
-      expect(Object.keys(result[0]!).sort()).toEqual(['resource', 'slot']);
+      expect(Object.keys(result[0]!).sort()).toEqual(['available', 'resource', 'slot']);
+      expect(result.every((r) => r.available)).toBe(true);
     });
 
     it('filtra por tipo, recurso e capacidade (null mantém)', async () => {
@@ -347,8 +353,10 @@ describe('repositórios Prisma e read models', () => {
         await seedSlot(prisma, r.id, adminId, '2030-01-15T14:00:00Z', '2030-01-15T15:00:00Z');
       }
 
-      const names = async (q: Partial<Parameters<typeof availability.listFree>[0]>) =>
-        (await availability.listFree({ date: day, now, ...q })).map((r) => r.resource.name);
+      const names = async (q: Partial<Parameters<typeof availability.listByDay>[0]>) =>
+        (await availability.listByDay({ date: day, now, availability: 'free', ...q })).map(
+          (r) => r.resource.name,
+        );
 
       expect(await names({ partySize: 10 })).toEqual(['Abastecimento', 'Grande']);
       expect(await names({ resourceType: 'FUEL' })).toEqual(['Abastecimento']);
@@ -373,12 +381,92 @@ describe('repositórios Prisma e read models', () => {
         '2026-12-17T11:00:00Z',
       );
 
-      const result = await availability.listFree({
+      const result = await availability.listByDay({
         date: '2026-12-17',
         now: new Date('2026-12-16T00:00:00Z'),
+        availability: 'free',
       });
 
       expect(result.map((r) => r.slot.id.toString())).toEqual([sameDayLate.id, inside.id]);
+    });
+
+    it('availability "all" devolve também os ocupantes, com available false, sem expor reserva', async () => {
+      const resource = await seedResource(prisma);
+      const free = await seedSlot(
+        prisma,
+        resource.id,
+        adminId,
+        '2030-01-15T13:00:00Z',
+        '2030-01-15T14:00:00Z',
+      );
+      const occupied = await seedSlot(
+        prisma,
+        resource.id,
+        adminId,
+        '2030-01-15T15:00:00Z',
+        '2030-01-15T16:00:00Z',
+      );
+      const started = await seedSlot(
+        prisma,
+        resource.id,
+        adminId,
+        '2029-12-31T10:00:00Z',
+        '2030-01-15T10:00:00Z',
+      );
+      await seedReservation(prisma, occupied.id, adminId, { status: 'CONFIRMED' });
+      await seedReservation(prisma, free.id, adminId, { status: 'PENDING' });
+
+      const result = await availability.listByDay({ date: day, now, availability: 'all' });
+
+      expect(result.map((r) => [r.slot.id.toString(), r.available])).toEqual([
+        [free.id, true],
+        [occupied.id, false],
+      ]);
+      expect(result.map((r) => r.slot.id.toString())).not.toContain(started.id);
+      expect(Object.keys(result[0]!).sort()).toEqual(['available', 'resource', 'slot']);
+    });
+
+    it('findById devolve slot, recurso e available; removido e malformado dão null', async () => {
+      const resource = await seedResource(prisma);
+      const free = await seedSlot(
+        prisma,
+        resource.id,
+        adminId,
+        '2030-01-15T13:00:00Z',
+        '2030-01-15T14:00:00Z',
+      );
+      const occupied = await seedSlot(
+        prisma,
+        resource.id,
+        adminId,
+        '2030-01-15T15:00:00Z',
+        '2030-01-15T16:00:00Z',
+      );
+      const started = await seedSlot(
+        prisma,
+        resource.id,
+        adminId,
+        '2029-12-31T10:00:00Z',
+        '2030-01-15T10:00:00Z',
+      );
+      const removed = await seedSlot(
+        prisma,
+        resource.id,
+        adminId,
+        '2030-01-15T17:00:00Z',
+        '2030-01-15T18:00:00Z',
+        new Date(),
+      );
+      await seedReservation(prisma, occupied.id, adminId, { status: 'COMPLETED' });
+
+      const found = await availability.findById(free.id, now);
+      expect(found?.resource.id.toString()).toBe(resource.id);
+      expect(found?.available).toBe(true);
+      expect((await availability.findById(occupied.id, now))?.available).toBe(false);
+      expect((await availability.findById(started.id, now))?.available).toBe(false);
+      expect(await availability.findById(removed.id, now)).toBeNull();
+      expect(await availability.findById('nao-e-uuid', now)).toBeNull();
+      expect(await availability.findById('0b7e5c34-6f3c-4a43-9f75-2f1d5b7b7c11', now)).toBeNull();
     });
 
     it('ordena por início e depois pelo nome do recurso, com acentos em pt-BR', async () => {
@@ -391,7 +479,7 @@ describe('repositórios Prisma e read models', () => {
       await seedSlot(prisma, agora.id, adminId, '2030-01-15T14:00:00Z', '2030-01-15T15:00:00Z');
       await seedSlot(prisma, early.id, adminId, '2030-01-15T13:00:00Z', '2030-01-15T14:00:00Z');
 
-      const result = await availability.listFree({ date: day, now });
+      const result = await availability.listByDay({ date: day, now, availability: 'free' });
 
       expect(result.map((r) => r.resource.name)).toEqual(['Zulu', 'Ágora', 'Aurora', 'Zênite']);
     });
