@@ -690,6 +690,8 @@ describe('slots', () => {
           status: 'PENDING',
           pendingCount: 2,
           reservationId: null,
+          createdAt: pendingSlot.createdAt.toISOString(),
+          createdBy: { id: admin.id, name: admin.name },
         },
         {
           id: confirmedSlot.id,
@@ -698,6 +700,8 @@ describe('slots', () => {
           status: 'CONFIRMED',
           pendingCount: 1,
           reservationId: occupant.id,
+          createdAt: confirmedSlot.createdAt.toISOString(),
+          createdBy: { id: admin.id, name: admin.name },
         },
         {
           id: freeSlot.id,
@@ -706,6 +710,8 @@ describe('slots', () => {
           status: 'FREE',
           pendingCount: 0,
           reservationId: null,
+          createdAt: freeSlot.createdAt.toISOString(),
+          createdBy: { id: admin.id, name: admin.name },
         },
       ]);
     });

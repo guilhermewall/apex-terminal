@@ -531,6 +531,37 @@ describe('repositórios Prisma e read models', () => {
       ]);
     });
 
+    it('traz o nome do criador do slot e cai em "Usuário removido" quando ele não existe mais', async () => {
+      const resource = await seedResource(prisma, { name: 'Sala Aurora' });
+      const author = await seedUser(prisma, { name: 'Paulo Reis' });
+      await seedSlot(
+        prisma,
+        resource.id,
+        author.id,
+        '2030-01-15T14:00:00Z',
+        '2030-01-15T15:00:00Z',
+      );
+      const orphan = await seedSlot(
+        prisma,
+        resource.id,
+        adminId,
+        '2030-01-15T15:00:00Z',
+        '2030-01-15T16:00:00Z',
+      );
+      // Sem FK no banco que impeça: simula o criador removido apagando a linha do usuário.
+      await prisma.$executeRawUnsafe('ALTER TABLE "Slot" DISABLE TRIGGER ALL');
+      await prisma.user.delete({ where: { id: adminId } });
+      await prisma.$executeRawUnsafe('ALTER TABLE "Slot" ENABLE TRIGGER ALL');
+
+      const rows = await board.board('2030-01-15');
+
+      expect(rows[0]!.slots.map((s) => s.createdByName)).toEqual([
+        'Paulo Reis',
+        'Usuário removido',
+      ]);
+      expect(orphan.createdById).toBe(adminId);
+    });
+
     it('devolve o formato cru, sem slots removidos nem de outro dia, e inclui recursos sem slots', async () => {
       const withSlots = await seedResource(prisma, { slug: 'b', name: 'Beta', type: 'GATE' });
       await seedResource(prisma, { slug: 'a', name: 'Alfa', type: 'GATE' });
@@ -550,7 +581,12 @@ describe('repositórios Prisma e read models', () => {
       expect(rows.map((r) => r.resource.name)).toEqual(['Alfa', 'Beta']);
       expect(rows[0]!.slots).toEqual([]);
       expect(rows[1]!.slots).toHaveLength(1);
-      expect(Object.keys(rows[1]!.slots[0]!).sort()).toEqual(['reservations', 'slot']);
+      expect(Object.keys(rows[1]!.slots[0]!).sort()).toEqual([
+        'createdByName',
+        'reservations',
+        'slot',
+      ]);
+      expect(rows[1]!.slots[0]!.createdByName).toBe('Admin Apex');
     });
 
     it('ordena recursos por tipo e nome (pt-BR) e slots por início', async () => {

@@ -15,6 +15,8 @@ export class SlotBoardPresenter {
           status: entry.status,
           pendingCount: entry.pendingCount,
           reservationId: entry.reservationId,
+          createdAt: entry.slot.createdAt.toISOString(),
+          createdBy: { id: entry.slot.createdBy, name: entry.createdByName },
         })),
       })),
     };

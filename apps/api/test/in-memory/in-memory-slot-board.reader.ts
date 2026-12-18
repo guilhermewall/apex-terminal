@@ -1,5 +1,6 @@
 import { saoPauloDayRange } from '@/core/time/sao-paulo-day';
 import {
+  REMOVED_USER_NAME,
   SlotBoardReader,
   type SlotBoardRawRow,
 } from '@/modules/slots/domain/slot/application/repositories/slot-board.reader';
@@ -15,6 +16,7 @@ export class InMemorySlotBoardReader extends SlotBoardReader {
     private readonly slots: InMemorySlotsRepository,
     private readonly resources: InMemoryResourcesRepository,
     private readonly reservations: InMemoryReservationsRepository,
+    private readonly creatorNames: ReadonlyMap<string, string> = new Map(),
   ) {
     super();
   }
@@ -43,6 +45,7 @@ export class InMemorySlotBoardReader extends SlotBoardReader {
           reservations: reservations
             .filter((r) => r.slotId === slot.id.toString())
             .map((r) => ({ id: r.id.toString(), status: r.status })),
+          createdByName: this.creatorNames.get(slot.createdBy) ?? REMOVED_USER_NAME,
         })),
     }));
   }
