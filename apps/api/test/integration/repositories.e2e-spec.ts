@@ -530,6 +530,7 @@ describe('repositórios Prisma e read models', () => {
           completedBy: completer!.id,
           cancelledBy: canceller!.id,
           cancellationReason: 'Passageiro desistiu',
+          cancellationCause: 'USER',
           createdAt: new Date('2026-12-17T12:00:00.123Z'),
           updatedAt: new Date('2026-12-17T13:00:00.456Z'),
           confirmedAt: new Date('2026-12-17T12:10:00.000Z'),

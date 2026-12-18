@@ -129,7 +129,10 @@ describe('constraints do banco e unidade de trabalho', () => {
     it('banco aceita CONFIRMED depois que o ocupante anterior foi CANCELLED', async () => {
       const slot = await makeSlot(at('09:00'), at('10:00'));
       const first = await makeReservation(slot.id, 'CONFIRMED');
-      await prisma.reservation.update({ where: { id: first.id }, data: { status: 'CANCELLED' } });
+      await prisma.reservation.update({
+        where: { id: first.id },
+        data: { status: 'CANCELLED', cancellationCause: 'USER' },
+      });
       await expect(makeReservation(slot.id, 'CONFIRMED')).resolves.toBeDefined();
     });
 
@@ -303,6 +306,41 @@ describe('constraints do banco e unidade de trabalho', () => {
         prisma.idempotencyKey.count(),
       ]);
       expect(counts).toEqual([0, 0, 0, 0, 0, 0, 0]);
+    });
+  });
+
+  describe('reservation_cancellation_cause_consistent', () => {
+    const base = (slotId: string, over: Record<string, unknown>) =>
+      prisma.reservation.create({
+        data: {
+          code: `APX-${randomUUID().slice(0, 8).toUpperCase()}`,
+          slotId,
+          passengerName: 'Fulano',
+          passengerDocument: '12345678909',
+          passengerEmail: 'f@x.dev',
+          createdById: userId,
+          ...over,
+        },
+      });
+
+    it('banco recusa CANCELLED sem causa e causa em reserva que não está cancelada', async () => {
+      const slot = await makeSlot(at('09:00'), at('10:00'));
+
+      await expect(base(slot.id, { status: 'CANCELLED' })).rejects.toThrow(
+        /reservation_cancellation_cause_consistent/,
+      );
+      await expect(base(slot.id, { status: 'PENDING', cancellationCause: 'USER' })).rejects.toThrow(
+        /reservation_cancellation_cause_consistent/,
+      );
+    });
+
+    it('banco aceita CANCELLED com causa e as demais sem causa', async () => {
+      const slot = await makeSlot(at('09:00'), at('10:00'));
+
+      await expect(
+        base(slot.id, { status: 'CANCELLED', cancellationCause: 'SLOT_CONFLICT' }),
+      ).resolves.toBeDefined();
+      await expect(base(slot.id, { status: 'PENDING' })).resolves.toBeDefined();
     });
   });
 

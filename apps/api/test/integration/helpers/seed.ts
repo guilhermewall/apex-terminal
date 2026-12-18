@@ -91,6 +91,8 @@ export function seedReservation(
       passengerDocument: '52998224725',
       passengerEmail: 'maria@example.com',
       createdById,
+      // CHECK do banco: a causa existe se, e somente se, a reserva está cancelada.
+      ...(over.status === 'CANCELLED' ? { cancellationCause: 'USER' as const } : {}),
       ...over,
     },
   });
