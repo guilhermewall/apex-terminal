@@ -12,6 +12,7 @@ import { PanelFocus } from '@/components/admin/panel/panel-focus';
 import { PanelSheet } from '@/components/admin/panel/panel-sheet';
 import { feedbackId, noticeId } from '@/components/admin/panel/styles';
 import { AdminFeedbackProvider, NoteCleanup } from '@/components/admin/panel-feedback';
+import { ScrollToPanel } from '@/components/admin/panel/scroll-to-panel';
 import type { LiveProposalProps } from '@/components/admin/live-proposal';
 import { roleLabel } from '@/components/shell/user-identity';
 import { buildBoardView, type BoardView } from '@/lib/admin/board';
@@ -252,6 +253,13 @@ async function DesktopData({
           targetId={PANEL_HEADING_ID.aside}
           containerId={PANEL_CONTAINER_ID}
           feedbackIds={[feedbackId('aside'), noticeId('aside'), 'aside-ns-err']}
+        />
+        {/* Pedido do usuário (sem protótipo): no desktop empilhado, a seta leva ao painel. */}
+        <ScrollToPanel
+          selectionKey={selectionKey(selection)}
+          panelId={PANEL_CONTAINER_ID}
+          headingId={PANEL_HEADING_ID.aside}
+          label={panel.kind === 'new' ? 'Ver novo slot' : 'Ver detalhes do slot'}
         />
       </aside>
     </>
