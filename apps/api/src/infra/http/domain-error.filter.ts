@@ -1,0 +1,121 @@
+import { ErrorCode, type ErrorResponse } from '@apex/contracts';
+import {
+  type ArgumentsHost,
+  Catch,
+  type ExceptionFilter,
+  HttpException,
+  Injectable,
+} from '@nestjs/common';
+import type { Request, Response } from 'express';
+import { PinoLogger } from 'nestjs-pino';
+import { isLockTimeout } from '@/infra/database/prisma-errors';
+import { DomainErrorHttpException } from './domain-error-http.exception';
+import { errorStatusMap } from './error-status.map';
+
+const MESSAGES = {
+  [ErrorCode.UNAUTHENTICATED]: 'Autenticação necessária.',
+  [ErrorCode.FORBIDDEN_ACTION]: 'Você não tem permissão para esta ação.',
+  [ErrorCode.RESOURCE_NOT_FOUND]: 'Recurso não encontrado.',
+  [ErrorCode.RATE_LIMITED]: 'Muitas tentativas. Aguarde um instante e tente novamente.',
+  [ErrorCode.CONCURRENT_OPERATION]:
+    'Outra operação está em andamento neste horário. Tente novamente.',
+  [ErrorCode.INTERNAL_ERROR]: 'Erro interno. Tente novamente em instantes.',
+  malformed: 'Requisição malformada.',
+  invalid: 'Requisição inválida.',
+} as const;
+
+interface Rendered {
+  status: number;
+  body: unknown;
+}
+
+const envelope = (code: ErrorCode, message: string, status = errorStatusMap[code]): Rendered => ({
+  status,
+  body: { statusCode: status, code, message } satisfies ErrorResponse,
+});
+
+/** Erros do body-parser/http-errors (JSON malformado, payload grande) trazem status 4xx e `expose`. */
+function clientErrorStatus(error: unknown): number | undefined {
+  if (typeof error !== 'object' || error === null) return undefined;
+  const { status, statusCode, expose } = error as Record<string, unknown>;
+  const value = typeof status === 'number' ? status : statusCode;
+  return expose === true && typeof value === 'number' && value >= 400 && value < 500
+    ? value
+    : undefined;
+}
+
+function fromStatus(status: number): Rendered {
+  switch (status) {
+    case 401:
+      return envelope(ErrorCode.UNAUTHENTICATED, MESSAGES.UNAUTHENTICATED);
+    case 403:
+      return envelope(ErrorCode.FORBIDDEN_ACTION, MESSAGES.FORBIDDEN_ACTION);
+    // O catálogo não tem um NOT_FOUND genérico: rota inexistente é um recurso inexistente.
+    case 404:
+      return envelope(ErrorCode.RESOURCE_NOT_FOUND, MESSAGES.RESOURCE_NOT_FOUND);
+    case 429:
+      return envelope(ErrorCode.RATE_LIMITED, MESSAGES.RATE_LIMITED);
+    case 400:
+      return envelope(ErrorCode.VALIDATION_ERROR, MESSAGES.malformed, 400);
+    default:
+      return envelope(ErrorCode.VALIDATION_ERROR, MESSAGES.invalid, status);
+  }
+}
+
+/**
+ * Filtro global: todo erro sai no formato único `{ statusCode, code, message, fields? }`.
+ * Mensagem de erro desconhecido, stack e SQL nunca chegam ao cliente: ficam só no log.
+ */
+@Catch()
+@Injectable()
+export class DomainErrorFilter implements ExceptionFilter {
+  constructor(private readonly logger: PinoLogger) {}
+
+  catch(exception: unknown, host: ArgumentsHost): void {
+    const http = host.switchToHttp();
+    const request = http.getRequest<Request & { id?: unknown }>();
+    const { status, body } = this.render(exception, request);
+    http.getResponse<Response>().status(status).json(body);
+  }
+
+  private render(exception: unknown, request: Request & { id?: unknown }): Rendered {
+    if (exception instanceof DomainErrorHttpException) {
+      const { code, message, fields } = exception.domainError;
+      const status = errorStatusMap[code];
+      const body: ErrorResponse = { statusCode: status, code, message };
+      if (fields) body.fields = fields;
+      if (status >= 500) this.logUnexpected(exception.domainError, request);
+      return { status, body };
+    }
+
+    if (isLockTimeout(exception)) {
+      this.logger.warn({ err: exception, requestId: request.id }, 'Lock timeout (55P03)');
+      return envelope(ErrorCode.CONCURRENT_OPERATION, MESSAGES.CONCURRENT_OPERATION);
+    }
+
+    if (exception instanceof HttpException) {
+      const status = exception.getStatus();
+      if (status >= 500) {
+        const response = exception.getResponse();
+        // Sondas (/health) devolvem o corpo do próprio contrato, sem reescrita.
+        if (status === 503 && typeof response === 'object') return { status, body: response };
+        this.logUnexpected(exception, request);
+        return envelope(ErrorCode.INTERNAL_ERROR, MESSAGES.INTERNAL_ERROR, status);
+      }
+      return fromStatus(status);
+    }
+
+    const clientStatus = clientErrorStatus(exception);
+    if (clientStatus) return fromStatus(clientStatus);
+
+    this.logUnexpected(exception, request);
+    return envelope(ErrorCode.INTERNAL_ERROR, MESSAGES.INTERNAL_ERROR);
+  }
+
+  private logUnexpected(error: unknown, request: Request & { id?: unknown }): void {
+    this.logger.error(
+      { err: error, requestId: request.id, method: request.method, url: request.url },
+      'Erro não tratado',
+    );
+  }
+}

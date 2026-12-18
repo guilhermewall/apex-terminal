@@ -1,7 +1,8 @@
 import { Controller, Get, ServiceUnavailableException } from '@nestjs/common';
 import { PrismaService } from '@/infra/database/prisma.service';
+import { Public } from '@/infra/http/auth/public.decorator';
 
-// TODO(Tarefa 12): marcar com @Public() quando o JwtAuthGuard global existir (ainda não há decorator).
+@Public()
 @Controller('health')
 export class HealthController {
   constructor(private readonly prisma: PrismaService) {}

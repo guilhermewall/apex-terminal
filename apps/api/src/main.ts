@@ -6,17 +6,14 @@ async function bootstrap() {
   loadDotenvFile();
   const env = loadEnv(process.env);
 
-  const [{ NestFactory }, { default: helmet }, { Logger }, { AppModule }] = await Promise.all([
+  const [{ NestFactory }, { configureApp }, { AppModule }] = await Promise.all([
     import('@nestjs/core'),
-    import('helmet'),
-    import('nestjs-pino'),
+    import('./infra/http/configure-app'),
     import('./app.module'),
   ]);
 
   const app = await NestFactory.create(AppModule, { bufferLogs: true });
-  app.useLogger(app.get(Logger));
-  app.use(helmet());
-  app.enableCors({ origin: env.CORS_ORIGIN, credentials: true });
+  configureApp(app);
   await app.listen(env.PORT);
 }
 
