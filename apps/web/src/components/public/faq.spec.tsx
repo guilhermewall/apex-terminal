@@ -46,7 +46,7 @@ const SHORT = [
   ],
   [
     'Preciso de conta para ver horários?',
-    'Não. Para reservar, entre com a conta criada pela administração; você volta ao horário que escolheu.',
+    'Não. As reservas são feitas pela equipe do terminal; fale com a recepção ou com o seu operador.',
   ],
 ] as const;
 
