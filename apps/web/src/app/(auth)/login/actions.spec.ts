@@ -187,6 +187,12 @@ describe('loginAction: sucesso', () => {
       maxAge: 604_800,
     });
     expect(result).toEqual({ redirectedTo: '/reservations/new?slotId=abc' });
+    // A marca de "já tentei reler os cookies" do middleware não sobrevive a um login novo.
+    expect(cookieSet).toHaveBeenCalledWith(
+      'apex_rr',
+      '',
+      expect.objectContaining({ maxAge: 0, path: '/', httpOnly: true }),
+    );
   });
 
   it('next ausente ou malicioso vai para /reservations', async () => {
@@ -200,5 +206,9 @@ describe('loginAction: sucesso', () => {
     expect(await run({ email: 'agent@apex.dev', password: PASSWORD, next: '/\\evil.com' })).toEqual(
       { redirectedTo: '/reservations' },
     );
+    // Segmentos de ponto: o parser de URL transformaria em "//evil.com".
+    expect(
+      await run({ email: 'agent@apex.dev', password: PASSWORD, next: '/..//evil.com' }),
+    ).toEqual({ redirectedTo: '/reservations' });
   });
 });

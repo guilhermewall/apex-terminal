@@ -190,6 +190,12 @@ describe('handleMiddleware: REFRESH_TOKEN_ROTATED (Foco 2, outra aba renovou pri
     expect(setCookie(res)).not.toMatch(/apex_(at|rt)=/);
   });
 
+  it('todo refresh bem-sucedido apaga a marca de tentativa, mesmo sem ela no request', async () => {
+    fetchMock.mockResolvedValueOnce(json(await tokensBody()));
+    const res = await handleMiddleware(request('/reservations', { apex_rt: 'rt' }), deps());
+    expect(res.cookies.get('apex_rr')).toMatchObject({ value: '', maxAge: 0, path: '/' });
+  });
+
   it('o refresh bem-sucedido depois limpa a marca de tentativa', async () => {
     fetchMock.mockResolvedValueOnce(json(await tokensBody()));
     const res = await handleMiddleware(
@@ -283,6 +289,14 @@ describe('handleMiddleware: /login', () => {
       deps(),
     );
     expect(location(res)).toBe('http://web.test/reservations/new?slotId=abc');
+  });
+
+  it('com sessão válida e next com segmentos de ponto (/..//evil.com) fica no site', async () => {
+    const res = await handleMiddleware(
+      request('/login?next=%2F..%2F%2Fevil.com', { apex_at: await sign(600) }),
+      deps(),
+    );
+    expect(location(res)).toBe('http://web.test/reservations');
   });
 
   it('sem sessão segue, mesmo com refresh, sem gastar rotação', async () => {
