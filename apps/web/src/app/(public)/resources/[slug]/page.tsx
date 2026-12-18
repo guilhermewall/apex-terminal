@@ -53,7 +53,7 @@ function CapacityIcon({ resource, size }: { resource: ResourceResponse; size: nu
 
 /**
  * Galeria do recurso (ResourceGallery.dc.html no desktop, tweak `visitante`; MobileResource.dc.html
- * no celular). Página própria, não intercepting route (Plano 3, Tarefa 5): um segundo caminho de
+ * no celular). Página própria, não intercepting route (README, "Decisões e desvios → Web"): um segundo caminho de
  * navegação RSC ficaria sujeito ao travamento de produção documentado. Sem `loading.tsx` no
  * segmento de propósito: com ele a resposta começa a ser transmitida (200) antes do `notFound()`,
  * e um slug desconhecido não sairia como 404 de verdade. Sem cabeçalho nem rodapé

@@ -23,7 +23,7 @@ type CardProps = {
 /**
  * Card do recurso no desktop (NewReservation.dc.html:17-18,65-104): capa 16:10 (serviço: ícone em
  * fundo tint) com o chip de capacidade, e 14/16/16 de respiro com tipo e local 13px, nome 17px 600
- * e a disponibilidade 14px. No protótipo o card leva à Galeria (Plano 3); aqui ele escolhe o
+ * e a disponibilidade 14px. No protótipo o card leva à Galeria; aqui ele escolhe o
  * recurso, então é um botão com `aria-pressed`, e o escolhido ganha o contorno navy de 2px.
  * Quem não comporta o grupo esmaece (.6) e diz "Pequena para N pessoas".
  */
