@@ -95,7 +95,7 @@ pnpm --filter @apex/web dev  # só o web, em http://localhost:3000
 pnpm dev                     # API (:3333) e web (:3000) juntos, via turbo
 ```
 
-O `pnpm setup` **copia** `JWT_SECRET` e `BFF_SHARED_SECRET` do `apps/api/.env` para o `apps/web/.env`: a API valida os dois e o web precisa dos mesmos valores (o web verifica os access tokens e assina as chamadas à API com eles). `API_URL` sai da `PORT` da API. Se o `apps/web/.env` já existe com um segredo diferente do da API, o `pnpm setup` avisa e não sobrescreve.
+O `pnpm setup` **copia** `JWT_SECRET`, `BFF_SHARED_SECRET` e `REVALIDATE_SECRET` do `apps/api/.env` para o `apps/web/.env`: a API valida/usa os três e o web precisa dos mesmos valores (o web verifica os access tokens, assina as chamadas à API com os dois primeiros e confere o terceiro no webhook `POST /api/revalidate`). `API_URL` sai da `PORT` da API. Se o `apps/web/.env` já existe com um segredo diferente do da API, o `pnpm setup` avisa e não sobrescreve.
 
 Como a API, o web **não sobe com a configuração inválida**: o boot lista todas as chaves ruins, o motivo e como resolver. Nenhuma variável tem prefixo `NEXT_PUBLIC_`.
 
@@ -104,6 +104,7 @@ Como a API, o web **não sobe com a configuração inválida**: o boot lista tod
 | `API_URL`           | **obrigatória**               | URL da API, chamada só pelo servidor do Next (`http://localhost:3333`).                  |
 | `JWT_SECRET`        | **obrigatória** (copiada)     | Verifica os access tokens no middleware (mínimo 32). Igual ao da API.                    |
 | `BFF_SHARED_SECRET` | **obrigatória** (copiada)     | Enviado no header `x-apex-bff-secret` para a API confiar no IP do cliente (mín. 32). Igual ao da API. |
+| `REVALIDATE_SECRET` | **obrigatória** (copiada)     | Header `x-apex-revalidate-secret` que a API envia ao `POST /api/revalidate` para invalidar o cache público (mín. 16). Igual ao da API. |
 | `WEB_URL`           | **obrigatória**               | URL pública do web (`http://localhost:3000`).                                            |
 | `NODE_ENV`          | `development`                 | `development`, `test` ou `production`.                                                   |
 

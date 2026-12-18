@@ -6,6 +6,7 @@ const valid = {
   API_URL: 'http://localhost:3333',
   JWT_SECRET: SECRET,
   BFF_SHARED_SECRET: 'b'.repeat(32),
+  REVALIDATE_SECRET: 'c'.repeat(16),
   WEB_URL: 'http://localhost:3000',
 };
 
@@ -25,7 +26,13 @@ describe('parseWebEnv', () => {
   it('acusa todas as chaves ausentes de uma vez, com o motivo', () => {
     const message = failure({});
 
-    for (const key of ['API_URL', 'JWT_SECRET', 'BFF_SHARED_SECRET', 'WEB_URL']) {
+    for (const key of [
+      'API_URL',
+      'JWT_SECRET',
+      'BFF_SHARED_SECRET',
+      'REVALIDATE_SECRET',
+      'WEB_URL',
+    ]) {
       expect(message).toContain(`• ${key}:`);
     }
     expect(message).toContain('obrigatória e não foi definida.');
@@ -47,6 +54,23 @@ describe('parseWebEnv', () => {
 
     expect(message).toContain(`• ${key}: ainda é o placeholder __GENERATE__ do .env.example.`);
     expect(message).not.toContain('mínimo 32');
+  });
+
+  it('exige no mínimo 16 caracteres em REVALIDATE_SECRET (como a API)', () => {
+    expect(failure({ ...valid, REVALIDATE_SECRET: 'curto' })).toContain(
+      '• REVALIDATE_SECRET: deve ter no mínimo 16 caracteres.',
+    );
+    expect(parseWebEnv({ ...valid, REVALIDATE_SECRET: 'd'.repeat(16) }).ok).toBe(true);
+  });
+
+  it('recusa o placeholder __GENERATE__ em REVALIDATE_SECRET', () => {
+    const message = failure({ ...valid, REVALIDATE_SECRET: '__GENERATE__' });
+
+    expect(message).toContain(
+      '• REVALIDATE_SECRET: ainda é o placeholder __GENERATE__ do .env.example.',
+    );
+    expect(message).toContain('O que é:');
+    expect(message).toContain('Como resolver:');
   });
 
   it.each(['API_URL', 'WEB_URL'])('exige que %s seja uma URL', (key) => {

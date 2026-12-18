@@ -112,7 +112,7 @@ export function mergeMissingKeys(example, existing, generate = generateSecret) {
 }
 
 // Segredos que a API valida e o web precisa repetir com o MESMO valor.
-const SHARED_SECRETS = ['JWT_SECRET', 'BFF_SHARED_SECRET'];
+const SHARED_SECRETS = ['JWT_SECRET', 'BFF_SHARED_SECRET', 'REVALIDATE_SECRET'];
 const DEFAULT_API_PORT = 3333;
 
 function readKeys(envContent) {

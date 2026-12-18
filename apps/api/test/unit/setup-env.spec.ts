@@ -153,6 +153,22 @@ describe('setup-env', () => {
       expect(generated).toEqual([]);
     });
 
+    it('copia também o REVALIDATE_SECRET da API para o web', () => {
+      const example = `${WEB_EXAMPLE}# Revalidação.\nREVALIDATE_SECRET=__GENERATE__\n`;
+      const { content, copied, generated } = setup.renderWebEnv(
+        example,
+        `${API_ENV}REVALIDATE_SECRET=revalidate-da-api\n`,
+        fakeGenerate,
+      );
+
+      expect(content).toContain('REVALIDATE_SECRET=revalidate-da-api');
+      expect(copied).toContain('REVALIDATE_SECRET');
+      expect(generated).toEqual([]);
+      expect(
+        setup.findSharedSecretMismatches('REVALIDATE_SECRET=outro\n', 'REVALIDATE_SECRET=a\n'),
+      ).toEqual(['REVALIDATE_SECRET']);
+    });
+
     it('deriva API_URL da PORT do .env da API (3333 quando ela não define)', () => {
       const custom = setup.renderWebEnv(WEB_EXAMPLE, 'PORT=4010\nJWT_SECRET=a\n', fakeGenerate);
       const standard = setup.renderWebEnv(WEB_EXAMPLE, 'JWT_SECRET=a\n', fakeGenerate);
