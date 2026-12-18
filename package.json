@@ -18,7 +18,8 @@
     "db:migrate": "pnpm --filter @apex/api prisma migrate dev",
     "db:seed": "pnpm --filter @apex/api prisma db seed",
     "db:reset": "pnpm --filter @apex/api prisma migrate reset --force",
-    "setup": "node scripts/setup-env.mjs"
+    "setup": "node scripts/setup-env.mjs",
+    "prepare": "turbo run build --filter=@apex/contracts"
   },
   "devDependencies": {
     "@eslint/js": "^9.0.0",

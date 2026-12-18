@@ -23,7 +23,7 @@ Monorepo pnpm + Turborepo:
 ### Passo a passo
 
 ```bash
-pnpm install     # dependências de todos os pacotes
+pnpm install     # dependências de todos os pacotes (já compila o packages/contracts)
 pnpm setup       # cria apps/api/.env a partir do .env.example e gera os segredos
 pnpm db:up       # sobe o Postgres (container, porta 5433 do host) e espera ficar saudável
 pnpm db:migrate  # aplica as migrations
@@ -70,6 +70,7 @@ As reservas do seed são criadas pelo mesmo agregado da API, então as regras de
 ```bash
 pnpm db:reset                          # recria o schema do zero (migrations + seed)
 pnpm --filter @apex/api openapi:export # regera apps/api/openapi.json (não abre porta nem precisa do banco)
+pnpm --filter @apex/contracts build   # recompila os contratos depois de mexer em packages/contracts
 pnpm turbo lint typecheck test         # lint, tipos e testes unitários
 pnpm --filter @apex/api test:e2e       # testes de integração (usam o banco apex_test do Postgres local)
 pnpm db:up && pnpm test:e2e            # os e2e precisam do Postgres no ar
