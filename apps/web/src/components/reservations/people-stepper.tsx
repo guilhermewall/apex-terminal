@@ -31,7 +31,8 @@ export function PeopleStepper({
   onChange: (value: number) => void;
   min?: number;
   max: number;
-  name: string;
+  /** Nome do input oculto. Sem ele o valor não vai no formulário (quem usa guarda o valor). */
+  name?: string;
   /** Mensagem do limite (13px #9E2B24); também pinta a borda de #D6483D. */
   error?: ReactNode;
   label?: string;
@@ -151,7 +152,7 @@ export function PeopleStepper({
           {error}
         </span>
       )}
-      <input type="hidden" name={name} value={value} />
+      {name && <input type="hidden" name={name} value={value} />}
     </div>
   );
 }

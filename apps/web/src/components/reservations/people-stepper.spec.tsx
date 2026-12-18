@@ -92,4 +92,9 @@ describe('PeopleStepper', () => {
     expect(group).toHaveAttribute('aria-describedby', error.id);
     expect(group).toHaveAttribute('aria-invalid', 'true');
   });
+
+  it('sem `name` não renderiza input oculto (o formulário pode ter um stepper por breakpoint)', () => {
+    const { container } = render(<PeopleStepper value={2} onChange={() => {}} max={12} />);
+    expect(container.querySelector('input[type="hidden"]')).toBeNull();
+  });
 });

@@ -27,6 +27,7 @@
   --color-grid-line: #eef1f6;
   --color-grid-line-strong: #dce2ec;
   --color-row-hover: #f7f9fc; /* linha da tabela da listagem sob o ponteiro */
+  --color-border-hover: #9db2d6; /* card de recurso sob o ponteiro (NewReservation .card:hover) */
 
   /* Texto */
   --color-ink: #0f1b33;
@@ -110,6 +111,10 @@
   --shadow-day-selected: 0 0 0 2px #c9a56a; /* dia escolhido: anel latão */
   --shadow-list-card: 0 1px 0 #e1e6ef; /* cartão de reserva no celular */
   --shadow-mobile-cta: 0 10px 24px rgb(10 42 94 / 0.28); /* "Nova reserva" fixo no celular */
+  --shadow-card-hover: 0 6px 20px rgb(10 42 94 / 0.08); /* card de recurso sob o ponteiro */
+  --shadow-slot-selected: 0 0 0 3px #c9a56a; /* horário escolhido: anel latão (MobileNew:139) */
+  --shadow-hero-card: 0 10px 30px rgb(10 42 94 / 0.14); /* card sobre a foto (MobileNew:32) */
+  --shadow-photo-button: 0 2px 10px rgb(6 26 61 / 0.2); /* botão redondo sobre a foto (MobileNew:30) */
   /* TicketCard (v3.3): drop-shadow segue o recorte do picote */
   --drop-shadow-ticket: 0 12px 24px rgb(10 42 94 / 0.14);
   --drop-shadow-ticket-sm: 0 10px 18px rgb(10 42 94 / 0.14); /* MobileDetail */
