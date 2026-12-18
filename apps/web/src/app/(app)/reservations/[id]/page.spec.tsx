@@ -43,6 +43,15 @@ vi.mock('./actions', () => ({
 }));
 vi.mock('@/app/(app)/logout-action', () => ({ logoutAction: vi.fn() }));
 
+// A conexão de tempo real é testada à parte (components/realtime): aqui só as props.
+const liveUpdates = vi.fn();
+vi.mock('@/components/realtime/live-updates', () => ({
+  LiveUpdates: (props: unknown) => {
+    liveUpdates(props);
+    return null;
+  },
+}));
+
 import ReservationDetailPage, { generateMetadata } from './page';
 
 const params = (id: string) => ({ params: Promise.resolve({ id }) });
@@ -57,6 +66,16 @@ beforeEach(() => {
 });
 
 describe('ReservationDetailPage', () => {
+  it('tempo real: relê só quando esta reserva muda, sem indicador', async () => {
+    getReservation.mockResolvedValue({ kind: 'ok', reservation: RESERVATION });
+    await renderPage(RESERVATION.id);
+    expect(liveUpdates.mock.calls.at(-1)?.[0]).toEqual({
+      match: { reservationId: RESERVATION.id },
+      paused: false,
+    });
+    expect(screen.queryByText(/ao vivo|Reconectando/i)).toBeNull();
+  });
+
   it('qualquer papel autenticado; volta ao detalhe depois do login', async () => {
     getReservation.mockResolvedValue({ kind: 'ok', reservation: RESERVATION });
     await ReservationDetailPage(params(RESERVATION.id));

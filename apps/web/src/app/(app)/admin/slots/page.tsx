@@ -11,7 +11,11 @@ import { Panel } from '@/components/admin/panel/panel';
 import { PanelFocus } from '@/components/admin/panel/panel-focus';
 import { PanelSheet } from '@/components/admin/panel/panel-sheet';
 import { feedbackId, noticeId } from '@/components/admin/panel/styles';
-import { AdminFeedbackProvider, NoteCleanup } from '@/components/admin/panel-feedback';
+import {
+  AdminFeedbackProvider,
+  AdminLiveUpdates,
+  NoteCleanup,
+} from '@/components/admin/panel-feedback';
 import { ScrollToPanel } from '@/components/admin/panel/scroll-to-panel';
 import type { LiveProposalProps } from '@/components/admin/live-proposal';
 import { roleLabel } from '@/components/shell/user-identity';
@@ -71,6 +75,10 @@ export const metadata: Metadata = { title: 'Slots' };
  * clique no mapa), e o aviso chega pela URL (`?note=`, `parseBoardNote`), é desenhado aqui no
  * servidor e sai da barra de endereço logo depois (`NoteCleanup`). O painel precisa de JavaScript. Depois de uma mutação o foco
  * vai para o resultado (erro ou aviso) ou para o título do painel.
+ *
+ * Tempo real (Plano 4): <AdminLiveUpdates> relê o mapa quando outra pessoa muda uma reserva ou um
+ * slot, sem indicador; espera enquanto se digita no formulário, a folha (diálogo) está aberta ou
+ * uma mutação do painel está no ar.
  */
 export default async function AdminSlotsPage({
   searchParams,
@@ -144,6 +152,7 @@ export default async function AdminSlotsPage({
   return (
     <AdminFeedbackProvider selectionKey={selectionKey(selection)} stateHref={stateHref}>
       <NoteCleanup token={regionKey} />
+      <AdminLiveUpdates />
       <div className="flex flex-1 flex-col leading-[normal]">
         {/* Ordem no DOM: as duas faixas primeiro, os dados depois (cada par só aparece no seu
           breakpoint). Faixas no começo da linha do payload RSC; só a região com chave pode chegar

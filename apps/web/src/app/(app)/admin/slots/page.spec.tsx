@@ -44,6 +44,15 @@ vi.mock('@/lib/auth/current-user', () => ({
   getShellUser: async () => ({ name: 'Paulo Reis', role: 'ADMIN' }),
 }));
 
+// A conexão de tempo real é testada à parte (components/realtime): aqui só as props.
+const liveUpdates = vi.fn();
+vi.mock('@/components/realtime/live-updates', () => ({
+  LiveUpdates: (props: unknown) => {
+    liveUpdates(props);
+    return null;
+  },
+}));
+
 import AdminSlotsPage from './page';
 
 type Params = Record<string, string>;
@@ -109,6 +118,12 @@ afterEach(() => {
 });
 
 describe('AdminSlotsPage', () => {
+  it('tempo real: relê o mapa com qualquer mudança, sem indicador', async () => {
+    await renderPage();
+    expect(liveUpdates.mock.calls.at(-1)?.[0]).toEqual({ match: 'all', paused: false });
+    expect(screen.queryByText(/ao vivo|Reconectando/i)).toBeNull();
+  });
+
   it('só ADMIN; volta para /admin/slots depois do login', async () => {
     await call();
     expect(requireRole).toHaveBeenCalledWith(['ADMIN'], '/admin/slots');

@@ -1,13 +1,13 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { redirect } from 'next/navigation';
+import { LiveIndicator, LiveUpdates } from '@/components/realtime/live-updates';
 import { ListEmpty } from '@/components/reservations/list/list-empty';
 import { ListCardsSkeleton, ListTableSkeleton } from '@/components/reservations/list/list-skeleton';
 import {
   DesktopPagination,
   MobilePagination,
 } from '@/components/reservations/list/list-pagination';
-import { LiveStatus } from '@/components/reservations/list/live-status';
 import { MobileNewReservation } from '@/components/reservations/list/mobile-new-reservation';
 import { ReservationCards } from '@/components/reservations/list/reservation-cards';
 import { ReservationsTable } from '@/components/reservations/list/reservations-table';
@@ -56,6 +56,9 @@ export const metadata: Metadata = { title: 'Reservas' };
  *
  * Token recusado pela API vai para o login "expirado" (o banner âmbar desta tela só faz sentido
  * com SSE, no Plano 4).
+ *
+ * Tempo real (Plano 4): <LiveUpdates match="all"> envolve tudo e relê a página quando uma reserva
+ * ou um slot muda; o indicador das faixas (<LiveIndicator>) mostra o estado da conexão.
  */
 export default async function ReservationsPage({
   searchParams,
@@ -93,75 +96,79 @@ export default async function ReservationsPage({
   const regionKey = `${view}#${data?.fetchedAt ?? new Date().toISOString()}`;
 
   return (
-    <KeepLastData
-      view={view}
-      status={data ? 'ok' : 'error'}
-      {...(data && { fetchedAt: data.fetchedAt })}
-    >
-      {/* Ordem no DOM: as duas faixas primeiro, os dados depois (cada par só aparece no seu
+    // Tempo real fora do <Suspense key> e do <KeepLastData>: a conexão sobrevive às navegações de
+    // filtro e de dia, e as duas faixas (celular e desktop) usam a mesma.
+    <LiveUpdates match="all">
+      <KeepLastData
+        view={view}
+        status={data ? 'ok' : 'error'}
+        {...(data && { fetchedAt: data.fetchedAt })}
+      >
+        {/* Ordem no DOM: as duas faixas primeiro, os dados depois (cada par só aparece no seu
           breakpoint, então visualmente é faixa + dados). Assim faixas e filtros cabem no começo da
           linha do payload RSC e chegam junto com ela; só a região de dados, que fica num limite de
           Suspense novo a cada resposta (`regionKey`), pode chegar depois. */}
-      {/* Celular, faixa (MobileList.dc.html:20-39) */}
-      <div className="flex shrink-0 flex-col leading-[normal] md:hidden">
-        <MobileHeader user={user} className="pb-[58px]">
-          <div className="flex items-end justify-between gap-3">
-            <h1 className="m-0 text-[30px] leading-[1.05] font-semibold tracking-[-0.025em]">
-              Reservas
-            </h1>
-            {data && <LiveStatus compact at={data.fetchedAt} className="pb-[3px]" />}
-          </div>
-        </MobileHeader>
-        <WeekStrip days={days} selected={state.date} />
-        <ReservationsFilters
-          variant="mobile"
-          {...(counts && { counts })}
-          {...(state.status && { status: state.status })}
-        />
-      </div>
-
-      {/* Desktop, faixa navy (Reservations.dc.html:45-66) */}
-      <section className="hidden shrink-0 flex-col gap-6 bg-navy px-12 pt-9 pb-[104px] leading-[normal] text-white md:flex">
-        <div className="flex max-w-[1144px] flex-wrap items-end justify-between gap-5">
-          <div className="flex flex-col gap-2.5">
-            {data && <LiveStatus at={data.fetchedAt} />}
-            <h1 className="m-0 text-[38px] leading-[1.05] font-semibold tracking-[-0.025em]">
-              Reservas de {listDayTitle(state.date)}
-            </h1>
-          </div>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <DayPicker
-              date={state.date}
-              prevHref={listHref({ ...state, date: addDays(state.date, -1), page: 1 })}
-              nextHref={listHref({ ...state, date: addDays(state.date, 1), page: 1 })}
-            />
-            <NewReservationAction role={user.role} />
-          </div>
+        {/* Celular, faixa (MobileList.dc.html:20-39) */}
+        <div className="flex shrink-0 flex-col leading-[normal] md:hidden">
+          <MobileHeader user={user} className="pb-[58px]">
+            <div className="flex items-end justify-between gap-3">
+              <h1 className="m-0 text-[30px] leading-[1.05] font-semibold tracking-[-0.025em]">
+                Reservas
+              </h1>
+              {data && <LiveIndicator compact at={data.fetchedAt} className="pb-[3px]" />}
+            </div>
+          </MobileHeader>
+          <WeekStrip days={days} selected={state.date} />
+          <ReservationsFilters
+            variant="mobile"
+            {...(counts && { counts })}
+            {...(state.status && { status: state.status })}
+          />
         </div>
-        <ReservationsFilters
-          variant="band"
-          {...(counts && { counts })}
-          {...(state.status && { status: state.status })}
-        />
-      </section>
 
-      {/* Celular, dados (MobileList.dc.html:40-56) */}
-      <div className="flex flex-1 flex-col leading-[normal] md:hidden">
-        <div className="flex flex-col gap-2.5 px-4 pb-[104px]">
-          <Suspense key={regionKey} fallback={<ListCardsSkeleton />}>
-            <MobileData data={data} state={state} />
+        {/* Desktop, faixa navy (Reservations.dc.html:45-66) */}
+        <section className="hidden shrink-0 flex-col gap-6 bg-navy px-12 pt-9 pb-[104px] leading-[normal] text-white md:flex">
+          <div className="flex max-w-[1144px] flex-wrap items-end justify-between gap-5">
+            <div className="flex flex-col gap-2.5">
+              {data && <LiveIndicator at={data.fetchedAt} />}
+              <h1 className="m-0 text-[38px] leading-[1.05] font-semibold tracking-[-0.025em]">
+                Reservas de {listDayTitle(state.date)}
+              </h1>
+            </div>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <DayPicker
+                date={state.date}
+                prevHref={listHref({ ...state, date: addDays(state.date, -1), page: 1 })}
+                nextHref={listHref({ ...state, date: addDays(state.date, 1), page: 1 })}
+              />
+              <NewReservationAction role={user.role} />
+            </div>
+          </div>
+          <ReservationsFilters
+            variant="band"
+            {...(counts && { counts })}
+            {...(state.status && { status: state.status })}
+          />
+        </section>
+
+        {/* Celular, dados (MobileList.dc.html:40-56) */}
+        <div className="flex flex-1 flex-col leading-[normal] md:hidden">
+          <div className="flex flex-col gap-2.5 px-4 pb-[104px]">
+            <Suspense key={regionKey} fallback={<ListCardsSkeleton />}>
+              <MobileData data={data} state={state} />
+            </Suspense>
+          </div>
+          <MobileNewReservation role={user.role} />
+        </div>
+
+        {/* Desktop, dados (Reservations.dc.html:67-125) */}
+        <div className="-mt-[72px] hidden max-w-[1240px] flex-1 flex-col gap-5 px-12 pb-10 leading-[normal] md:flex">
+          <Suspense key={regionKey} fallback={<ListTableSkeleton />}>
+            <DesktopData data={data} state={state} />
           </Suspense>
         </div>
-        <MobileNewReservation role={user.role} />
-      </div>
-
-      {/* Desktop, dados (Reservations.dc.html:67-125) */}
-      <div className="-mt-[72px] hidden max-w-[1240px] flex-1 flex-col gap-5 px-12 pb-10 leading-[normal] md:flex">
-        <Suspense key={regionKey} fallback={<ListTableSkeleton />}>
-          <DesktopData data={data} state={state} />
-        </Suspense>
-      </div>
-    </KeepLastData>
+      </KeepLastData>
+    </LiveUpdates>
   );
 }
 

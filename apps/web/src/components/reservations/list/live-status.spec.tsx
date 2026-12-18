@@ -1,0 +1,55 @@
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { LiveStatus } from './live-status';
+
+/*
+ * Indicador da faixa da listagem (Reservations.dc.html:49, MobileList.dc.html:27) e os estados
+ * degradados do Ruling R3 do Plano 4. 17:52Z = 14:52 em São Paulo.
+ */
+const AT = '2026-12-17T17:52:00Z';
+
+const dot = (container: HTMLElement) => container.querySelector('[aria-hidden="true"]');
+
+describe('LiveStatus', () => {
+  it.each([
+    ['live', false, 'Atualizando ao vivo, última às 14:52'],
+    ['live', true, 'Ao vivo'],
+    ['reconnecting', false, 'Reconectando, última às 14:52'],
+    ['reconnecting', true, 'Reconectando'],
+    ['offline', false, 'Atualizado às 14:52'],
+    ['offline', true, 'Atualizado às 14:52'],
+  ] as const)('%s (compacto: %s): "%s"', (state, compact, text) => {
+    render(<LiveStatus state={state} at={AT} compact={compact} />);
+    expect(screen.getByText(text)).toBeInTheDocument();
+  });
+
+  it('ao vivo: ponto verde com halo e texto #A8E6D2 (protótipo)', () => {
+    const { container } = render(<LiveStatus state="live" at={AT} />);
+    expect(dot(container)).toHaveClass('bg-live-dot', 'shadow-live-halo', 'size-2');
+    expect(container.firstElementChild).toHaveClass('text-live-text', 'text-[13px]', 'gap-2');
+  });
+
+  it('compacto: ponto de 7px e respiro de 6px', () => {
+    const { container } = render(<LiveStatus state="live" at={AT} compact />);
+    expect(dot(container)).toHaveClass('size-[7px]');
+    expect(container.firstElementChild).toHaveClass('gap-1.5');
+  });
+
+  it('reconectando: ponto âmbar (token do status pendente), sem o halo verde', () => {
+    const { container } = render(<LiveStatus state="reconnecting" at={AT} />);
+    expect(dot(container)).toHaveClass('bg-status-pending-dot');
+    expect(dot(container)).not.toHaveClass('bg-live-dot', 'shadow-live-halo');
+  });
+
+  it('sem conexão: sem ponto', () => {
+    const { container } = render(<LiveStatus state="offline" at={AT} />);
+    expect(dot(container)).toBeNull();
+  });
+
+  it('aria-live="polite" só no texto, não no ponto nem no contêiner', () => {
+    const { container } = render(<LiveStatus state="live" at={AT} />);
+    const text = screen.getByText('Atualizando ao vivo, última às 14:52');
+    expect(text).toHaveAttribute('aria-live', 'polite');
+    expect(container.querySelectorAll('[aria-live]')).toHaveLength(1);
+  });
+});

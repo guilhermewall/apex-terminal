@@ -14,6 +14,7 @@ import {
   useState,
 } from 'react';
 import { useFormStatus } from 'react-dom';
+import { LiveUpdates } from '@/components/realtime/live-updates';
 import { Banner } from '@/components/ui/banner';
 import { Button, type ButtonProps } from '@/components/ui/button';
 import { cx } from '@/components/ui/cx';
@@ -77,6 +78,18 @@ const NETWORK_BANNER: DetailBanner = {
   title: 'Não foi possível falar com o servidor.',
   detail: 'Tente de novo em alguns segundos.',
 };
+
+/**
+ * Tempo real do Detalhe (Plano 4): relê quando ESTA reserva muda (outra pessoa confirmou,
+ * cancelou...), sem indicador. Fica no provedor, fora do limite que remonta a cada resposta. O
+ * refresh espera enquanto uma ação desta tela está no ar (`busy`): a resposta da Server Action já
+ * traz a página relida, e duas releituras juntas brigariam. O diálogo de cancelamento aberto também
+ * adia (regra do `LiveUpdates`).
+ */
+export function DetailLiveUpdates() {
+  const { target, busy } = useDetailActions();
+  return <LiveUpdates match={{ reservationId: target.id }} paused={busy} />;
+}
 
 /**
  * Estado das ações do Detalhe, compartilhado pelas duas composições (desktop e celular) e pelo

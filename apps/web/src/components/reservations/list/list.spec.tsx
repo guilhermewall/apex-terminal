@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import type { ListRow } from '@/lib/reservations/list-row';
 import { ListEmpty } from './list-empty';
 import { DesktopPagination, MobilePagination } from './list-pagination';
-import { LiveStatus } from './live-status';
 import { MobileNewReservation } from './mobile-new-reservation';
 import { ReservationCards } from './reservation-cards';
 import { ReservationsTable } from './reservations-table';
@@ -188,12 +187,5 @@ describe('papéis', () => {
       );
       unmount();
     }
-  });
-});
-
-describe('LiveStatus', () => {
-  it('mostra a hora da última atualização em São Paulo', () => {
-    render(<LiveStatus at="2026-12-17T17:52:00Z" />);
-    expect(screen.getByText('Atualizado às 14:52')).toBeInTheDocument();
   });
 });
