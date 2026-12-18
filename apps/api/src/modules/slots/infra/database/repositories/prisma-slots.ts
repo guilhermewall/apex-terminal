@@ -53,8 +53,8 @@ export class PrismaSlotsRepository extends SlotsRepository {
     if (!isUuid(resourceId)) return;
     const client = this.prisma.client;
     await client.$executeRawUnsafe(`SET LOCAL lock_timeout = '${LOCK_TIMEOUT}'`);
-    // NO KEY UPDATE conflita só com ele mesmo: o FOR KEY SHARE da FK de quem insere slot e reserva
-    // passa livre.
+    // NO KEY UPDATE não conflita com o FOR KEY SHARE que a FK de Slot toma no Resource: só serializa
+    // quem também trava o Resource (outra criação de slot). Ordem global: resource → slot → reservas.
     await client.$queryRaw`SELECT 1 FROM "Resource" WHERE "id" = ${resourceId}::uuid FOR NO KEY UPDATE`;
   }
 

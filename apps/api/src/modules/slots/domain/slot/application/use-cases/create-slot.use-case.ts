@@ -48,7 +48,8 @@ export class CreateSlotUseCase {
 
     const window = TimeWindow.create(input.startsAt, input.endsAt);
     if (window.isLeft()) return left(window.value);
-    // Um slot que já começou (ou começa agora) nunca poderia ser reservado: SLOT_ALREADY_STARTED.
+    // Um slot que já começou (ou começa agora) nunca poderia ser reservado (a reserva cairia em
+    // SLOT_ALREADY_STARTED), então criá-lo não faz sentido: SLOT_IN_PAST.
     if (input.startsAt.getTime() <= this.dates.now().getTime()) return left(new SlotInPastError());
 
     // O try/catch fica FORA do `run`: a violação de R10 aborta a transação do Postgres, que precisa
