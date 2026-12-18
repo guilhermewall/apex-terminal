@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { Role } from './enums';
+import { emailSchema } from './passenger';
 
 /** Tamanho em bytes UTF-8 (o pacote não depende de TextEncoder/Buffer, que variam por runtime). */
 function utf8ByteLength(value: string): number {
@@ -12,7 +13,7 @@ function utf8ByteLength(value: string): number {
 }
 
 export const loginBody = z.object({
-  email: z.email({ error: 'Informe um e-mail válido.' }),
+  email: emailSchema,
   password: z
     .string({ error: 'Informe a senha.' })
     .min(8, { error: 'A senha precisa ter ao menos 8 caracteres.' })

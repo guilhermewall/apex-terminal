@@ -5,33 +5,59 @@ const T0 = 1_000_000;
 
 describe('LoginFailureLimiter', () => {
   const make = () => new LoginFailureLimiter({ limit: 3, ttlSeconds: 60 });
+  const reserveN = (limiter: LoginFailureLimiter, n: number, now = T0) =>
+    Array.from({ length: n }, () => limiter.tryReserve('a@apex.dev', now));
 
-  it('libera enquanto as falhas não chegam ao limite', () => {
+  it('reserva até o limite; a seguinte é recusada com o tempo até a janela fechar', () => {
     const limiter = make();
-    limiter.recordFailure('a@apex.dev', T0);
-    limiter.recordFailure('a@apex.dev', T0 + 1000);
-    expect(limiter.retryAfterSeconds('a@apex.dev', T0 + 2000)).toBeNull();
+    expect(reserveN(limiter, 3).every((r) => r.reserved)).toBe(true);
+    expect(limiter.tryReserve('a@apex.dev', T0 + 10_000)).toEqual({
+      reserved: false,
+      retryAfterSeconds: 50,
+    });
+    expect(limiter.tryReserve('a@apex.dev', T0 + 59_500)).toEqual({
+      reserved: false,
+      retryAfterSeconds: 1,
+    });
   });
 
-  it('no limite bloqueia até o fim da janela aberta pela primeira falha', () => {
+  it('tentativas simultâneas reservam antes do resultado: só `limit` passam', () => {
     const limiter = make();
-    for (let i = 0; i < 3; i++) limiter.recordFailure('a@apex.dev', T0 + i * 1000);
-    expect(limiter.retryAfterSeconds('a@apex.dev', T0 + 10_000)).toBe(50);
-    expect(limiter.retryAfterSeconds('a@apex.dev', T0 + 59_500)).toBe(1);
-    expect(limiter.retryAfterSeconds('a@apex.dev', T0 + 60_000)).toBeNull();
+    const results = reserveN(limiter, 10);
+    expect(results.filter((r) => r.reserved)).toHaveLength(3);
   });
 
-  it('depois da janela, a próxima falha abre uma janela nova', () => {
+  it('estornar devolve a vaga (login certo ou outro erro não conta)', () => {
     const limiter = make();
-    for (let i = 0; i < 3; i++) limiter.recordFailure('a@apex.dev', T0);
-    limiter.recordFailure('a@apex.dev', T0 + 61_000);
-    expect(limiter.retryAfterSeconds('a@apex.dev', T0 + 61_000)).toBeNull();
+    reserveN(limiter, 3);
+    limiter.refund('a@apex.dev', T0 + 1000);
+    expect(limiter.tryReserve('a@apex.dev', T0 + 2000).reserved).toBe(true);
+    expect(limiter.tryReserve('a@apex.dev', T0 + 2000).reserved).toBe(false);
+  });
+
+  it('estornar tudo fecha a janela: a próxima falha abre uma nova', () => {
+    const limiter = make();
+    reserveN(limiter, 1);
+    limiter.refund('a@apex.dev', T0 + 1000);
+    reserveN(limiter, 3, T0 + 50_000);
+    expect(limiter.tryReserve('a@apex.dev', T0 + 61_000)).toEqual({
+      reserved: false,
+      retryAfterSeconds: 49,
+    });
+  });
+
+  it('depois da janela libera de novo, e estorno de janela vencida é ignorado', () => {
+    const limiter = make();
+    reserveN(limiter, 3);
+    limiter.refund('a@apex.dev', T0 + 60_000);
+    expect(reserveN(limiter, 3, T0 + 60_000).every((r) => r.reserved)).toBe(true);
+    expect(limiter.tryReserve('a@apex.dev', T0 + 60_000).reserved).toBe(false);
   });
 
   it('cada e-mail tem o seu balde', () => {
     const limiter = make();
-    for (let i = 0; i < 3; i++) limiter.recordFailure('a@apex.dev', T0);
-    expect(limiter.retryAfterSeconds('b@apex.dev', T0)).toBeNull();
+    reserveN(limiter, 3);
+    expect(limiter.tryReserve('b@apex.dev', T0).reserved).toBe(true);
   });
 });
 

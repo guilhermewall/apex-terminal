@@ -37,7 +37,10 @@ export function parseDocument(raw: string): ParsedDocument | null {
   return null;
 }
 
-export const emailSchema = z.email({ error: 'Informe um e-mail válido.' });
+/** E-mail de qualquer entrada (login, passageiro). 254 é o máximo de um endereço (RFC 5321). */
+export const emailSchema = z
+  .email({ error: 'Informe um e-mail válido.' })
+  .max(254, { error: 'O e-mail pode ter no máximo 254 caracteres.' });
 
 export const passengerInput = z.object({
   fullName: z

@@ -303,6 +303,30 @@ describe('rate limit do login', () => {
     }
   });
 
+  it('10 falhas simultâneas no mesmo e-mail (IPs distintos): no máximo 5 chegam a 401, o resto é 429', async () => {
+    const limited = await freshApp();
+    try {
+      await seedLoginUser(limited.get(PrismaService), { email: 'paralelo@apex.dev' });
+      const secret = process.env.BFF_SHARED_SECRET as string;
+      const responses = await Promise.all(
+        Array.from({ length: 10 }, (_, i) =>
+          request(limited.getHttpServer())
+            .post('/auth/login')
+            .set('x-apex-bff-secret', secret)
+            .set('x-apex-client-ip', `203.0.113.${i + 1}`)
+            .send({ email: 'paralelo@apex.dev', password: 'Senha@Errada1' }),
+        ),
+      );
+      const codes = responses.map((r) => r.body.code);
+      expect(codes.filter((c) => c === 'INVALID_CREDENTIALS').length).toBeLessThanOrEqual(5);
+      expect(
+        codes.filter((c) => c !== 'INVALID_CREDENTIALS').every((c) => c === 'RATE_LIMITED'),
+      ).toBe(true);
+    } finally {
+      await limited.close();
+    }
+  });
+
   it('falhas no e-mail A não afetam o e-mail B', async () => {
     const limited = await freshApp();
     try {

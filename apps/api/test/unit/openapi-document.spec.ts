@@ -1,14 +1,67 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ErrorCode } from '@apex/contracts';
-import type { INestApplication } from '@nestjs/common';
+import { type INestApplication, RequestMethod } from '@nestjs/common';
+import { GUARDS_METADATA, METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
+import { ModulesContainer, Reflector } from '@nestjs/core';
 import type { OpenAPIObject } from '@nestjs/swagger';
 import { Test } from '@nestjs/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AppModule } from '@/app.module';
+import { AuthThrottlerGuard } from '@/infra/http/auth-throttler.guard';
+import { IS_PUBLIC_KEY } from '@/infra/http/auth/public.decorator';
+import { ROLES_KEY } from '@/infra/http/auth/roles.decorator';
 import { configureApp } from '@/infra/http/configure-app';
 import { errorStatusMap } from '@/infra/http/error-status.map';
 import { serializeOpenApi } from '@/infra/http/serialize-openapi';
+
+interface RouteMeta {
+  method: string;
+  path: string;
+  isPublic: boolean;
+  hasRoles: boolean;
+  rateLimited: boolean;
+}
+
+/**
+ * Rotas do app lidas dos metadados do Nest (controllers registrados, @Public, @Roles e o guard
+ * de rate limit), para os testes não dependerem de listas escritas à mão.
+ */
+function routesFromMetadata(app: INestApplication): RouteMeta[] {
+  const reflector = app.get(Reflector);
+  const routes: RouteMeta[] = [];
+  for (const module of app.get(ModulesContainer).values()) {
+    for (const wrapper of module.controllers.values()) {
+      const controller = wrapper.metatype as (new (...args: never[]) => object) | null;
+      if (!controller) continue;
+      const base = (Reflect.getMetadata(PATH_METADATA, controller) as string | undefined) ?? '';
+      for (const name of Object.getOwnPropertyNames(controller.prototype)) {
+        const handler = controller.prototype[name] as unknown;
+        if (name === 'constructor' || typeof handler !== 'function') continue;
+        const method = Reflect.getMetadata(METHOD_METADATA, handler) as RequestMethod | undefined;
+        const sub = Reflect.getMetadata(PATH_METADATA, handler) as string | undefined;
+        if (method === undefined || sub === undefined) continue;
+        const targets = [handler, controller];
+        const guards = [
+          ...((Reflect.getMetadata(GUARDS_METADATA, handler) as unknown[] | undefined) ?? []),
+          ...((Reflect.getMetadata(GUARDS_METADATA, controller) as unknown[] | undefined) ?? []),
+        ];
+        const path = `/${[base, sub].filter((p) => p && p !== '/').join('/')}`.replace(
+          /:(\w+)/g,
+          '{$1}',
+        );
+        routes.push({
+          method: RequestMethod[method].toLowerCase(),
+          path,
+          isPublic: reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, targets) === true,
+          hasRoles: (reflector.getAllAndOverride<unknown[]>(ROLES_KEY, targets) ?? []).length > 0,
+          rateLimited: guards.includes(AuthThrottlerGuard),
+        });
+      }
+    }
+  }
+  return routes;
+}
 
 type Operation = {
   security?: unknown[];
@@ -22,11 +75,13 @@ type Operation = {
 describe('documento OpenAPI', () => {
   let app: INestApplication;
   let document: OpenAPIObject;
+  let routes: RouteMeta[];
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
     app = moduleRef.createNestApplication();
     document = configureApp(app);
+    routes = routesFromMetadata(app);
   });
 
   afterAll(async () => {
@@ -70,36 +125,42 @@ describe('documento OpenAPI', () => {
     expect(codesAt('patch', '/reservations/{id}/confirm', 409)).toContain('SLOT_ALREADY_BOOKED');
   });
 
-  it('rotas de auth com rate limit documentam 429 RATE_LIMITED', () => {
-    for (const path of ['/auth/login', '/auth/refresh', '/auth/logout']) {
-      expect(codesAt('post', path, 429)).toEqual(['RATE_LIMITED']);
+  it('as rotas dos metadados são as do documento', () => {
+    const documented = operations()
+      .map(({ route }) => route)
+      .sort();
+    expect(routes.map((r) => `${r.method.toUpperCase()} ${r.path}`).sort()).toEqual(documented);
+  });
+
+  it('toda rota com o guard de rate limit documenta 429 RATE_LIMITED', () => {
+    const limited = routes.filter((r) => r.rateLimited);
+    expect(limited.map((r) => r.path).sort()).toEqual([
+      '/auth/login',
+      '/auth/logout',
+      '/auth/refresh',
+    ]);
+    for (const { method, path } of limited) {
+      expect(codesAt(method, path, 429), `${method} ${path}`).toEqual(['RATE_LIMITED']);
     }
     expect(codesAt('post', '/auth/login', 401)).toEqual(['INVALID_CREDENTIALS']);
   });
 
-  it('toda rota protegida documenta 401 UNAUTHENTICATED e TOKEN_EXPIRED', () => {
-    const protectedOps = operations().filter(({ op }) => (op.security ?? []).length > 0);
-    expect(protectedOps.length).toBeGreaterThanOrEqual(10);
-    for (const { route, op } of protectedOps) {
-      expect(codesIn(op.responses['401']?.description), route).toEqual(
+  it('toda rota sem @Public documenta 401 UNAUTHENTICATED e TOKEN_EXPIRED', () => {
+    const protectedRoutes = routes.filter((r) => !r.isPublic);
+    expect(protectedRoutes.length).toBeGreaterThanOrEqual(10);
+    for (const { method, path } of protectedRoutes) {
+      expect(codesAt(method, path, 401), `${method} ${path}`).toEqual(
         expect.arrayContaining(['UNAUTHENTICATED', 'TOKEN_EXPIRED']),
       );
     }
   });
 
-  it('rotas só de ADMIN ou staff documentam 403 FORBIDDEN_ACTION', () => {
-    const roleGuarded: [string, string][] = [
-      ['post', '/slots'],
-      ['delete', '/slots/{id}'],
-      ['get', '/slots/board'],
-      ['post', '/reservations'],
-      ['delete', '/reservations/{id}'],
-      ['patch', '/reservations/{id}/confirm'],
-      ['patch', '/reservations/{id}/checkin'],
-      ['patch', '/reservations/{id}/complete'],
-    ];
-    for (const [method, path] of roleGuarded) {
-      expect(codesAt(method, path, 403), `${method} ${path}`).toEqual(['FORBIDDEN_ACTION']);
+  it('toda rota com @Roles documenta 403 FORBIDDEN_ACTION, e só elas', () => {
+    expect(routes.filter((r) => r.hasRoles).length).toBeGreaterThanOrEqual(8);
+    for (const { method, path, hasRoles } of routes) {
+      expect(codesAt(method, path, 403), `${method} ${path}`).toEqual(
+        hasRoles ? ['FORBIDDEN_ACTION'] : [],
+      );
     }
   });
 

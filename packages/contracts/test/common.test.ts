@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   ErrorCode,
+  errorResponseSchema,
   listReservationsQuery,
   listSlotsQuery,
   localDate,
@@ -68,5 +69,15 @@ describe('localDate', () => {
     expect(listSlotsQuery.safeParse({ date: '2026-02-30' }).success).toBe(false);
     expect(slotBoardQuery.safeParse({ date: '2026-02-30' }).success).toBe(false);
     expect(listReservationsQuery.safeParse({ date: '2026-02-30' }).success).toBe(false);
+  });
+});
+
+describe('errorResponseSchema', () => {
+  it('aceita só códigos do catálogo em `code`', () => {
+    const base = { statusCode: 409, message: 'x' };
+    expect(errorResponseSchema.safeParse({ ...base, code: 'SLOT_ALREADY_BOOKED' }).success).toBe(
+      true,
+    );
+    expect(errorResponseSchema.safeParse({ ...base, code: 'NAO_EXISTE' }).success).toBe(false);
   });
 });

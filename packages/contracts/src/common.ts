@@ -1,8 +1,13 @@
 import { z } from 'zod';
+import { ErrorCode } from './error-codes';
 
+/**
+ * Envelope único de erro da API (o que o filtro global devolve): `code` é sempre do catálogo.
+ * Exceção: o 503 de `GET /health` devolve o corpo da sonda (`{ status, db }`), não este envelope.
+ */
 export const errorResponseSchema = z.object({
   statusCode: z.number(),
-  code: z.string(),
+  code: z.enum(ErrorCode),
   message: z.string(),
   fields: z.array(z.object({ field: z.string(), message: z.string() })).optional(),
 });

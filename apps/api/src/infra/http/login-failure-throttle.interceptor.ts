@@ -6,15 +6,16 @@ import {
   type NestInterceptor,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
-import { catchError, type Observable, throwError } from 'rxjs';
+import { catchError, finalize, type Observable, throwError } from 'rxjs';
 import { RateLimitedError } from './auth-throttler.guard';
 import { DomainErrorHttpException } from './domain-error-http.exception';
 import { LoginFailureLimiter, normalizeLoginEmail } from './login-failure-limiter';
 
 /**
- * Balde por e-mail do login: recusa com 429 quando o e-mail já tem falhas demais na janela e,
- * depois do handler, registra a falha só se a resposta for INVALID_CREDENTIALS. Corpo sem e-mail
- * (a validação vai recusar) não toca o balde; o limite por IP (`auth`) segue valendo à parte.
+ * Balde por e-mail do login: reserva uma vaga antes do handler (429 se o e-mail já esgotou as
+ * falhas da janela) e devolve a vaga quando o resultado não é INVALID_CREDENTIALS (login certo,
+ * validação, erro inesperado, requisição abortada). Corpo sem e-mail (a validação vai recusar)
+ * não toca o balde; o limite por IP (`auth`) segue valendo à parte.
  */
 @Injectable()
 export class LoginFailureThrottleInterceptor implements NestInterceptor {
@@ -25,21 +26,22 @@ export class LoginFailureThrottleInterceptor implements NestInterceptor {
     const email = normalizeLoginEmail(http.getRequest<Request>().body);
     if (!email) return next.handle();
 
-    const retryAfter = this.limiter.retryAfterSeconds(email, Date.now());
-    if (retryAfter !== null) {
-      http.getResponse<Response>().setHeader('Retry-After', retryAfter);
+    const reservation = this.limiter.tryReserve(email, Date.now());
+    if (!reservation.reserved) {
+      http.getResponse<Response>().setHeader('Retry-After', reservation.retryAfterSeconds);
       return throwError(() => new DomainErrorHttpException(new RateLimitedError()));
     }
 
+    let failedCredentials = false;
     return next.handle().pipe(
       catchError((error: unknown) => {
-        if (
+        failedCredentials =
           error instanceof DomainErrorHttpException &&
-          error.domainError.code === ErrorCode.INVALID_CREDENTIALS
-        ) {
-          this.limiter.recordFailure(email, Date.now());
-        }
+          error.domainError.code === ErrorCode.INVALID_CREDENTIALS;
         return throwError(() => error);
+      }),
+      finalize(() => {
+        if (!failedCredentials) this.limiter.refund(email, Date.now());
       }),
     );
   }

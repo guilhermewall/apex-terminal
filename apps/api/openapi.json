@@ -5,6 +5,35 @@
         "additionalProperties": false,
         "properties": {
           "code": {
+            "enum": [
+              "VALIDATION_ERROR",
+              "UNAUTHENTICATED",
+              "TOKEN_EXPIRED",
+              "INVALID_CREDENTIALS",
+              "INVALID_REFRESH_TOKEN",
+              "REFRESH_TOKEN_ROTATED",
+              "FORBIDDEN_ACTION",
+              "RESERVATION_NOT_FOUND",
+              "SLOT_NOT_FOUND",
+              "RESOURCE_NOT_FOUND",
+              "SLOT_ALREADY_BOOKED",
+              "SLOT_NOT_AVAILABLE",
+              "SLOT_ALREADY_STARTED",
+              "SLOT_IN_PAST",
+              "SLOT_OVERLAP",
+              "SLOT_HAS_RESERVATIONS",
+              "INVALID_STATUS_TRANSITION",
+              "RESERVATION_IMMUTABLE",
+              "CANCELLATION_WINDOW_CLOSED",
+              "CHECK_IN_WINDOW",
+              "RESERVATION_NOT_STARTED",
+              "PARTY_SIZE_EXCEEDS_CAPACITY",
+              "PARTY_SIZE_REQUIRED",
+              "IDEMPOTENCY_KEY_REUSED",
+              "CONCURRENT_OPERATION",
+              "RATE_LIMITED",
+              "INTERNAL_ERROR"
+            ],
             "type": "string"
           },
           "fields": {
@@ -68,6 +97,7 @@
                 "properties": {
                   "email": {
                     "format": "email",
+                    "maxLength": 254,
                     "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
                     "type": "string"
                   },
@@ -885,6 +915,7 @@
                       },
                       "email": {
                         "format": "email",
+                        "maxLength": 254,
                         "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
                         "type": "string"
                       },
