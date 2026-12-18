@@ -1,6 +1,22 @@
-import { LoaderCircle } from 'lucide-react';
 import type { ButtonHTMLAttributes } from 'react';
 import { cx } from './cx';
+
+/** Arco girando do estado pendente (mesmo traço dos outros ícones inline). */
+function Spinner() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      aria-hidden="true"
+      className="size-4 animate-spin"
+    >
+      <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+    </svg>
+  );
+}
 
 /**
  * Botões do protótipo (Detail, NewReservation, ErrorPage, Mobile*). Fonte herdada (16px).
@@ -123,7 +139,7 @@ export function Button({
       aria-busy={pending || undefined}
       className={buttonClasses({ variant, size, pending, className })}
     >
-      {pending && <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />}
+      {pending && <Spinner />}
       {children}
       <span aria-live="polite" className="sr-only">
         {pending ? pendingLabel : ''}
