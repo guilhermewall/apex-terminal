@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { ErrorCode, listReservationsQuery, paginated, paginationQuery } from '../src';
+import {
+  ErrorCode,
+  listReservationsQuery,
+  listSlotsQuery,
+  localDate,
+  paginated,
+  paginationQuery,
+  slotBoardQuery,
+} from '../src';
 import { z } from 'zod';
 
 describe('paginationQuery', () => {
@@ -34,5 +42,31 @@ describe('ErrorCode', () => {
     for (const [key, value] of Object.entries(ErrorCode)) expect(value).toBe(key);
     expect(ErrorCode.SLOT_OVERLAP).toBe('SLOT_OVERLAP');
     expect(Object.keys(ErrorCode)).toHaveLength(26);
+  });
+});
+
+describe('localDate', () => {
+  it('aceita datas reais, inclusive 29 de fevereiro em ano bissexto', () => {
+    expect(localDate.safeParse('2026-12-17').success).toBe(true);
+    expect(localDate.safeParse('2028-02-29').success).toBe(true);
+  });
+
+  it('recusa datas impossíveis com mensagem em pt-BR', () => {
+    for (const value of ['2026-02-30', '2027-02-29', '2026-13-01', '2026-00-10', '2026-04-31']) {
+      const result = localDate.safeParse(value);
+      expect(result.success, value).toBe(false);
+      if (!result.success) expect(result.error.issues[0]?.message).toBe('Informe uma data válida.');
+    }
+  });
+
+  it('recusa formato fora de AAAA-MM-DD', () => {
+    expect(localDate.safeParse('17/12/2026').success).toBe(false);
+    expect(localDate.safeParse('2026-1-5').success).toBe(false);
+  });
+
+  it('vale para os filtros de slots e do painel', () => {
+    expect(listSlotsQuery.safeParse({ date: '2026-02-30' }).success).toBe(false);
+    expect(slotBoardQuery.safeParse({ date: '2026-02-30' }).success).toBe(false);
+    expect(listReservationsQuery.safeParse({ date: '2026-02-30' }).success).toBe(false);
   });
 });

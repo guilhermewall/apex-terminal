@@ -37,10 +37,20 @@ export const paginated = <T extends z.ZodType>(itemSchema: T) =>
     meta: paginationMeta,
   });
 
-/** Dia no formato YYYY-MM-DD, interpretado em America/Sao_Paulo. */
+/** true se AAAA-MM-DD existe no calendário (rejeita 2026-02-30, 2027-02-29, mês 13). */
+function isRealCalendarDate(value: string): boolean {
+  const [year, month, day] = value.split('-').map(Number) as [number, number, number];
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return (
+    date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
+  );
+}
+
+/** Dia no formato YYYY-MM-DD, interpretado em America/Sao_Paulo. Recusa datas inexistentes. */
 export const localDate = z
   .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/, { error: 'Use a data no formato AAAA-MM-DD.' });
+  .regex(/^\d{4}-\d{2}-\d{2}$/, { error: 'Use a data no formato AAAA-MM-DD.' })
+  .refine(isRealCalendarDate, { error: 'Informe uma data válida.' });
 export type LocalDate = z.infer<typeof localDate>;
 
 export const uuid = z.uuid({ error: 'Identificador inválido.' });
