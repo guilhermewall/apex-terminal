@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 const DESKTOP_QUERY = '(min-width: 48rem)';
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
@@ -51,8 +52,12 @@ export function ScrollToPanel({
     return () => observer.disconnect();
   }, [selectionKey, panelId]);
 
+  // Portal no <body>: o <aside> tem `filter` (drop-shadow-ticket), e um filtro faz do elemento o
+  // bloco de contenção dos descendentes `position: fixed`. Dentro dele a seta ficaria presa ao
+  // painel (fora da tela), não à janela. `show` só liga num efeito: o SSR e a hidratação não veem
+  // o portal.
   if (!show) return null;
-  return (
+  return createPortal(
     <button
       type="button"
       aria-label={label}
@@ -79,6 +84,7 @@ export function ScrollToPanel({
       >
         <path d="M12 5v14M6 13l6 6 6-6" />
       </svg>
-    </button>
+    </button>,
+    document.body,
   );
 }

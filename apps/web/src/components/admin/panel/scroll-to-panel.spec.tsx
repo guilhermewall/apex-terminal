@@ -86,6 +86,14 @@ describe('ScrollToPanel', () => {
     expect(button.className).toContain('size-11');
   });
 
+  it('vai por portal para o <body>, fora do <aside> (o filtro do aside prenderia o fixed)', () => {
+    render(<Layout />);
+    intersect(false);
+    const button = arrow()!;
+    expect(button.parentElement).toBe(document.body);
+    expect(document.getElementById('selection-panel')!.contains(button)).toBe(false);
+  });
+
   it('painel visível: some (e não volta ao rolar de novo para cima)', () => {
     render(<Layout />);
     intersect(false);
