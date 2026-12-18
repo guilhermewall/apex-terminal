@@ -31,6 +31,20 @@ function clientIp(req: NextRequest): string | undefined {
 
 const isNavigation = (req: NextRequest) => req.method === 'GET' || req.method === 'HEAD';
 
+/**
+ * Headers da requisição repassada, sem `x-apex-requested`: esse header só pode vir do próprio
+ * middleware (no rewrite para /network-error). Vindo de fora, alguém escolheria o texto da tela.
+ */
+function forwardedHeaders(req: NextRequest): Headers {
+  const headers = new Headers(req.headers);
+  headers.delete(REQUESTED_HEADER);
+  return headers;
+}
+
+/** Segue para a página sempre com os headers filtrados (override explícito). */
+const passThrough = (req: NextRequest) =>
+  NextResponse.next({ request: { headers: forwardedHeaders(req) } });
+
 function redirectTo(req: NextRequest, to: string): NextResponse {
   return NextResponse.redirect(new URL(to, req.url));
 }
@@ -68,7 +82,7 @@ export async function handleMiddleware(
     verify,
   });
 
-  if (decision.kind === 'next') return NextResponse.next();
+  if (decision.kind === 'next') return passThrough(req);
   if (decision.kind === 'redirect') return redirectTo(req, decision.to);
 
   const outcome = await requestRefresh({
@@ -88,7 +102,7 @@ export async function handleMiddleware(
   switch (outcome.kind) {
     case 'ok': {
       const cookies = sessionCookies(outcome.tokens);
-      const headers = new Headers(req.headers);
+      const headers = forwardedHeaders(req);
       headers.set(
         'cookie',
         rewriteCookieHeader(req.headers.get('cookie'), {
@@ -104,7 +118,7 @@ export async function handleMiddleware(
     }
 
     case 'rotated': {
-      if ((await accessStillValid()) || !isNavigation(req)) return NextResponse.next();
+      if ((await accessStillValid()) || !isNavigation(req)) return passThrough(req);
       if (hadRetried) {
         const res = redirectTo(req, expiredLogin());
         const marker = clearedRotationRetryCookie();
@@ -123,8 +137,8 @@ export async function handleMiddleware(
     }
 
     case 'unavailable': {
-      if (await accessStillValid()) return NextResponse.next();
-      const headers = new Headers(req.headers);
+      if (await accessStillValid()) return passThrough(req);
+      const headers = forwardedHeaders(req);
       headers.set(REQUESTED_HEADER, `${req.method} ${pathname}`);
       return NextResponse.rewrite(new URL(NETWORK_ERROR_PATH, req.url), {
         status: 503,

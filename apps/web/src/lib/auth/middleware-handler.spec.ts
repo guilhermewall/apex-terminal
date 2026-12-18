@@ -36,7 +36,11 @@ const tokensBody = async () => ({
   user: { id: USER_ID, name: 'Ana', email: 'agent@apex.dev', role: 'AGENT' },
 });
 
-function request(path: string, cookies: Record<string, string>, init: { method?: string } = {}) {
+function request(
+  path: string,
+  cookies: Record<string, string>,
+  init: { method?: string; headers?: Record<string, string> } = {},
+) {
   const cookie = Object.entries(cookies)
     .map(([k, v]) => `${k}=${v}`)
     .join('; ');
@@ -46,6 +50,7 @@ function request(path: string, cookies: Record<string, string>, init: { method?:
       ...(cookie && { cookie }),
       'x-forwarded-for': '203.0.113.7, 10.0.0.1',
       'x-other': 'keep',
+      ...init.headers,
     },
   });
 }
@@ -315,5 +320,53 @@ describe('handleMiddleware: /login', () => {
     const res = await handleMiddleware(request('/login', { apex_rt: 'rt' }), deps());
     expect(res.headers.get('x-middleware-next')).toBe('1');
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('handleMiddleware: x-apex-requested só vem do próprio middleware', () => {
+  const injected = { 'x-apex-requested': 'GET /texto-injetado' };
+  const forwardedRequested = (res: Response) =>
+    res.headers.get('x-middleware-request-x-apex-requested');
+  const overridden = (res: Response) => res.headers.get('x-middleware-override-headers') ?? '';
+
+  it('visita direta a /network-error: o header vindo de fora é removido', async () => {
+    const res = await handleMiddleware(
+      request('/network-error', {}, { headers: injected }),
+      deps(),
+    );
+    expect(res.headers.get('x-middleware-next')).toBe('1');
+    expect(forwardedRequested(res)).toBeNull();
+    expect(overridden(res)).not.toContain('x-apex-requested');
+    expect(res.headers.get('x-middleware-request-x-other')).toBe('keep');
+  });
+
+  it('rota protegida com access válido: removido também', async () => {
+    const res = await handleMiddleware(
+      request('/reservations', { apex_at: await sign(600), apex_rt: 'rt' }, { headers: injected }),
+      deps(),
+    );
+    expect(res.headers.get('x-middleware-next')).toBe('1');
+    // Com override de headers: sem ele, o header de fora chegaria intacto à página.
+    expect(res.headers.get('x-middleware-request-x-other')).toBe('keep');
+    expect(forwardedRequested(res)).toBeNull();
+    expect(overridden(res)).not.toContain('x-apex-requested');
+  });
+
+  it('refresh com sucesso: removido da requisição repassada', async () => {
+    fetchMock.mockResolvedValueOnce(json(await tokensBody()));
+    const res = await handleMiddleware(
+      request('/reservations', { apex_rt: 'rt' }, { headers: injected }),
+      deps(),
+    );
+    expect(forwardedRequested(res)).toBeNull();
+  });
+
+  it('no rewrite para /network-error, o valor é o do middleware, não o injetado', async () => {
+    fetchMock.mockRejectedValueOnce(new TypeError('fetch failed'));
+    const res = await handleMiddleware(
+      request('/reservations', { apex_rt: 'rt' }, { headers: injected }),
+      deps(),
+    );
+    expect(forwardedRequested(res)).toBe('GET /reservations');
   });
 });
