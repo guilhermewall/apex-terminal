@@ -55,6 +55,7 @@
   /* Erro */
   --color-error: #9e2b24;
   --color-error-border: #d6483d;
+  --color-error-hover: #85241e; /* hover do botão de perigo cheio (sem valor no protótipo) */
   --color-error-banner-bg: #fdf0ee;
   --color-error-banner-border: #f1c2bc;
   --color-error-banner-fg: #7e211b; /* texto e ação do banner de erro */

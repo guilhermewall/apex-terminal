@@ -47,8 +47,10 @@ export function PeopleStepper({
   const canInc = value < max;
 
   function step(delta: 1 | -1) {
-    const next = Math.min(max, Math.max(min, value + delta));
-    if (next === value) return;
+    // Um passo por vez, mesmo fora dos limites (ex.: 18 pessoas num recurso de 16 → 17, 16, …):
+    // nunca salta para max ou min pulando valores.
+    if (delta < 0 ? value <= min : value >= max) return;
+    const next = delta < 0 ? Math.max(min, value - 1) : Math.min(max, value + 1);
     onChange(next);
     // O botão usado vai ficar desabilitado: leva o foco para o outro antes do re-render.
     if (delta < 0 && next === min) incRef.current?.focus();

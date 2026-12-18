@@ -30,7 +30,7 @@ const VARIANTS: Record<ButtonVariant, { base: string; disabled: string }> = {
     disabled: 'disabled:border-border disabled:bg-canvas disabled:text-ink-disabled',
   },
   danger: {
-    base: 'border border-transparent bg-error font-semibold text-white enabled:hover:bg-error-banner-fg',
+    base: 'border border-transparent bg-error font-semibold text-white enabled:hover:bg-error-hover',
     disabled: 'disabled:bg-border disabled:text-ink-secondary',
   },
   'danger-secondary': {
@@ -44,14 +44,33 @@ const VARIANTS: Record<ButtonVariant, { base: string; disabled: string }> = {
 };
 
 const SIZES: Record<ButtonSize, string> = {
-  sm: 'h-11 px-[18px] rounded-input',
-  md: 'h-[46px] px-[18px] rounded-button',
-  lg: 'h-12 px-[22px] rounded-button',
-  xl: 'h-[50px] px-[22px] rounded-button',
-  touch: 'h-[54px] px-[22px] rounded-button-mobile',
-  'sheet-lg': 'h-[54px] px-[18px] rounded-button-mobile sm:h-[46px] sm:rounded-button',
-  'sheet-md': 'h-[50px] px-[18px] rounded-button-mobile sm:h-[46px] sm:rounded-button',
+  sm: 'h-11 rounded-input',
+  md: 'h-[46px] rounded-button',
+  lg: 'h-12 rounded-button',
+  xl: 'h-[50px] rounded-button',
+  touch: 'h-[54px] rounded-button-mobile',
+  'sheet-lg': 'h-[54px] rounded-button-mobile sm:h-[46px] sm:rounded-button',
+  'sheet-md': 'h-[50px] rounded-button-mobile sm:h-[46px] sm:rounded-button',
 };
+
+/**
+ * Respiro horizontal por tamanho e variante, como no protótipo: 22px nas ações cheias; 20px nas
+ * secundárias de 50px (ErrorPage "Voltar às reservas", "Entrar com outra conta"); 18px nas
+ * secundárias de 54px ("Cancelar" do rodapé do MobileDetail), na ação de banner e no diálogo.
+ */
+function paddingX(size: ButtonSize, variant: ButtonVariant): string {
+  const outlined = variant === 'secondary' || variant === 'danger-secondary';
+  switch (size) {
+    case 'xl':
+      return outlined ? 'px-5' : 'px-[22px]';
+    case 'touch':
+      return outlined ? 'px-[18px]' : 'px-[22px]';
+    case 'lg':
+      return 'px-[22px]';
+    default:
+      return 'px-[18px]';
+  }
+}
 
 /** As mesmas classes para um `<Link>` com cara de botão (as telas de erro usam `<a>`). */
 export function buttonClasses({
@@ -72,6 +91,7 @@ export function buttonClasses({
     VARIANTS[variant].base,
     !pending && VARIANTS[variant].disabled,
     SIZES[size],
+    paddingX(size, variant),
     className,
   );
 }

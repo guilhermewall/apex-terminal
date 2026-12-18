@@ -44,6 +44,18 @@ describe('PeopleStepper', () => {
     expect(screen.getByRole('status')).toHaveTextContent('6');
   });
 
+  it('acima de max (o recurso mudou), "−" desce de um em um, sem pular para max', async () => {
+    const user = userEvent.setup();
+    render(<Controlled initial={18} max={16} />);
+    expect(inc()).toBeDisabled();
+    await user.click(dec());
+    expect(screen.getByRole('status')).toHaveTextContent('17');
+    await user.click(dec());
+    expect(screen.getByRole('status')).toHaveTextContent('16');
+    await user.click(dec());
+    expect(screen.getByRole('status')).toHaveTextContent('15');
+  });
+
   it('teclado: seta para cima aumenta, seta para baixo diminui, sempre dentro dos limites', async () => {
     const user = userEvent.setup();
     render(<Controlled initial={1} max={3} />);

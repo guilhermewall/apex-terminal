@@ -15,4 +15,19 @@ describe('Logo', () => {
     const { container } = render(<Logo variant="light" />);
     expect((container.firstChild as HTMLElement).className).toContain('text-white');
   });
+
+  it('sem "terminal": só o "A" e "apex" (header do MobileList)', () => {
+    const { container } = render(<Logo variant="light" size="sm" terminal={false} />);
+    expect(container).toHaveTextContent(/^apex$/);
+    expect(container.querySelector('svg')).toHaveAttribute('width', '24');
+  });
+
+  it('rodapé mobile: 24px com 8px de respiro (MobileHome), header mobile 7px', () => {
+    const footer = render(<Logo variant="light" size="footer" />).container
+      .firstChild as HTMLElement;
+    expect(footer.querySelector('svg')).toHaveAttribute('width', '24');
+    expect(footer.classList).toContain('gap-2');
+    const header = render(<Logo variant="light" size="sm" />).container.firstChild as HTMLElement;
+    expect(header.classList).toContain('gap-[7px]');
+  });
 });

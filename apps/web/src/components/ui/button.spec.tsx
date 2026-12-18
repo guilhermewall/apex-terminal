@@ -29,4 +29,29 @@ describe('Button', () => {
     expect(button).toBeEnabled();
     expect(button).not.toHaveAttribute('aria-busy');
   });
+
+  it('padding horizontal por variante, como no protótipo', () => {
+    render(
+      <>
+        <Button size="xl">Voltar às reservas</Button>
+        <Button size="xl" variant="secondary">
+          Entrar com outra conta
+        </Button>
+        <Button size="touch" variant="danger-secondary">
+          Cancelar
+        </Button>
+        <Button size="touch">Fazer check-in</Button>
+      </>,
+    );
+    const cls = (name: string) => screen.getByRole('button', { name }).classList;
+    expect(cls('Voltar às reservas')).toContain('px-[22px]'); // ErrorPage primária
+    expect(cls('Entrar com outra conta')).toContain('px-5'); // ErrorPage secundária, 20px
+    expect(cls('Cancelar')).toContain('px-[18px]'); // MobileDetail "Cancelar"
+    expect(cls('Fazer check-in')).toContain('px-[22px]');
+  });
+
+  it('danger usa o token de hover de erro', () => {
+    render(<Button variant="danger">Cancelar reserva</Button>);
+    expect(screen.getByRole('button').className).toContain('enabled:hover:bg-error-hover');
+  });
 });
