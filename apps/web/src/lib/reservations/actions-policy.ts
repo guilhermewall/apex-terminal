@@ -1,13 +1,10 @@
-import type { ReservationResponse, Role } from '@apex/contracts';
+import {
+  CANCELLATION_DEADLINE_MS,
+  CHECK_IN_OPENS_BEFORE_MS,
+  type ReservationResponse,
+  type Role,
+} from '@apex/contracts';
 import { formatRemaining } from '../format/datetime';
-
-const HOUR_MS = 3_600_000;
-// ATENÇÃO: espelham CANCELLATION_DEADLINE_MS e CHECK_IN_OPENS_BEFORE_MS de
-// apps/api/.../enterprise/entities/reservation.ts, que não estão em @apex/contracts.
-// Duplicação consciente: a interface só decide o que mostrar; a API continua sendo a
-// fonte da segurança. Mover para contracts remove a duplicação.
-const CANCELLATION_DEADLINE_MS = 4 * HOUR_MS;
-const CHECK_IN_OPENS_BEFORE_MS = 2 * HOUR_MS;
 
 export interface ActionState {
   visible: boolean;
@@ -60,10 +57,7 @@ export function reservationActions(input: {
     case 'CHECKED_IN':
       return {
         ...none,
-        complete:
-          t >= startsAt
-            ? ENABLED
-            : blocked('A conclusão só é possível depois do início do horário.'),
+        complete: t >= startsAt ? ENABLED : blocked('A conclusão abre no início do horário.'),
       };
     default:
       return none;
@@ -73,14 +67,14 @@ export function reservationActions(input: {
 function checkInState(t: number, startsAt: number, endsAt: number): ActionState {
   if (t < startsAt - CHECK_IN_OPENS_BEFORE_MS)
     return blocked('O check-in abre 2 h antes do início.');
-  if (t >= endsAt) return blocked('O check-in fechou: o horário já terminou.');
+  if (t >= endsAt) return blocked('O check-in fechou ao fim do horário.');
   return ENABLED;
 }
 
 function cancelState(t: number, startsAt: number): ActionState {
   if (t <= startsAt - CANCELLATION_DEADLINE_MS) return ENABLED;
-  if (t >= startsAt) return blocked('Cancelamento fechado: o horário já começou.');
+  if (t >= startsAt) return blocked('O horário já começou. Cancelamentos fecham 4 h antes.');
   return blocked(
-    `Cancelamento fechado: faltam menos de 4 h para o início (faltam ${formatRemaining(startsAt - t)}).`,
+    `Faltam ${formatRemaining(startsAt - t)} para o início. Cancelamentos fecham 4 h antes.`,
   );
 }

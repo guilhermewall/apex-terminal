@@ -1,4 +1,9 @@
-import type { CancellationCause, ReservationStatus } from '@apex/contracts';
+import {
+  CANCELLATION_DEADLINE_MS,
+  CHECK_IN_OPENS_BEFORE_MS,
+  type CancellationCause,
+  type ReservationStatus,
+} from '@apex/contracts';
 import { AggregateRoot } from '@/core/entities/aggregate-root';
 import type { UniqueEntityId } from '@/core/entities/unique-entity-id';
 import { type Either, left, right } from '@/core/either';
@@ -21,12 +26,6 @@ import { SlotAlreadyStartedError } from './errors/slot-already-started.error';
 import type { Passenger } from './passenger';
 import type { PartySize } from './value-objects/party-size';
 import type { ReservationCode } from './value-objects/reservation-code';
-
-const HOUR_MS = 3_600_000;
-/** R2: cancelamento só até 4h antes do início (limite inclusivo). */
-export const CANCELLATION_DEADLINE_MS = 4 * HOUR_MS;
-/** Check-in abre 2h antes do início (limite inclusivo) e fecha no fim do slot (exclusivo). */
-export const CHECK_IN_OPENS_BEFORE_MS = 2 * HOUR_MS;
 
 export interface ReservationProps {
   code: ReservationCode;

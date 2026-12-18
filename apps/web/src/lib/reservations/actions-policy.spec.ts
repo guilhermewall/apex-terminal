@@ -87,7 +87,7 @@ describe('reservationActions', () => {
       expect(run('CONFIRMED', new Date(endsAt.getTime() - 1)).checkIn.enabled).toBe(true);
       const closed = run('CONFIRMED', endsAt).checkIn;
       expect(closed.enabled).toBe(false);
-      expect(closed.reason).toBe('O check-in fechou: o horário já terminou.');
+      expect(closed.reason).toBe('O check-in fechou ao fim do horário.');
     });
 
     it('cancelar: habilitado exatamente em startsAt - 4 h (limite inclusivo)', () => {
@@ -98,22 +98,18 @@ describe('reservationActions', () => {
       const c = run('CONFIRMED', at(-4 * H + 1)).cancel;
       expect(c.visible).toBe(true);
       expect(c.enabled).toBe(false);
-      expect(c.reason).toBe(
-        'Cancelamento fechado: faltam menos de 4 h para o início (faltam 3 h 59 min).',
-      );
+      expect(c.reason).toBe('Faltam 3 h 59 min para o início. Cancelamentos fecham 4 h antes.');
     });
 
     it('cancelar: tempo restante de 2 h 40 min como no protótipo', () => {
       const c = run('CONFIRMED', at(-(2 * H + 40 * 60_000))).cancel;
-      expect(c.reason).toBe(
-        'Cancelamento fechado: faltam menos de 4 h para o início (faltam 2 h 40 min).',
-      );
+      expect(c.reason).toBe('Faltam 2 h 40 min para o início. Cancelamentos fecham 4 h antes.');
     });
 
     it('cancelar: depois do início o horário já começou', () => {
       const c = run('CONFIRMED', at(0)).cancel;
       expect(c.enabled).toBe(false);
-      expect(c.reason).toBe('Cancelamento fechado: o horário já começou.');
+      expect(c.reason).toBe('O horário já começou. Cancelamentos fecham 4 h antes.');
     });
   });
 
@@ -130,7 +126,7 @@ describe('reservationActions', () => {
       expect(run('CHECKED_IN', at(-1)).complete).toEqual({
         visible: true,
         enabled: false,
-        reason: 'A conclusão só é possível depois do início do horário.',
+        reason: 'A conclusão abre no início do horário.',
       });
       expect(run('CHECKED_IN', at(0)).complete).toEqual({ visible: true, enabled: true });
     });
