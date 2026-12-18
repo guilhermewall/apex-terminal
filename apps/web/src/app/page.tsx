@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { Logo } from '@/components/brand/logo';
 
-// Página provisória: a Home pública chega no Plano 3; o fluxo de login, na Tarefa 5 deste plano.
+// Página provisória: a Home pública chega no Plano 3 (o login já existe em /login).
 export default function PlaceholderPage() {
   return (
     <main className="flex min-h-screen flex-col items-center justify-center gap-8 bg-navy px-6 text-white">
