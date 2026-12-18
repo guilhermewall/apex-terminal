@@ -455,6 +455,17 @@ describe('Reservation', () => {
       });
     });
 
+    it('wasCancelledByConflict distingue cancelamento do sistema do cancelamento de um agente', () => {
+      const bySystem = makeReservation();
+      bySystem.cancelDueToConflict('APX-WIN2', now);
+      const byAgent = makeReservation();
+      byAgent.cancel(operator, before(10 * HOUR), startsAt, null);
+
+      expect(bySystem.wasCancelledByConflict).toBe(true);
+      expect(byAgent.wasCancelledByConflict).toBe(false);
+      expect(makeReservation().wasCancelledByConflict).toBe(false);
+    });
+
     it.each<ReservationStatus>(['CONFIRMED', 'CHECKED_IN'])(
       'recusa %s com InvalidStatusTransitionError e não altera nada',
       (status) => {

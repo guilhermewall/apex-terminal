@@ -63,6 +63,10 @@ export class ConfirmReservationUseCase {
       const { reservation, slot } = context.value;
       const now = this.dates.now();
 
+      // R12: quem perdeu a disputa encontra a própria reserva já cancelada pelo sistema. Para o
+      // agente, a verdade é "o horário foi tomado" (409), não "transição inválida" (422).
+      if (reservation.wasCancelledByConflict) return left(new SlotAlreadyBookedError());
+
       // R1: checagem amigável antes de mutar (o left não deixa rastro); o índice único do banco
       // é a garantia contra a corrida.
       if (await this.reservations.hasOccupying(reservation.slotId, reservation.id.toString())) {

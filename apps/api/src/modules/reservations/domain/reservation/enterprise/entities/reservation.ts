@@ -198,6 +198,14 @@ export class Reservation extends AggregateRoot<ReservationProps> {
     return right(undefined);
   }
 
+  /**
+   * Cancelada pelo sistema por R12 (outra reserva ficou com o slot). É o único cancelamento sem
+   * ator: o cancelamento do agente sempre registra `cancelledBy`.
+   */
+  get wasCancelledByConflict(): boolean {
+    return this.props.status === 'CANCELLED' && this.props.cancelledBy === null;
+  }
+
   /** PENDING cujo slot já começou: nunca foi confirmada a tempo. */
   isExpired(now: Date, slotStartsAt: Date): boolean {
     return this.props.status === 'PENDING' && now.getTime() >= slotStartsAt.getTime();

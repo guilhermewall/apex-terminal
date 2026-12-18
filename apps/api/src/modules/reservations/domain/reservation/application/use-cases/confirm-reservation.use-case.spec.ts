@@ -97,6 +97,28 @@ describe('ConfirmReservationUseCase', () => {
     expect(confirmed).toEqual({ pre: 0, post: 0 });
   });
 
+  it('perdedora já cancelada por conflito (R12) recebe SlotAlreadyBookedError, mesmo que o vencedor tenha saído', async () => {
+    const winner = pending('APX-KWNR');
+    const loser = pending('APX-LSRA');
+    await sut.execute({ actor: agent, reservationId: winner.id.toString() });
+    // O vencedor some do slot depois (cancelado): a perdedora continua sendo "horário tomado".
+    const stored = await world.stored(winner);
+    world.reservations.items = world.reservations.items.filter((r) => !r.id.equals(stored.id));
+
+    const result = await sut.execute({ actor: agent, reservationId: loser.id.toString() });
+
+    expect(result.value).toMatchObject({ code: 'SLOT_ALREADY_BOOKED' });
+    expect((await world.stored(loser)).status).toBe('CANCELLED');
+  });
+
+  it('cancelada pelo agente (não por conflito) continua sendo transição inválida', async () => {
+    const r = pending('APX-AAAA', { status: 'CANCELLED', cancelledBy: agent.userId });
+
+    const result = await sut.execute({ actor: agent, reservationId: r.id.toString() });
+
+    expect(result.value).toMatchObject({ code: 'RESERVATION_IMMUTABLE' });
+  });
+
   it.each(['CHECKED_IN', 'COMPLETED'] as const)(
     'outra reserva %s também ocupa o slot',
     async (status) => {
@@ -232,7 +254,8 @@ describe('ConfirmReservationUseCase', () => {
   it.each(['CONFIRMED', 'CANCELLED'] as const)(
     'reserva %s não pode ser confirmada de novo',
     async (status) => {
-      const r = pending('APX-AAAA', { status });
+      // CANCELLED aqui é cancelamento do agente (com ator); o de conflito tem teste próprio.
+      const r = pending('APX-AAAA', { status, cancelledBy: 'agent-1' });
 
       const result = await sut.execute({ actor: agent, reservationId: r.id.toString() });
 
