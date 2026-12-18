@@ -101,7 +101,7 @@ export default async function ReservationsPage({
       {/* Ordem no DOM: as duas faixas primeiro, os dados depois (cada par só aparece no seu
           breakpoint, então visualmente é faixa + dados). Assim faixas e filtros cabem no começo da
           linha do payload RSC e chegam junto com ela; só a região de dados, que fica num limite de
-          Suspense novo por URL, pode chegar depois. */}
+          Suspense novo a cada resposta (`regionKey`), pode chegar depois. */}
       {/* Celular, faixa (MobileList.dc.html:20-39) */}
       <div className="flex shrink-0 flex-col leading-[normal] md:hidden">
         <MobileHeader user={user} className="pb-[58px]">
@@ -170,7 +170,7 @@ type DataProps = { data: LoadedList | null; state: ListState };
 
 // As regiões de dados são componentes async de propósito (não esperam nada): o RSC manda cada uma
 // numa linha própria do payload, então a linha da página fica pequena, com as faixas e os limites de
-// Suspense dentro dela. O que pode chegar depois fica só dentro do limite novo por URL.
+// Suspense dentro dela. O que pode chegar depois fica só dentro do limite de Suspense novo a cada resposta (`regionKey`).
 
 /** Celular: banner, cartões e paginação (MobileList.dc.html:40-52). */
 async function MobileData({ data, state }: DataProps) {
