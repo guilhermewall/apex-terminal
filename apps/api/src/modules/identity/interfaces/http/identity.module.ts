@@ -87,8 +87,13 @@ const SESSION_OPTIONS = Symbol('SESSION_OPTIONS');
       useFactory: (...deps: ConstructorParameters<typeof RevokeSessionUseCase>) =>
         new RevokeSessionUseCase(...deps),
     },
-    // Instância única (spec §9): os tickets vivem na memória do processo.
-    { provide: RealtimeTicketsStore, useClass: InMemoryRealtimeTicketsStore },
+    // Instância única (spec §9): os tickets vivem na memória do processo. O relógio é o do app,
+    // para a limpeza dos vencidos (no issue) e a validade (no consume) usarem a mesma hora.
+    {
+      provide: RealtimeTicketsStore,
+      inject: [DateProvider],
+      useFactory: (dates: DateProvider) => new InMemoryRealtimeTicketsStore(() => dates.now()),
+    },
     {
       provide: IssueRealtimeTicketUseCase,
       inject: [RealtimeTicketsStore, DateProvider],
