@@ -233,6 +233,9 @@ describe('CreateSlotUseCase', () => {
       async findById() {
         return null;
       }
+      async findByIdForUpdate() {
+        return null;
+      }
       async findOverlapping() {
         return null;
       }

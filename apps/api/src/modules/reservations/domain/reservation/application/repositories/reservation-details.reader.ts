@@ -21,6 +21,11 @@ export interface ListReservationsQuery {
   pageSize: number;
 }
 
+/**
+ * Criador sem usuário correspondente: o leitor Prisma devolve o nome 'Usuário removido' (a coluna
+ * não tem FK, então pode acontecer). Os fakes em memória lançam de propósito: em teste isso é uma
+ * fixture incompleta, não um dado legítimo. A divergência é intencional.
+ */
 export abstract class ReservationDetailsReader {
   abstract findById(id: string): Promise<ReservationDetails | null>;
   /** Ordena por `slot.startsAt` asc e depois `createdAt` asc. `total` conta todos os resultados. */

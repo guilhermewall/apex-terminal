@@ -35,7 +35,7 @@ export class RemoveSlotUseCase {
     const outcome = await this.transactions.run<
       Either<SlotNotFoundError | SlotHasReservationsError, { slot: Slot }>
     >(async () => {
-      const slot = await this.slots.findById(input.slotId);
+      const slot = await this.slots.findByIdForUpdate(input.slotId);
       if (!slot || slot.isRemoved) return left(new SlotNotFoundError());
 
       if ((await this.reservations.countNonCancelled(input.slotId)) > 0) {

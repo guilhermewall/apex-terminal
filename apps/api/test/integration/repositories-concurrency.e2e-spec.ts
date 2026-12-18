@@ -22,8 +22,8 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 class HoldingSlotsRepository extends PrismaSlotsRepository {
   holdMs = 0;
 
-  override async findById(id: string): Promise<Slot | null> {
-    const slot = await super.findById(id);
+  override async findByIdForUpdate(id: string): Promise<Slot | null> {
+    const slot = await super.findByIdForUpdate(id);
     if (this.holdMs > 0) await sleep(this.holdMs);
     return slot;
   }

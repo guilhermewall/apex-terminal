@@ -11,6 +11,7 @@ import type { TimeWindow } from '@/modules/slots/domain/slot/enterprise/entities
 import { PrismaSlotMapper } from '../mappers/prisma-slot.mapper';
 
 /** Mensagem ao usuário: nunca a do banco. O use case monta uma mais específica quando pega antes. */
+const LOCK_TIMEOUT = '5s';
 const OVERLAP_MESSAGE = 'Já existe um slot neste recurso que sobrepõe este horário.';
 
 @Injectable()
@@ -22,19 +23,27 @@ export class PrismaSlotsRepository extends SlotsRepository {
     super();
   }
 
-  /**
-   * Dentro de uma transação, trava a linha do slot (`FOR UPDATE`) antes de ler. É o que torna
-   * seguros, contra reservas concorrentes, o "tem reserva ativa?" + remoção lógica do RemoveSlot
-   * e a checagem "slot removido?" do CreateReservation: quem chega depois espera o commit de quem
-   * chegou antes e então lê o estado já confirmado. Fora de transação é uma leitura simples.
-   */
   async findById(id: string): Promise<Slot | null> {
     if (!isUuid(id)) return null;
-    if (this.prisma.activeTransaction()) {
-      await this.prisma.client.$queryRaw`SELECT id FROM "Slot" WHERE id = ${id}::uuid FOR UPDATE`;
-    }
     const raw = await this.prisma.client.slot.findUnique({ where: { id } });
     return raw ? PrismaSlotMapper.toDomain(raw) : null;
+  }
+
+  /**
+   * Trava e lê numa só instrução (`FOR UPDATE` devolve a versão já confirmada, mesmo depois de
+   * esperar). `lock_timeout` curto faz um detentor travado falhar rápido em vez de consumir o
+   * timeout inteiro da transação; vale até o fim dela (SET LOCAL).
+   */
+  async findByIdForUpdate(id: string): Promise<Slot | null> {
+    if (!this.prisma.activeTransaction()) {
+      throw new Error('findByIdForUpdate só pode ser chamado dentro de TransactionManager.run.');
+    }
+    if (!isUuid(id)) return null;
+    const client = this.prisma.client;
+    await client.$executeRawUnsafe(`SET LOCAL lock_timeout = '${LOCK_TIMEOUT}'`);
+    const rows = await client.$queryRaw<PrismaSlot[]>`
+      SELECT * FROM "Slot" WHERE "id" = ${id}::uuid FOR UPDATE`;
+    return rows[0] ? PrismaSlotMapper.toDomain(rows[0]) : null;
   }
 
   async findOverlapping(resourceId: string, window: TimeWindow): Promise<Slot | null> {
@@ -60,9 +69,12 @@ export class PrismaSlotsRepository extends SlotsRepository {
   }
 
   async save(slot: Slot): Promise<void> {
-    const { id, ...data } = PrismaSlotMapper.toPrisma(slot);
+    // Só a remoção lógica muda num slot existente; janela e dono nunca são reescritos.
     await this.translateOverlap(() =>
-      this.prisma.client.slot.upsert({ where: { id }, create: { id, ...data }, update: data }),
+      this.prisma.client.slot.update({
+        where: { id: slot.id.toString() },
+        data: { deletedAt: slot.deletedAt },
+      }),
     );
     await this.domainEvents.dispatch(slot, 'pre-commit');
   }

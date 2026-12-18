@@ -12,15 +12,28 @@ describe('isSlotOverlapViolation', () => {
     expect(isSlotOverlapViolation(error)).toBe(true);
   });
 
-  it('reconhece só pelo SQLSTATE 23P01 na mensagem', () => {
-    expect(isSlotOverlapViolation(prismaUnknown('PostgresError { code: "23P01" }'))).toBe(true);
+  it('reconhece a constraint no meta, mesmo sem a mensagem', () => {
+    expect(
+      isSlotOverlapViolation({
+        code: 'P2010',
+        meta: { code: '23P01', message: 'slot_no_overlap' },
+      }),
+    ).toBe(true);
   });
 
-  it('reconhece SQLSTATE em meta.code ou code (outros caminhos do Prisma)', () => {
+  it('um 23P01 de OUTRA constraint não é mapeado (SQLSTATE sozinho não basta)', () => {
+    expect(
+      isSlotOverlapViolation(
+        prismaUnknown(
+          'PostgresError { code: "23P01", message: "violates exclusion constraint \\"outra_exclusao\\"" }',
+        ),
+      ),
+    ).toBe(false);
+    expect(isSlotOverlapViolation(prismaUnknown('PostgresError { code: "23P01" }'))).toBe(false);
+    expect(isSlotOverlapViolation({ code: '23P01', message: 'x' })).toBe(false);
     expect(isSlotOverlapViolation({ code: 'P2010', meta: { code: '23P01' }, message: 'x' })).toBe(
-      true,
+      false,
     );
-    expect(isSlotOverlapViolation({ code: '23P01', message: 'x' })).toBe(true);
   });
 
   it('reconhece a constraint pelo cause (erro embrulhado)', () => {

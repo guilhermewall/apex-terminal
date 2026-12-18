@@ -60,12 +60,10 @@ export class PrismaReservationsRepository extends ReservationsRepository {
   }
 
   async save(reservation: Reservation): Promise<void> {
-    const { id, ...data } = PrismaReservationMapper.toPrisma(reservation);
     await this.writeOccupancyAware(() =>
-      this.prisma.client.reservation.upsert({
-        where: { id },
-        create: { id, ...data },
-        update: data,
+      this.prisma.client.reservation.update({
+        where: { id: reservation.id.toString() },
+        data: PrismaReservationMapper.toPrismaLifecycleUpdate(reservation),
       }),
     );
     await this.domainEvents.dispatch(reservation, 'pre-commit');

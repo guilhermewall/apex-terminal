@@ -6,7 +6,6 @@
  */
 
 const OVERLAP_CONSTRAINT = 'slot_no_overlap';
-const EXCLUSION_VIOLATION = '23P01';
 const OCCUPANT_INDEX = 'reservation_one_occupant_per_slot';
 
 type ErrorLike = { code?: unknown; message?: unknown; meta?: unknown; cause?: unknown };
@@ -28,7 +27,8 @@ function evidence(error: ErrorLike): string[] {
 /**
  * R10: exclusion constraint `slot_no_overlap` (SQLSTATE 23P01). Não chega com um `code` do
  * Prisma (vem como PrismaClientUnknownRequestError, com o SQLSTATE e o nome da constraint
- * dentro da mensagem), por isso procuramos as duas coisas.
+ * dentro da mensagem). Exigimos o NOME da constraint: um 23P01 de outra exclusion constraint,
+ * hoje inexistente, não pode virar "slot sobreposto".
  */
 export function isSlotOverlapViolation(error: unknown): boolean {
   const like = asErrorLike(error);
@@ -36,7 +36,7 @@ export function isSlotOverlapViolation(error: unknown): boolean {
   const texts = evidence(like);
   const cause = asErrorLike(like.cause);
   if (cause) texts.push(...evidence(cause));
-  return texts.some((t) => t.includes(OVERLAP_CONSTRAINT) || t.includes(EXCLUSION_VIOLATION));
+  return texts.some((t) => t.includes(OVERLAP_CONSTRAINT));
 }
 
 /**

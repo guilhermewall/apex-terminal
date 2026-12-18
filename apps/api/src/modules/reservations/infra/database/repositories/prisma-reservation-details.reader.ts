@@ -16,6 +16,9 @@ const INCLUDE = {
   slot: { include: { resource: true } },
 } satisfies Prisma.ReservationInclude;
 
+/** Criador sem linha em User (a coluna não tem FK): o leitor Prisma nunca falha por isso. */
+const REMOVED_USER_NAME = 'Usuário removido';
+
 type Row = Prisma.ReservationGetPayload<{ include: typeof INCLUDE }>;
 
 @Injectable()
@@ -78,7 +81,7 @@ export class PrismaReservationDetailsReader extends ReservationDetailsReader {
       reservation: PrismaReservationMapper.toDomain(reservation),
       slot: PrismaSlotMapper.toDomain(slot),
       resource: PrismaResourceMapper.toDomain(resource),
-      createdBy: { id: row.createdById, name: names.get(row.createdById) ?? '' },
+      createdBy: { id: row.createdById, name: names.get(row.createdById) ?? REMOVED_USER_NAME },
     };
   }
 }

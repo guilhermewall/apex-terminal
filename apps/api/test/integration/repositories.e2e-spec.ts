@@ -168,6 +168,25 @@ describe('repositórios Prisma e read models', () => {
       expect((error as Error).message).not.toMatch(/slot_no_overlap|23P01|constraint/i);
     });
 
+    it('não despacha pre-commit quando a escrita lança (sobreposição)', async () => {
+      const resource = await seedResource(prisma);
+      await seedSlot(prisma, resource.id, adminId, '2030-01-15T10:00:00Z', '2030-01-15T12:00:00Z');
+      const calls = spyEvents(domainEvents, ['slot.created']);
+      const { Slot } = await import('@/modules/slots/domain/slot/enterprise/entities/slot');
+      const clash = Slot.create(
+        {
+          resourceId: new UniqueEntityId(resource.id),
+          window: makeWindow(new Date('2030-01-15T11:00:00Z'), new Date('2030-01-15T13:00:00Z')),
+          createdBy: adminId,
+        },
+        new Date('2026-12-17T12:00:00Z'),
+      );
+
+      await expect(slots.create(clash)).rejects.toBeInstanceOf(SlotOverlapError);
+
+      expect(calls).toEqual([]);
+    });
+
     it('findOverlapping ignora removidos e aceita janelas que só se tocam', async () => {
       const resource = await seedResource(prisma);
       await seedSlot(prisma, resource.id, adminId, '2030-01-15T10:00:00Z', '2030-01-15T11:00:00Z');
@@ -618,6 +637,45 @@ describe('repositórios Prisma e read models', () => {
       expect(
         (await prisma.reservation.findUniqueOrThrow({ where: { id: second.id } })).status,
       ).toBe('PENDING');
+    });
+
+    it('não despacha pre-commit quando a escrita lança (SlotAlreadyBooked)', async () => {
+      const { slot } = await slotFixture();
+      await seedReservation(prisma, slot.id, adminId, { status: 'CONFIRMED' });
+      const second = await seedReservation(prisma, slot.id, adminId, { status: 'PENDING' });
+      const calls = spyEvents(domainEvents, ['reservation.confirmed']);
+      const loaded = (await reservations.findById(second.id))!;
+      loaded.confirm(
+        { userId: adminId, role: 'ADMIN' },
+        new Date('2030-01-01T00:00:00Z'),
+        new Date('2030-01-15T10:00:00Z'),
+      );
+
+      await expect(reservations.save(loaded)).rejects.toBeInstanceOf(SlotAlreadyBookedError);
+
+      expect(calls).toEqual([]);
+    });
+
+    it('save só escreve colunas do ciclo de vida (não reescreve código, slot, criador nem passageiro)', async () => {
+      const { slot } = await slotFixture();
+      const row = await seedReservation(prisma, slot.id, adminId, { status: 'PENDING' });
+      const loaded = (await reservations.findById(row.id))!;
+      // Outra transação muda o passageiro depois da leitura; o save do ciclo de vida não pode desfazer.
+      await prisma.reservation.update({
+        where: { id: row.id },
+        data: { passengerName: 'Nome Novo' },
+      });
+      loaded.confirm(
+        { userId: adminId, role: 'ADMIN' },
+        new Date('2030-01-01T00:00:00Z'),
+        new Date('2030-01-15T10:00:00Z'),
+      );
+
+      await reservations.save(loaded);
+
+      const after = await prisma.reservation.findUniqueOrThrow({ where: { id: row.id } });
+      expect(after.status).toBe('CONFIRMED');
+      expect(after.passengerName).toBe('Nome Novo');
     });
 
     it('P2002 em outra unique (código) NÃO vira SlotAlreadyBookedError', async () => {

@@ -73,4 +73,25 @@ export class PrismaReservationMapper {
       updatedAt: reservation.updatedAt,
     };
   }
+
+  /**
+   * Só o que o ciclo de vida muda (status, quem/quando de cada transição, motivo, updatedAt).
+   * Código, slot, criador, passageiro e createdAt nunca são reescritos por um save: uma leitura
+   * velha não pode desfazer o que outra transação gravou nessas colunas.
+   */
+  static toPrismaLifecycleUpdate(reservation: Reservation): Prisma.ReservationUncheckedUpdateInput {
+    return {
+      status: reservation.status,
+      confirmedById: reservation.confirmedBy,
+      checkedInById: reservation.checkedInBy,
+      completedById: reservation.completedBy,
+      cancelledById: reservation.cancelledBy,
+      cancellationReason: reservation.cancellationReason,
+      confirmedAt: reservation.confirmedAt,
+      checkedInAt: reservation.checkedInAt,
+      completedAt: reservation.completedAt,
+      cancelledAt: reservation.cancelledAt,
+      updatedAt: reservation.updatedAt,
+    };
+  }
 }

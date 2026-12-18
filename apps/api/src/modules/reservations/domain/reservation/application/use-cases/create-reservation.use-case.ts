@@ -85,7 +85,7 @@ export class CreateReservationUseCase {
     }
 
     const outcome = await this.transactions.run<CreateReservationOutput>(async () => {
-      const slot = await this.slots.findById(input.slotId);
+      const slot = await this.slots.findByIdForUpdate(input.slotId);
       if (!slot) return left(new SlotNotFoundError());
       if (slot.isRemoved || (await this.reservations.hasOccupying(input.slotId))) {
         return left(new SlotNotAvailableError());
