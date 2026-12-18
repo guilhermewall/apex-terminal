@@ -102,6 +102,7 @@ Como a API, o web **não sobe com a configuração inválida**: o boot lista tod
 | Variável            | Obrigatória / padrão          | O que é                                                                                  |
 | ------------------- | ----------------------------- | ---------------------------------------------------------------------------------------- |
 | `API_URL`           | **obrigatória**               | URL da API, chamada só pelo servidor do Next (`http://localhost:3333`).                  |
+| `API_PUBLIC_URL`    | o valor de `API_URL`          | URL da API que o **navegador** usa para o tempo real (SSE, `GET /events/stream?ticket=`). Só muda quando o navegador alcança a API por outra URL. |
 | `JWT_SECRET`        | **obrigatória** (copiada)     | Verifica os access tokens no middleware (mínimo 32). Igual ao da API.                    |
 | `BFF_SHARED_SECRET` | **obrigatória** (copiada)     | Enviado no header `x-apex-bff-secret` para a API confiar no IP do cliente (mín. 32). Igual ao da API. |
 | `REVALIDATE_SECRET` | **obrigatória** (copiada)     | Header `x-apex-revalidate-secret` que a API envia ao `POST /api/revalidate` para invalidar o cache público (mín. 16). Igual ao da API. |

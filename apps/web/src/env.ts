@@ -31,7 +31,10 @@ const envShape = {
     z.enum(['development', 'test', 'production']).default('development'),
   ).describe('ambiente de execução | use development, test ou production'),
   API_URL: blankAsUnset(httpUrl).describe(
-    'URL da API que o servidor do Next chama (o navegador nunca fala com ela) | informe a URL da API, ex.: http://localhost:3333, ou rode `pnpm setup`',
+    'URL da API que o servidor do Next chama | informe a URL da API, ex.: http://localhost:3333, ou rode `pnpm setup`',
+  ),
+  API_PUBLIC_URL: blankAsUnset(httpUrl.optional()).describe(
+    'URL da API que o navegador usa para o tempo real (SSE, `GET /events/stream`); padrão: o valor de API_URL | deixe vazia quando o navegador alcança a API pela mesma URL do servidor; senão, informe a URL pública da API, ex.: https://api.exemplo.com',
   ),
   JWT_SECRET: blankAsUnset(
     z
@@ -62,7 +65,10 @@ const envShape = {
   ),
 };
 
-const envSchema = z.object(envShape);
+// API_PUBLIC_URL ausente vale a API_URL (no desenvolvimento, as duas são a mesma).
+const envSchema = z
+  .object(envShape)
+  .transform((parsed) => ({ ...parsed, API_PUBLIC_URL: parsed.API_PUBLIC_URL ?? parsed.API_URL }));
 
 export type WebEnv = z.output<typeof envSchema>;
 

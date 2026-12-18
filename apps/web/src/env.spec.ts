@@ -20,7 +20,21 @@ describe('parseWebEnv', () => {
   it('devolve o ambiente tipado quando tudo é válido (NODE_ENV tem padrão)', () => {
     const result = parseWebEnv(valid);
 
-    expect(result).toEqual({ ok: true, env: { ...valid, NODE_ENV: 'development' } });
+    expect(result).toEqual({
+      ok: true,
+      env: { ...valid, NODE_ENV: 'development', API_PUBLIC_URL: valid.API_URL },
+    });
+  });
+
+  it('API_PUBLIC_URL (a URL da API que o navegador usa no SSE) tem como padrão a API_URL', () => {
+    expect(parseWebEnv({ ...valid, API_PUBLIC_URL: '' })).toMatchObject({
+      ok: true,
+      env: { API_PUBLIC_URL: 'http://localhost:3333' },
+    });
+    expect(parseWebEnv({ ...valid, API_PUBLIC_URL: 'https://api.apex.dev' })).toMatchObject({
+      ok: true,
+      env: { API_URL: 'http://localhost:3333', API_PUBLIC_URL: 'https://api.apex.dev' },
+    });
   });
 
   it('acusa todas as chaves ausentes de uma vez, com o motivo', () => {
@@ -73,7 +87,7 @@ describe('parseWebEnv', () => {
     expect(message).toContain('Como resolver:');
   });
 
-  it.each(['API_URL', 'WEB_URL'])('exige que %s seja uma URL', (key) => {
+  it.each(['API_URL', 'API_PUBLIC_URL', 'WEB_URL'])('exige que %s seja uma URL', (key) => {
     expect(failure({ ...valid, [key]: 'localhost:3000' })).toContain(
       `• ${key}: não é uma URL válida (use http:// ou https://).`,
     );

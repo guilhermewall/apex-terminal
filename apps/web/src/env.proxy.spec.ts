@@ -13,6 +13,7 @@ async function loadEnvModule(vars: Record<string, string | undefined>) {
   vi.resetModules();
   for (const key of [
     'API_URL',
+    'API_PUBLIC_URL',
     'JWT_SECRET',
     'BFF_SHARED_SECRET',
     'REVALIDATE_SECRET',
@@ -52,10 +53,15 @@ describe('env (Proxy lazy)', () => {
   it('suporta spread e Object.keys (ownKeys + descriptor)', async () => {
     const { env } = await loadEnvModule(valid);
 
-    expect({ ...env }).toEqual({ ...valid, NODE_ENV: 'development' });
+    expect({ ...env }).toEqual({
+      ...valid,
+      NODE_ENV: 'development',
+      API_PUBLIC_URL: valid.API_URL,
+    });
     expect(Object.keys(env).sort()).toEqual(
       [
         'API_URL',
+        'API_PUBLIC_URL',
         'BFF_SHARED_SECRET',
         'JWT_SECRET',
         'NODE_ENV',
