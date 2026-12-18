@@ -284,7 +284,7 @@ export function buildScenarios(now: Date, today: string): Scenarios {
       steps: [{ kind: 'conflict', winnerCode: 'APX-DNE4', at: from(at(-2, 17), -6 * HOUR) }],
     },
 
-    // --- CANCELLED por usuários, dentro da janela de 4h. ---
+    // --- CANCELLED por usuários, antes do prazo de 4h. ---
     {
       code: 'APX-CNL2',
       resourceSlug: 'gate-e4',

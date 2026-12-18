@@ -7,7 +7,9 @@ interface SetupEnv {
   renderEnvFromExample(
     example: string,
     generate?: (key: string) => string,
+    dbPort?: number,
   ): { content: string; generated: string[] };
+  readDbPort(rootEnv: string | undefined, processEnv: Record<string, string | undefined>): number;
   mergeMissingKeys(
     example: string,
     existing: string,
@@ -48,6 +50,24 @@ describe('setup-env', () => {
     expect(content).toContain('PORT=3333');
     expect(content).not.toContain('__GENERATE__');
     expect(generated).toEqual(['JWT_SECRET', 'BFF_SHARED_SECRET']);
+  });
+
+  it('grava a porta do banco (APEX_DB_PORT) nas URLs do .env novo', () => {
+    const example =
+      'DATABASE_URL=postgresql://apex:apex@localhost:5433/apex\nDIRECT_URL=postgresql://apex:apex@localhost:5433/apex\nPORT=3333\n';
+
+    const { content } = setup.renderEnvFromExample(example, fakeGenerate, 5434);
+
+    expect(content).toContain('DATABASE_URL=postgresql://apex:apex@localhost:5434/apex');
+    expect(content).toContain('DIRECT_URL=postgresql://apex:apex@localhost:5434/apex');
+    expect(content).toContain('PORT=3333');
+  });
+
+  it('lê APEX_DB_PORT do .env da raiz ou do ambiente, com 5433 de padrão', () => {
+    expect(setup.readDbPort(undefined, {})).toBe(5433);
+    expect(setup.readDbPort('APEX_DB_PORT=5434\n', {})).toBe(5434);
+    expect(setup.readDbPort('APEX_DB_PORT=5434', { APEX_DB_PORT: '5435' })).toBe(5435);
+    expect(() => setup.readDbPort('APEX_DB_PORT=abc', {})).toThrow(/APEX_DB_PORT/);
   });
 
   it('acrescenta só as chaves que faltam, sem tocar nos valores existentes', () => {

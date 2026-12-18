@@ -72,8 +72,7 @@ pnpm db:reset                          # recria o schema do zero (migrations + s
 pnpm --filter @apex/api openapi:export # regera apps/api/openapi.json (não abre porta nem precisa do banco)
 pnpm --filter @apex/contracts build   # recompila os contratos depois de mexer em packages/contracts
 pnpm turbo lint typecheck test         # lint, tipos e testes unitários
-pnpm --filter @apex/api test:e2e       # testes de integração (usam o banco apex_test do Postgres local)
-pnpm db:up && pnpm test:e2e            # os e2e precisam do Postgres no ar
+pnpm test:e2e                          # testes de integração (banco apex_test; o Postgres precisa estar no ar: pnpm db:up)
 ```
 
 ## Variáveis de ambiente
@@ -106,19 +105,20 @@ Fora do schema da API (usadas pelas ferramentas):
 
 | Variável       | Padrão | O que é                                                                                          |
 | -------------- | ------ | ------------------------------------------------------------------------------------------------ |
-| `APEX_DB_PORT` | `5433` | Porta do host para o Postgres do `docker compose` (o container sempre usa 5432).                  |
+| `APEX_DB_PORT` | `5433` | Porta do host para o Postgres. Ponha em `.env` na raiz: vale para o compose, o `pnpm setup` e os e2e (o container usa 5432). |
 | `SEED_CONFIRM` | -      | `apex-reset` libera o seed com `NODE_ENV=production`. Sem isso o seed recusa rodar em produção. |
 
 ## Problemas comuns
 
-**A porta 5433 já está em uso** (`port is already allocated` no `pnpm db:up`). Suba o banco em outra porta e aponte as URLs para ela:
+**A porta 5433 já está em uso** (`port is already allocated` no `pnpm db:up`). Defina a porta uma única vez num `.env` na **raiz** do repositório (ignorado pelo git; o docker compose o lê sozinho):
 
 ```bash
-APEX_DB_PORT=5434 pnpm db:up
-# em apps/api/.env, troque 5433 por 5434 em DATABASE_URL e DIRECT_URL
+echo 'APEX_DB_PORT=5434' > .env
+pnpm setup      # se o apps/api/.env ainda não existe, ele já nasce com a porta 5434
+pnpm db:up
 ```
 
-Se você usa os testes e2e, ajuste também as duas URLs em `apps/api/.env.test`.
+Essa única configuração vale para `db:up`, `db:migrate`, `db:seed` e para os testes e2e (que trocam a porta de `apps/api/.env.test` sozinhos). Só o `apps/api/.env` **já existente** precisa de ajuste manual: troque `5433` por `5434` em `DATABASE_URL` e `DIRECT_URL`. Também vale `APEX_DB_PORT=5434 pnpm db:up` pontual, mas aí a porta não persiste para os outros comandos.
 
 **O Docker está parado** (`Cannot connect to the Docker daemon`, ou a API acusa `Can't reach database server`). Abra o Docker Desktop (ou inicie o daemon) e rode `pnpm db:up` de novo; ele espera o Postgres ficar saudável antes de voltar.
 

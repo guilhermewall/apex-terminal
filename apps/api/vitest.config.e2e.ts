@@ -1,8 +1,7 @@
-import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { parseEnv } from 'node:util';
 import swc from 'unplugin-swc';
 import { defineConfig } from 'vitest/config';
+import { loadTestEnv } from './test/support/db-port';
 
 export default defineConfig({
   test: {
@@ -15,7 +14,7 @@ export default defineConfig({
     testTimeout: 20_000,
     hookTimeout: 30_000,
     passWithNoTests: true,
-    env: parseEnv(readFileSync(join(__dirname, '.env.test'), 'utf8')),
+    env: loadTestEnv(__dirname),
   },
   resolve: {
     alias: { '@test': join(__dirname, 'test'), '@': join(__dirname, 'src') },

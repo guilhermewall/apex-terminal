@@ -1,14 +1,13 @@
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { parseEnv } from 'node:util';
 import { assertTestDatabaseUrls } from './support/assert-test-database-urls';
+import { loadTestEnv } from './support/db-port';
 
 const ROOT = join(__dirname, '..');
 
 /** globalSetup do Vitest e2e: aplica as migrations no apex_test uma única vez. */
 export default function setup(): void {
-  const env = parseEnv(readFileSync(join(ROOT, '.env.test'), 'utf8'));
+  const env = loadTestEnv(ROOT);
   assertTestDatabaseUrls(env);
   execFileSync('pnpm', ['exec', 'prisma', 'migrate', 'deploy'], {
     cwd: ROOT,

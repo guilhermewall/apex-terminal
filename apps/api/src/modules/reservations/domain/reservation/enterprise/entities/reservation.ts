@@ -85,7 +85,7 @@ export class Reservation extends AggregateRoot<ReservationProps> {
       createdBy: string;
     },
     now: Date,
-    /** Opcional: o seed fixa o id para o banco demonstrável ser reproduzível. */
+    /** Opcional, para seed e fixtures; em produção o id é gerado. */
     id?: UniqueEntityId,
   ): Reservation {
     const reservation = new Reservation(

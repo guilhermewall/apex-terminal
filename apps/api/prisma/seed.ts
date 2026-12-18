@@ -55,8 +55,8 @@ export interface SeedSummary {
 /** Tabelas de domínio, na ordem de dependência (o CASCADE cobre qualquer dependente esquecido). */
 const TRUNCATE_SQL = `TRUNCATE TABLE "ReservationStatusChange", "Reservation", "Slot", "Resource", "RefreshToken", "IdempotencyKey", "User" RESTART IDENTITY CASCADE`;
 
-/** Slots e reservas do seed nascem antes de qualquer cenário (o mais antigo é D-4). */
-const SLOT_CREATED_DAYS_BEFORE = 5;
+/** Usuários e slots nascem antes de qualquer reserva (a mais antiga é criada em D-5), com folga. */
+const SLOT_CREATED_DAYS_BEFORE = 7;
 
 function unwrap<T>(result: Either<{ message: string }, T>, context: string): T {
   if (result.isLeft()) throw new Error(`Seed inválido (${context}): ${result.value.message}`);

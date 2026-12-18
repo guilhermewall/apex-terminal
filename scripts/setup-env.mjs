@@ -6,6 +6,7 @@
 //     no seu .env) são acrescentadas no fim, sem tocar nos valores que você já tem.
 import { randomBytes } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { parseEnv } from 'node:util';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -32,13 +33,35 @@ function fillLine(line, generate) {
   return { line: `${match[1]}=${generate(match[1])}`, generatedKey: match[1] };
 }
 
-/** Conteúdo de um .env novo, copiado do exemplo com os segredos gerados. */
-export function renderEnvFromExample(example, generate = generateSecret) {
+const DEFAULT_DB_PORT = 5433;
+
+/**
+ * Porta do Postgres do host: APEX_DB_PORT do ambiente, depois a do .env da raiz (o mesmo que o
+ * docker compose lê), depois 5433. Mesma regra do e2e (apps/api/test/support/db-port.ts).
+ */
+export function readDbPort(rootEnv, processEnv = process.env) {
+  const raw = processEnv.APEX_DB_PORT || (rootEnv ? parseEnv(rootEnv).APEX_DB_PORT : '') || '';
+  if (raw === '') return DEFAULT_DB_PORT;
+  const port = Number(raw);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    throw new Error(`APEX_DB_PORT inválida ("${raw}"): informe um número entre 1 e 65535.`);
+  }
+  return port;
+}
+
+/** Troca a porta do host nas URLs do banco do exemplo (que usam a 5433 padrão). */
+function applyDbPort(line, dbPort) {
+  if (!/^(DATABASE_URL|DIRECT_URL)=/.test(line)) return line;
+  return line.replace(`localhost:${DEFAULT_DB_PORT}/`, `localhost:${dbPort}/`);
+}
+
+/** Conteúdo de um .env novo, copiado do exemplo com os segredos gerados e a porta do banco. */
+export function renderEnvFromExample(example, generate = generateSecret, dbPort = DEFAULT_DB_PORT) {
   const generated = [];
   const content = example
     .split('\n')
     .map((raw) => {
-      const { line, generatedKey } = fillLine(raw, generate);
+      const { line, generatedKey } = fillLine(applyDbPort(raw, dbPort), generate);
       if (generatedKey) generated.push(generatedKey);
       return line;
     })
@@ -93,6 +116,11 @@ function run(root) {
     return;
   }
 
+  const rootEnvPath = join(root, '.env');
+  const dbPort = readDbPort(
+    existsSync(rootEnvPath) ? readFileSync(rootEnvPath, 'utf8') : undefined,
+  );
+
   let changed = 0;
   for (const entry of readdirSync(appsDir, { withFileTypes: true })) {
     if (!entry.isDirectory()) continue;
@@ -105,11 +133,12 @@ function run(root) {
     const example = readFileSync(examplePath, 'utf8');
 
     if (!existsSync(target)) {
-      const { content, generated } = renderEnvFromExample(example);
+      const { content, generated } = renderEnvFromExample(example, generateSecret, dbPort);
       writeFileSync(target, content);
       changed += 1;
       console.log(`✔ ${shown} criado a partir de .env.example.`);
       if (generated.length) console.log(`  Segredos gerados: ${generated.join(', ')}.`);
+      if (dbPort !== DEFAULT_DB_PORT) console.log(`  Porta do banco: ${dbPort} (APEX_DB_PORT).`);
       continue;
     }
 
