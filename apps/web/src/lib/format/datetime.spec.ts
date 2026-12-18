@@ -8,6 +8,7 @@ import {
   formatDayShort,
   formatRemaining,
   formatTime,
+  minutesFromDayStart,
   saoPauloToday,
   toLocalDate,
 } from './datetime';
@@ -75,5 +76,19 @@ describe('formatRemaining', () => {
     expect(formatRemaining(59_999)).toBe('menos de 1 min');
     expect(formatRemaining(0)).toBe('menos de 1 min');
     expect(formatRemaining(-5 * MIN)).toBe('menos de 1 min');
+  });
+});
+
+describe('minutesFromDayStart', () => {
+  it('minutos desde 00:00 do dia em São Paulo, nunca no fuso da máquina', () => {
+    expect(minutesFromDayStart('2026-12-17T12:00:00.000Z', '2026-12-17')).toBe(9 * 60);
+    expect(minutesFromDayStart('2026-12-18T00:15:00.000Z', '2026-12-17')).toBe(21 * 60 + 15);
+  });
+
+  it('passa de 1440 no dia seguinte e fica negativo no anterior', () => {
+    // 00:30 de 18/12 em São Paulo
+    expect(minutesFromDayStart('2026-12-18T03:30:00.000Z', '2026-12-17')).toBe(24 * 60 + 30);
+    // 23:00 de 16/12 em São Paulo
+    expect(minutesFromDayStart('2026-12-17T02:00:00.000Z', '2026-12-17')).toBe(-60);
   });
 });

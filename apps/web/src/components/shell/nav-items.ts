@@ -5,7 +5,7 @@ export type NavItem = { href: string; label: string; icon: NavIcon };
 
 const RESERVATIONS: NavItem = { href: '/reservations', label: 'Reservas', icon: 'calendar' };
 const NEW_RESERVATION: NavItem = { href: '/reservations/new', label: 'Nova reserva', icon: 'plus' };
-/** A tela de slots chega no Plano 3; o item já aponta para ela. */
+/** Mapa do dia do admin (AdminSlots.dc.html). */
 const SLOTS: NavItem = { href: '/admin/slots', label: 'Slots', icon: 'grid' };
 
 /**

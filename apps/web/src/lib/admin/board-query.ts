@@ -1,0 +1,128 @@
+import { localDate, type LocalDate, type SlotBoardResponse, uuid } from '@apex/contracts';
+import { saoPauloToday } from '@/lib/format/datetime';
+
+/**
+ * Estado do admin de slots que vive na URL (`/admin/slots?date=&slot=` ou
+ * `?date=&resource=&start=&end=`). A URL é a única fonte: o clique no mapa só a reescreve, e a
+ * página (Server Component) a lê de novo e decide o painel.
+ */
+export const ADMIN_SLOTS_PATH = '/admin/slots';
+
+export type BoardSelection =
+  | { kind: 'slot'; slotId: string }
+  /** `start`/`end` em HH:MM do dia do board, em São Paulo; `resourceId` null = o painel escolhe. */
+  | { kind: 'new'; resourceId: string | null; start: string; end: string }
+  | { kind: 'none' };
+
+export type BoardQuery = {
+  date: LocalDate;
+  selection: BoardSelection;
+  /**
+   * Recurso em foco pedido na URL (`resource`): o da seleção de novo slot, ou só o chip escolhido
+   * no celular (`?resource=` sem horário). Null = o da seleção ou o primeiro recurso.
+   */
+  focusResourceId: string | null;
+};
+
+export type RawSearchParams = Record<string, string | string[] | undefined>;
+
+const first = (value: string | string[] | undefined): string | undefined =>
+  Array.isArray(value) ? value[0] : value;
+
+/** HH:MM de 00:00 a 23:59, com dois dígitos (o formato do `input type=time`). */
+const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+/** "15:30" → 930. Só para horários já validados por `TIME`. */
+export function timeToMinutes(time: string): number {
+  const [hours, minutes] = time.split(':').map(Number) as [number, number];
+  return hours * 60 + minutes;
+}
+
+const validTime = (value: string | undefined): value is string =>
+  value !== undefined && TIME.test(value);
+const validUuid = (value: string | undefined): value is string =>
+  value !== undefined && uuid.safeParse(value).success;
+
+/**
+ * Lê os searchParams do admin. Nada aqui lança: cada valor ruim cai no padrão (Foco de revisão 4).
+ * - `date` fora de AAAA-MM-DD ou inexistente → hoje em São Paulo;
+ * - `slot` que não é UUID → nenhuma seleção (um UUID que não está no board do dia cai depois, em
+ *   `reconcileSelection`);
+ * - `start`/`end` fora de HH:MM, ou `start` >= `end` → nenhuma seleção;
+ * - `resource` que não é UUID → nenhuma seleção nem foco.
+ * `slot` ganha de `resource/start/end` quando os dois vêm.
+ */
+export function parseBoardQuery(params: RawSearchParams, now: Date): BoardQuery {
+  const rawDate = first(params.date);
+  const date = localDate.safeParse(rawDate).success ? (rawDate as LocalDate) : saoPauloToday(now);
+
+  const slot = first(params.slot);
+  const resource = first(params.resource);
+  const start = first(params.start);
+  const end = first(params.end);
+
+  const badResource = resource !== undefined && !validUuid(resource);
+  const focusResourceId = validUuid(resource) ? resource : null;
+  const none = { date, selection: { kind: 'none' } as const, focusResourceId };
+
+  if (slot !== undefined) {
+    return validUuid(slot) ? { ...none, selection: { kind: 'slot', slotId: slot } } : none;
+  }
+  if (start === undefined && end === undefined) return none;
+  if (badResource || !validTime(start) || !validTime(end))
+    return { ...none, focusResourceId: null };
+  if (timeToMinutes(start) >= timeToMinutes(end)) return none;
+  return { ...none, selection: { kind: 'new', resourceId: focusResourceId, start, end } };
+}
+
+/**
+ * A seleção diante do board do dia: um slot que não está nele (outro dia, removido, inventado) vira
+ * `none`, e um novo slot num recurso que o board não tem também. Nunca um estado impossível.
+ */
+export function reconcileSelection(
+  selection: BoardSelection,
+  board: SlotBoardResponse,
+): BoardSelection {
+  if (selection.kind === 'slot') {
+    const found = board.resources.some(({ slots }) => slots.some((s) => s.id === selection.slotId));
+    return found ? selection : { kind: 'none' };
+  }
+  if (selection.kind === 'new' && selection.resourceId !== null) {
+    const known = board.resources.some(({ resource }) => resource.id === selection.resourceId);
+    return known ? selection : { kind: 'none' };
+  }
+  return selection;
+}
+
+/**
+ * Endereço de um estado do admin (cliques no mapa, na lista e nos chips). A data vai sempre; os
+ * dois-pontos dos horários ficam legíveis (`start=15:00`; ":" é válido numa query).
+ */
+export function boardHref(
+  date: LocalDate,
+  selection: BoardSelection,
+  focusResourceId?: string | null,
+): string {
+  const query = new URLSearchParams({ date });
+  if (selection.kind === 'slot') query.set('slot', selection.slotId);
+  else if (selection.kind === 'new') {
+    if (selection.resourceId !== null) query.set('resource', selection.resourceId);
+    query.set('start', selection.start);
+    query.set('end', selection.end);
+  } else if (focusResourceId) query.set('resource', focusResourceId);
+  return `${ADMIN_SLOTS_PATH}?${query.toString().replace(/%3A/g, ':')}`;
+}
+
+/**
+ * O mesmo estado em outro dia (setas e campo de data): um slot é de um dia só e sai; o novo slot
+ * (recurso e horário) e o recurso em foco seguem.
+ */
+export function dayHref(
+  date: LocalDate,
+  selection: BoardSelection,
+  focusResourceId: string | null,
+): string {
+  return selection.kind === 'new'
+    ? boardHref(date, selection)
+    : boardHref(date, { kind: 'none' }, focusResourceId);
+}

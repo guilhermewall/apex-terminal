@@ -97,6 +97,22 @@ export function toLocalDate(iso: string): LocalDate {
   return localDateFormat.format(toDate(iso)) as LocalDate;
 }
 
+const DAY_MS = 86_400_000;
+/** Dias de calendário entre dois AAAA-MM-DD (aritmética de calendário puro, sem fuso). */
+const calendarDayDiff = (from: LocalDate, to: LocalDate): number =>
+  Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY_MS);
+
+/**
+ * Minutos entre 00:00 de `date` em São Paulo e o instante `iso`, lidos do relógio de parede de São
+ * Paulo (dia e hora formatados no fuso), não de um offset fixo. Passa de 1440 quando o instante cai
+ * no dia seguinte (um slot que termina 00:30 do dia 18 visto no dia 17 dá 1470) e fica negativo no
+ * dia anterior. Base do eixo 06–24 do mapa de slots.
+ */
+export function minutesFromDayStart(iso: string, date: LocalDate): number {
+  const [hours, minutes] = formatTime(iso).split(':').map(Number) as [number, number];
+  return calendarDayDiff(date, toLocalDate(iso)) * 1440 + hours * 60 + minutes;
+}
+
 /** "Hoje" para o filtro de data: o dia local de São Paulo, não o UTC da máquina. */
 export function saoPauloToday(now: Date): LocalDate {
   return localDateFormat.format(now) as LocalDate;

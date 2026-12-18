@@ -110,6 +110,10 @@
   --shadow-login-card-sm: 0 16px 40px rgb(6 26 61 / 0.22); /* card do login no celular */
   --shadow-chip: 0 2px 8px rgb(6 26 61 / 0.14); /* chip de capacidade sobre a foto */
   --shadow-selected-ring: 0 0 0 2px #fff, 0 0 0 4px #c9a56a;
+  /* Mini trilha do celular: o mesmo anel, mais fino (MobileAdminSlots.dc.html:233) */
+  --shadow-selected-ring-sm: 0 0 0 2px #fff, 0 0 0 3.5px #c9a56a;
+  /* Slot que a proposta de novo slot sobrepõe (design-tokens.md, Slots) */
+  --shadow-slot-conflict: 0 0 0 2px #d6483d;
   --shadow-live-halo: 0 0 0 4px rgb(60 199 156 / 0.22);
   --shadow-day-strip: 0 10px 30px rgb(10 42 94 / 0.16); /* faixa de dias (MobileList) */
   --shadow-day-selected: 0 0 0 2px #c9a56a; /* dia escolhido: anel latão */
@@ -319,6 +323,32 @@
     rgb(6 26 61 / 0.75) 0%,
     rgb(6 26 61 / 0.15) 40%,
     rgb(6 26 61 / 0.85) 100%
+  );
+}
+
+/* Bloco "cancelado" do mapa de slots: listras a 135° (AdminSlots.dc.html:253); a amostra da
+   legenda usa listras mais finas (:85). */
+@utility slot-stripes {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--color-status-cancelled-bg) 0 4px,
+    var(--color-slot-cancelled-stripe) 4px 8px
+  );
+}
+@utility slot-stripes-sm {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--color-status-cancelled-bg) 0 3px,
+    var(--color-slot-cancelled-stripe) 3px 6px
+  );
+}
+
+/* Mini trilha 06–24 do celular: fio a cada 3 h sobre o fundo (MobileAdminSlots.dc.html:52). */
+@utility mini-track-grid {
+  background: repeating-linear-gradient(
+    90deg,
+    var(--color-canvas) 0 calc(16.666% - 1px),
+    var(--color-grid-line-strong) calc(16.666% - 1px) 16.666%
   );
 }
 

@@ -23,6 +23,15 @@ const TONE_CLASSES: Record<StatusTone, { badge: string; dot: string }> = {
   },
 };
 
+/** Fundo e texto de cada status (selos sem ponto, como os da lista do admin de slots). */
+export const STATUS_BADGE_CLASS: Record<StatusTone, string> = {
+  pending: TONE_CLASSES.pending.badge,
+  confirmed: TONE_CLASSES.confirmed.badge,
+  'checked-in': TONE_CLASSES['checked-in'].badge,
+  completed: TONE_CLASSES.completed.badge,
+  cancelled: TONE_CLASSES.cancelled.badge,
+};
+
 /** Ponto de cada status (também nas abas de filtro da listagem). */
 export const STATUS_DOT_CLASS: Record<StatusTone, string> = {
   pending: TONE_CLASSES.pending.dot,
