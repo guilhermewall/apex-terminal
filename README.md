@@ -46,6 +46,15 @@ Todos os usuários usam a senha **`Apex@2026!`**.
 | `agent2@apex.dev`  | AGENT  | Rafael Costa   |
 | `viewer@apex.dev`  | VIEWER | Lucas Prado    |
 
+Qual usuário usar em cada teste (QA):
+
+| Para testar                                        | Use                                  |
+| -------------------------------------------------- | ------------------------------------ |
+| Reservas: criar, confirmar, check-in, concluir, cancelar | `agent@apex.dev` ou `agent2@apex.dev` (com os dois dá para simular dois agentes disputando o mesmo slot) |
+| Mapa de slots (`/admin/slots`) e documento completo | `admin@apex.dev`                     |
+| Só leitura (sem ações, sem `/admin/slots`, documento mascarado) | `viewer@apex.dev`        |
+| Página pública de disponibilidade e galeria        | sem login: abra `/` em uma aba anônima |
+
 Para experimentar pelo Swagger: `POST /auth/login`, copie o `accessToken` e use em **Authorize**.
 
 ### O que o seed cria
@@ -116,6 +125,11 @@ A regra é imposta em dois lugares: `apiFetch` lança erro se receber `accessTok
 
 Tudo é Server Component, a menos que precise de estado ou de evento do navegador. Client Components: o formulário de login e o de nova reserva (estado, validação e `useActionState`), o seletor de pessoas e o de dia (interação), os filtros da listagem (escrevem na URL), o diálogo de cancelamento e as ações do detalhe (Radix Dialog, estado pendente), o menu do usuário e o link ativo da navegação (`usePathname`), as fronteiras de erro e o botão "Tentar de novo" (exigência do Next), `FreshRegion`/`stale-data` (limites de Suspense da navegação), e as peças de apoio `components/ui/dialog.tsx` (Radix Dialog), `components/reservations/list/list-skeleton.tsx`, `components/errors/current-path.tsx` (`usePathname`) e `components/errors/error-boundary-ticket.tsx` (`useRouter`, usado pelos boundaries).
 
+Os da página pública e do admin de slots, todos por interação ou por API do navegador:
+
+- **Página pública e galeria:** `search-form` (escreve a busca na URL), `faq` (acordeão), `availability-error` e `results-skeleton` (fallbacks que o RSC manda como referência curta) e, em `gallery/`, `mosaic` e `carousel` (abrem e rolam as fotos), `lightbox` (Radix Dialog, foco preso e teclado) e `time-picker` (a seleção do horário é estado do cliente).
+- **Admin de slots:** `board-click` (o clique no mapa só reescreve a URL), `day-nav` (troca o dia), `live-proposal` (o bloco tracejado do slot novo segue o formulário), `new-slot-form`, `remove-slot-button`, `confirm-request-button` e `quick-action` (chamam as rotas do BFF e dependem de estado pendente), `panel-feedback` e `panel-focus` (guardam banner e foco fora da região que remonta a cada resposta), `panel/panel-sheet` (a folha do celular, Radix Dialog) e `panel/scroll-to-panel` (veja abaixo).
+
 ## Variáveis de ambiente
 
 Ficam em `apps/api/.env` (criado pelo `pnpm setup`; o modelo é `apps/api/.env.example`). A API valida tudo ao subir e **não sobe com a configuração inválida**. Esta tabela é conferida por um teste contra o schema em `apps/api/src/infra/env/env.schema.ts`: uma variável nova no schema sem linha aqui quebra o build.
@@ -185,9 +199,35 @@ Veja apps/api/.env.example e a seção "Rodando localmente" do README.
 
 **Quero zerar o banco local.** `docker compose down -v` apaga o container e o volume; depois `pnpm db:up && pnpm db:migrate && pnpm db:seed`. Para só refazer os dados, `pnpm db:seed` basta.
 
+## Com mais tempo
+
+Uma lista viva do que ficou de fora e do que viria a seguir:
+
+- **Outbox** para os eventos de domínio, no lugar da entrega em memória.
+- **Auto-conclusão por job** das reservas cujo horário já terminou (hoje uma `CONFIRMED` sem comparecimento continua `CONFIRMED`).
+- **Job que cancela pendentes vencidos.** Hoje a reserva `PENDING` cujo slot já começou continua `PENDING` no banco; a API devolve `isExpired: true` e a interface mostra "Expirada", sem ações.
+- **Override de cancelamento pelo ADMIN, com auditoria**, para além da janela de 4 h.
+- **E2E com Playwright**, além dos testes da API e dos de componente.
+- **Multi-terminal**: mais de um terminal na mesma instalação.
+- **Área de usuários e papéis**: uma tela só do ADMIN para criar usuários e atribuir papéis (ADMIN, AGENT, VIEWER), com trilha de auditoria de quem mudou o quê. Ela também permite a um ADMIN promover quem entrou pelo login com Google como VIEWER.
+- **Portal do passageiro**: login do passageiro por link mágico enviado ao e-mail; ele vê as próprias reservas e pode pedir novas, que entram como `PENDING` para um agente confirmar.
+
 ## Decisões e desvios do PDF
 
 O PDF define o núcleo; o que segue foi decidido além dele ou em desacordo com ele, sempre com o motivo.
+
+### Papéis e passageiro
+
+**O passageiro não é usuário do sistema.** O PDF define três papéis (ADMIN, AGENT e VIEWER), e as reservas são registradas por agentes em nome de passageiros, tripulações e prestadores de serviço. O passageiro é atendido pela **página pública de disponibilidade** (sem conta) e pelos **e-mails de confirmação e cancelamento**, endereçados ao e-mail do passageiro principal (por enquanto o envio é um `ConsoleMailer`, que registra a mensagem no log da API com o endereço mascarado). O VIEWER é um usuário interno de acompanhamento, não o passageiro; por isso o visitante anônimo também não é VIEWER.
+
+| Quem                | O que pode                                                                                                                                      |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Visitante sem login | Página pública de disponibilidade e galeria dos recursos. Nenhum dado de reserva ou de passageiro.                                              |
+| VIEWER              | Só leitura: lista, detalhe e histórico das reservas, com o documento mascarado. Sem ações e sem `/admin/slots`.                                 |
+| AGENT               | Cria, confirma, faz check-in (de 2 h antes do início até o fim do slot), conclui e cancela reservas. Documento mascarado. Sem gestão de slots.  |
+| ADMIN               | Tudo o que o AGENT faz, mais o documento completo e `/admin/slots`: mapa do dia, criar e remover slot, e confirmar, fazer check-in e concluir pelo painel. |
+
+A API impõe os papéis (`403` quando falta permissão), não só a interface: criar, confirmar, check-in, concluir e cancelar exigem AGENT ou ADMIN, e criar, remover slot e o mapa do dia exigem ADMIN.
 
 ### Endpoints além do PDF
 
@@ -236,11 +276,16 @@ O PDF define o núcleo; o que segue foi decidido além dele ou em desacordo com 
 - **Cache público só sem token, e com headers constantes.** Dado por usuário nunca entra no cache compartilhado (erro em tempo de execução e teste de auditoria); chamadas cacheáveis não mandam `x-request-id` nem IP para a chave do Next ser estável. Tabela em "Cache" acima.
 - **São Paulo em todo lugar.** Datas, filtro de dia e "hoje" usam `America/Sao_Paulo`, nunca o fuso da máquina: um slot às 22:30 de Brasília aparece em hoje, às 22:30, e não à 01:30 do dia seguinte.
 - **Uma `Idempotency-Key` por montagem do formulário** de nova reserva, mais o botão desabilitado no envio: o clique duplo cria uma reserva só. Para tentar de novo depois de um erro de domínio, o formulário gera outra chave.
-- **Navegação em produção com contorno (React/Flight 19.2).** No build de produção, uma transição de navegação às vezes nunca terminava por causa da divisão de linhas RSC no Flight do React 19.2. O contorno (um limite de Suspense novo por resposta) está descrito nos comentários do topo de `apps/web/src/app/(app)/reservations/page.tsx` e de `apps/web/src/app/(app)/reservations/[id]/fresh-region.tsx`. **Qualquer atualização de Next ou React deve repetir a sonda de navegação em produção** (`next build && next start`, navegar entre listagem e detalhe) antes de remover ou confiar no contorno.
+- **Navegação em produção com contorno (React/Flight 19.2).** No build de produção, uma transição de navegação às vezes nunca terminava por causa da divisão de linhas RSC no Flight do React 19.2. O contorno (um limite de Suspense novo por resposta) está descrito nos comentários do topo de `apps/web/src/app/(app)/reservations/page.tsx` e de `apps/web/src/app/(app)/reservations/[id]/fresh-region.tsx`. **Qualquer atualização de Next ou React deve repetir a sonda de navegação em produção** (`next build && next start`, navegar entre listagem e detalhe) antes de remover ou confiar no contorno. O mesmo padrão vale para `/` (a busca navega com outros `searchParams`) e para `/admin/slots` (o clique no mapa): a banda fica fora do Suspense e a região de dados num `<Suspense key>` novo a cada resposta.
 - **Mutações do admin via rotas do BFF.** Criar e remover slot, confirmar pedido, check-in e concluir não são Server Actions: os botões do painel chamam `fetch` em rotas do BFF (`POST /api/admin/slots`, `DELETE /api/admin/slots/{id}`, `PATCH /api/admin/reservations/{id}/(confirm|check-in|complete)`), que respondem JSON. Com a resposta, o cliente navega com `router.replace(href, { scroll: false })`, a mesma chamada do clique no mapa, ou relê a página com `router.refresh()` (check-in, concluir e as recusas 409/422/404, que já revalidaram).
   - **Por quê:** no build de produção (Next 15.5, React 19.2), a resposta de uma Server Action junto com a região de Suspense com chave da página travava a navegação seguinte: ela não terminava e não destravava. Redirect dentro da action, `router.replace` numa transição, `router.replace` num `setTimeout` e um "empurrão" periódico reproduziram o problema. A navegação do clique no mapa, sem resposta de action, nunca reproduziu. A rota do BFF tira a resposta da action do caminho.
   - **O que as rotas fazem:** o mesmo núcleo das actions (sessão pelos cookies httpOnly, validação Zod, mapeamento de erro único, `revalidateTag('slots')` e `revalidatePath`, chamada sem cache compartilhado). Elas conferem a origem (`Sec-Fetch-Site`/`Origin`), já que a proteção de CSRF das Server Actions não vale para rotas. Sem sessão, respondem o login "expirado" no JSON e o cliente navega. O middleware também passa por `/api/admin` para renovar o access token, sem redirecionar.
   - **O limite:** as actions do Plano 2 (login, logout, nova reserva e Detalhe) continuam Server Actions. O painel do admin precisa de JavaScript: sem ele os botões não enviam nada.
+- **Página pública com cache compartilhado.** `/` e `/resources/[slug]` são Server Components que só falam com endpoints públicos (`/resources`, `/slots?availability=all`) via `publicCache` (revalidate de 60 s, tags `slots` e `resources`), então todo visitante reaproveita a mesma resposta. Nunca chamam `/reservations*` nem `/slots/board`: o único dado de ocupação é o booleano `available`, e nenhum nome, código APX ou contagem de pendentes chega ao HTML. Se a busca não tem horário no dia pedido, a página procura o **próximo horário livre em até 7 dias** e oferece ir até ele.
+- **Visitante, staff e VIEWER no botão de reservar.** A sessão é só verificada na página pública (sem refresh: o middleware não cobre `/` nem `/resources`; token expirado vale como visitante) e decide só o destino do horário: o visitante vai para `/login?next=<nova reserva>`, AGENT e ADMIN direto para `/reservations/new?slotId=…&partySize=…`, e o VIEWER vê os horários sem link e a nota "Seu acesso é só de leitura.", porque o visitante anônimo não é VIEWER.
+- **Galeria como página, não como intercepting route.** O protótipo mostra a galeria sobre a home, mas uma rota interceptada seria um segundo caminho de navegação RSC, sujeito ao travamento de produção descrito acima. A galeria é uma página própria (`/resources/[slug]`); "Fechar" e "Voltar" levam à home com a busca de origem. Fica sem `loading.tsx` de propósito: com ele o 200 sairia antes do `notFound()` e um slug desconhecido não seria 404 de verdade.
+- **Admin de slots com o estado na URL e o painel no servidor.** `/admin/slots?date=&slot=` (ou `&resource=&start=&end=` para um slot novo) é a única fonte de estado, então voltar, compartilhar o link e recarregar funcionam. O painel é renderizado no servidor a partir dos `searchParams`; só o clique no mapa e os formulários são Client Components. Valores inválidos ou velhos (`date=abc`, `slot` de outro dia ou removido, `start` depois de `end`) caem nos padrões (hoje, painel de slot novo), nunca em 500. Pedido PENDING vencido aparece como "Expirada", sem ações. Quando o painel fica abaixo do mapa, uma seta redonda no canto (`panel/scroll-to-panel.tsx`) rola até ele; foi um pedido de produto, não existe no protótipo.
+- **Criador do slot lido pelo modelo de leitura.** O mapa mostra quem criou o slot e quando; o `GET /slots/board` devolve `createdAt` e `createdBy { id, name }`, lidos no mesmo leitor que monta o board, em vez de uma consulta de usuário por slot no web.
 - **"Atualizado às HH:mm" no lugar de "ao vivo".** Sem tempo real não dá para prometer "ao vivo"; o rótulo diz a hora da última leitura até o SSE do Plano 4.
 - **As páginas 404 respondem HTTP 200.** O `loading.tsx` já enviou o início da resposta (streaming) antes de o `notFound()` rodar, e o status HTTP sai junto com o primeiro byte. A página renderizada é a correta (com o aviso de "não encontrado"); é um comportamento conhecido do Next, não um erro de roteamento.
 - **Histórico, capacidade e sessão expirada vieram para o Plano 2** (a spec os previa no Plano 3): fazem parte das telas Detalhe, Nova reserva, Listagem e Login, e deixá-los para depois obrigaria a reabrir as mesmas telas. O web usa `GET /slots?availability=all` para mostrar horários ocupados como indisponíveis.
