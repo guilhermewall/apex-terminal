@@ -5,13 +5,14 @@
  * - `variant="dark"`: fundos claros (nav lateral): "A" e "apex" em navy, "terminal" secundário.
  * - `variant="light"`: fundos navy (login, header mobile, rodapé): branco e "terminal" #C7D3E8.
  * - `size`: `sm` header mobile (24px, respiro 7px: MobileHome, MobileLogin, MobileList),
- *   `footer` rodapé mobile (24px, respiro 8px: MobileHome), `md` nav lateral (26px),
- *   `lg` login e Home (30px).
+ *   `footer` rodapé mobile (24px, respiro 8px: MobileHome), `footerWide` rodapé desktop (28px,
+ *   "apex" 21px: Home), `md` nav lateral (26px), `lg` login e Home (30px).
  * - `terminal={false}`: só "A" + "apex", como no header do MobileList.
  */
 const SIZES = {
   sm: { mark: 24, gap: 'gap-[7px]', apex: 'text-[19px]', terminal: 'text-sm' },
   footer: { mark: 24, gap: 'gap-2', apex: 'text-[19px]', terminal: 'text-sm' },
+  footerWide: { mark: 28, gap: 'gap-2.5', apex: 'text-[21px]', terminal: 'text-[15px]' },
   md: { mark: 26, gap: 'gap-2', apex: 'text-xl', terminal: 'text-sm' },
   lg: { mark: 30, gap: 'gap-2.5', apex: 'text-[22px]', terminal: 'text-[15px]' },
 } as const;

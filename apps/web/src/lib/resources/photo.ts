@@ -40,3 +40,17 @@ export function resolveResourcePhoto(
     caption: resource.name,
   };
 }
+
+/** Foto cheia da Home (Home.dc.html:53): entra quando o arquivo existir em public/ (Plano 5). */
+export const HOME_PHOTO = '/terminal/patio.webp';
+const HOME_CAPTION = 'Terminal E — pátio ao entardecer, jato executivo no gate';
+
+export function resolveHomePhoto({
+  publicDir = join(process.cwd(), 'public'),
+}: { publicDir?: string } = {}): ResourcePhotoData {
+  return {
+    src: existsInPublic(publicDir, HOME_PHOTO) ? HOME_PHOTO : null,
+    alt: HOME_CAPTION,
+    caption: HOME_CAPTION,
+  };
+}

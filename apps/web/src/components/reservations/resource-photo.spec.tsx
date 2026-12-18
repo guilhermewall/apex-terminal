@@ -79,4 +79,31 @@ describe('ResourcePhoto', () => {
     expect(slot.className).toContain('pb-12');
     expect(slot.className).toContain('text-sm');
   });
+
+  it('fundo da Home (Home.dc.html:53, MobileHome.dc.html:39): cobre a faixa, placeholder escuro', () => {
+    const { container } = render(
+      <ResourcePhoto
+        variant="backdrop"
+        photo={{ src: null, alt: 'Pátio', caption: 'Terminal E — pátio ao entardecer' }}
+      />,
+    );
+    const frame = container.firstChild as HTMLElement;
+    expect(frame).toHaveClass('absolute', 'inset-0');
+    expect(frame).not.toHaveClass('relative');
+    const slot = document.querySelector('[data-picture-slot]') as HTMLElement;
+    expect(slot).toHaveClass('bg-photo-placeholder-dark', 'text-photo-placeholder-dark-text');
+    expect(slot).not.toHaveClass('bg-photo-placeholder');
+    expect(slot).toHaveClass('text-[13px]', 'md:text-sm', 'px-6', 'text-center');
+  });
+
+  it('fundo da Home com foto: imagem cheia, em prioridade', () => {
+    render(
+      <ResourcePhoto
+        variant="backdrop"
+        priority
+        photo={{ src: '/terminal/patio.webp', alt: 'Pátio', caption: 'Pátio' }}
+      />,
+    );
+    expect(screen.getByRole('img', { name: 'Pátio' })).toHaveAttribute('sizes', '100vw');
+  });
 });

@@ -17,17 +17,19 @@ export type ResourcePhotoData = {
   serviceIcon?: ServiceType;
 };
 
-export type ResourcePhotoVariant = 'cover' | 'strip' | 'thumb' | 'hero';
+export type ResourcePhotoVariant = 'cover' | 'strip' | 'thumb' | 'hero' | 'backdrop';
 
 const FRAME: Record<ResourcePhotoVariant, string> = {
   // Capa 16:10 dos cards da Nova reserva.
-  cover: 'aspect-[16/10] w-full',
+  cover: 'relative aspect-[16/10] w-full',
   // Faixa do topo do Detalhe: 190px colada nas bordas no mobile, 240px raio 20 no desktop.
-  strip: 'h-[190px] w-full md:h-[240px] md:rounded-modal',
+  strip: 'relative h-[190px] w-full md:h-[240px] md:rounded-modal',
   // Miniatura da lista de recursos do celular (MobileNew.dc.html:19, `.th`).
-  thumb: 'size-[88px] shrink-0 rounded-input-mobile',
+  thumb: 'relative size-[88px] shrink-0 rounded-input-mobile',
   // Topo da Nova reserva no celular (MobileNew.dc.html:29), com o card sobreposto em −56px.
-  hero: 'h-[200px] w-full shrink-0',
+  hero: 'relative h-[200px] w-full shrink-0',
+  // Foto cheia por trás da faixa da Home (Home.dc.html:53, MobileHome.dc.html:39), sob o véu.
+  backdrop: 'absolute inset-0',
 };
 
 const PLACEHOLDER: Record<ResourcePhotoVariant, string> = {
@@ -36,6 +38,16 @@ const PLACEHOLDER: Record<ResourcePhotoVariant, string> = {
   strip: 'items-center justify-center pb-10 text-sm md:items-start md:pt-[72px] md:pb-0',
   thumb: 'items-center justify-center p-1.5 text-center text-[11px]',
   hero: 'items-center justify-center pb-12 text-sm',
+  backdrop: 'items-center justify-center px-6 text-center text-[13px] md:px-0 md:text-sm',
+};
+
+/** Placeholder claro (#DCE5F3) nos cards; escuro (#1B3A6E) na foto cheia sob o véu navy. */
+const PLACEHOLDER_TONE: Record<ResourcePhotoVariant, string> = {
+  cover: 'bg-photo-placeholder text-photo-placeholder-text',
+  strip: 'bg-photo-placeholder text-photo-placeholder-text',
+  thumb: 'bg-photo-placeholder text-photo-placeholder-text',
+  hero: 'bg-photo-placeholder text-photo-placeholder-text',
+  backdrop: 'bg-photo-placeholder-dark text-photo-placeholder-dark-text',
 };
 
 const SIZES: Record<ResourcePhotoVariant, string> = {
@@ -43,6 +55,7 @@ const SIZES: Record<ResourcePhotoVariant, string> = {
   strip: '(min-width: 768px) 1200px, 100vw',
   thumb: '88px',
   hero: '100vw',
+  backdrop: '100vw',
 };
 
 /** Ícone de serviço por variante: 56px traço 1.2 na capa; 40px traço 1.3 na miniatura (MobileNew:112). */
@@ -51,6 +64,7 @@ const SERVICE_ICON: Record<ResourcePhotoVariant, { size: number; stroke: number 
   strip: { size: 56, stroke: 1.2 },
   thumb: { size: 40, stroke: 1.3 },
   hero: { size: 56, stroke: 1.2 },
+  backdrop: { size: 56, stroke: 1.2 },
 };
 
 export function ResourcePhoto({
@@ -67,7 +81,7 @@ export function ResourcePhoto({
   /** Sobreposições posicionadas pelo chamador (ex.: CapacityChip em absolute left-2.5 top-2.5). */
   children?: ReactNode;
 }) {
-  const frame = cx('relative overflow-hidden', FRAME[variant], className);
+  const frame = cx('overflow-hidden', FRAME[variant], className);
 
   if (photo.serviceIcon) {
     return (
@@ -90,10 +104,7 @@ export function ResourcePhoto({
       <div className={frame}>
         <div
           data-picture-slot
-          className={cx(
-            'flex size-full bg-photo-placeholder text-photo-placeholder-text',
-            PLACEHOLDER[variant],
-          )}
+          className={cx('flex size-full', PLACEHOLDER_TONE[variant], PLACEHOLDER[variant])}
         >
           {photo.caption ?? photo.alt}
         </div>
@@ -103,7 +114,12 @@ export function ResourcePhoto({
   }
 
   return (
-    <div className={cx(frame, 'bg-photo-placeholder')}>
+    <div
+      className={cx(
+        frame,
+        variant === 'backdrop' ? 'bg-photo-placeholder-dark' : 'bg-photo-placeholder',
+      )}
+    >
       <Image
         src={photo.src}
         alt={photo.alt}

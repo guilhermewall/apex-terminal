@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { resolveResourcePhoto } from './photo';
+import { HOME_PHOTO, resolveHomePhoto, resolveResourcePhoto } from './photo';
 
 const base = {
   name: 'Gate E2',
@@ -51,5 +51,25 @@ describe('resolveResourcePhoto (server)', () => {
     ]) {
       expect(resolveResourcePhoto({ ...base, coverImage }, 'strip', { publicDir }).src).toBeNull();
     }
+  });
+});
+
+describe('resolveHomePhoto (server)', () => {
+  let publicDir: string;
+  const caption = 'Terminal E — pátio ao entardecer, jato executivo no gate';
+
+  beforeAll(() => {
+    publicDir = mkdtempSync(join(tmpdir(), 'apex-public-'));
+  });
+  afterAll(() => rmSync(publicDir, { recursive: true, force: true }));
+
+  it('sem o arquivo (Plano 5), o placeholder com a legenda do protótipo', () => {
+    expect(resolveHomePhoto({ publicDir })).toEqual({ src: null, alt: caption, caption });
+  });
+
+  it('com o arquivo em public/, a foto com a legenda como texto alternativo', () => {
+    mkdirSync(join(publicDir, 'terminal'), { recursive: true });
+    writeFileSync(join(publicDir, HOME_PHOTO), 'x');
+    expect(resolveHomePhoto({ publicDir })).toEqual({ src: HOME_PHOTO, alt: caption, caption });
   });
 });

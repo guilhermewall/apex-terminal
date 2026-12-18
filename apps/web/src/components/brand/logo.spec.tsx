@@ -30,4 +30,12 @@ describe('Logo', () => {
     const header = render(<Logo variant="light" size="sm" />).container.firstChild as HTMLElement;
     expect(header.classList).toContain('gap-[7px]');
   });
+
+  it('rodapé desktop (Home.dc.html:244): 28px, "apex" 21px, respiro 10px', () => {
+    const footer = render(<Logo variant="light" size="footerWide" />).container
+      .firstChild as HTMLElement;
+    expect(footer.querySelector('svg')).toHaveAttribute('width', '28');
+    expect(footer.classList).toContain('gap-2.5');
+    expect(footer.querySelector('span')).toHaveClass('text-[21px]');
+  });
 });

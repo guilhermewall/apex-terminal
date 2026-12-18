@@ -262,6 +262,26 @@ describe('getPublicAvailability: nextFree', () => {
     expect(afternoon.nextFree?.slotId).toBe('gate-pm');
   });
 
+  it('traz o fim do horário (endsAt e endTime) para o cartão do hero', async () => {
+    mockApi({
+      [TODAY]: [
+        {
+          id: 'vip-1',
+          resourceId: 'vip',
+          startsAt: '2026-12-17T16:00:00.000Z',
+          endsAt: '2026-12-17T17:00:00.000Z',
+          available: true,
+        },
+      ],
+    });
+    const { nextFree } = await getPublicAvailability(search(), NOW);
+    expect(nextFree).toMatchObject({
+      time: '13:00',
+      endsAt: '2026-12-17T17:00:00.000Z',
+      endTime: '14:00',
+    });
+  });
+
   it('nada livre em 7 dias, null', async () => {
     mockApi({});
     expect((await getPublicAvailability(search(), NOW)).nextFree).toBeNull();

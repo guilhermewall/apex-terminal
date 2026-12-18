@@ -36,8 +36,11 @@ export type NextFree = {
   slotId: string;
   resourceId: string;
   startsAt: string;
+  endsAt: string;
   date: LocalDate;
+  /** Início e fim em São Paulo ("13:00", "14:00"): o cartão do hero mostra os dois. */
   time: string;
+  endTime: string;
 };
 export type PublicAvailability = {
   groups: ResourceGroup[];
@@ -154,8 +157,10 @@ export async function getPublicAvailability(
         slotId: earliest.id,
         resourceId: earliest.resourceId,
         startsAt: earliest.startsAt,
+        endsAt: earliest.endsAt,
         date: toLocalDate(earliest.startsAt),
         time: formatTime(earliest.startsAt),
+        endTime: formatTime(earliest.endsAt),
       }
     : null;
 

@@ -162,6 +162,10 @@
     color: var(--color-ink);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
+    /* Âncoras da Home (#recursos, #duvidas) param 24px abaixo do topo (Home.dc.html:16). */
+    @media (width >= 48rem) {
+      scroll-padding-top: 24px;
+    }
   }
 
   /* Foco visível: anel latão de 2px com respiro de 2px, o mesmo do protótipo. */
@@ -285,6 +289,25 @@
     rgb(6 26 61 / 0.7) 0%,
     rgb(6 26 61 / 0.35) 45%,
     rgb(6 26 61 / 0.9) 100%
+  );
+}
+
+/* Véu navy sobre a foto da Home: Home.dc.html:54 (desktop) e MobileHome.dc.html:40 (celular),
+   em sRGB como no protótipo. */
+@utility hero-veil {
+  background: linear-gradient(
+    180deg,
+    rgb(6 26 61 / 0.72) 0%,
+    rgb(6 26 61 / 0.2) 38%,
+    rgb(6 26 61 / 0.82) 100%
+  );
+}
+@utility hero-veil-mobile {
+  background: linear-gradient(
+    180deg,
+    rgb(6 26 61 / 0.75) 0%,
+    rgb(6 26 61 / 0.15) 40%,
+    rgb(6 26 61 / 0.85) 100%
   );
 }
 
