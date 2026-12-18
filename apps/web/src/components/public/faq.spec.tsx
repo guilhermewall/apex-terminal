@@ -24,7 +24,7 @@ const LONG = [
   ],
   [
     'Preciso de conta para ver os horários?',
-    'Não. Os horários livres ficam abertos para qualquer pessoa. Para reservar, entre com a conta que a administração do terminal criou para você; depois do login você volta ao horário que escolheu.',
+    'Não. Os horários livres ficam abertos para qualquer pessoa. As reservas são feitas pela equipe do terminal: fale com a recepção ou com o seu operador. Quem é da equipe entra com a conta criada pela administração e, depois do login, volta ao horário escolhido.',
   ],
 ] as const;
 const SHORT = [

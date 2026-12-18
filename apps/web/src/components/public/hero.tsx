@@ -36,7 +36,8 @@ export function Hero({
               Veja o que está livre no Terminal E sem criar conta.
               <span className="hidden md:inline">
                 {' '}
-                Para reservar, entre com o acesso que a administração do terminal criou para você.
+                As reservas são feitas pela equipe do terminal. Fale com a recepção ou com o seu
+                operador para reservar.
               </span>
             </p>
           </div>

@@ -29,11 +29,11 @@ describe('Hero', () => {
     ).toBeVisible();
     const lead = screen.getByText(/Veja o que está livre no Terminal E sem criar conta\./);
     expect(lead).toHaveTextContent(
-      'Veja o que está livre no Terminal E sem criar conta. Para reservar, entre com o acesso que a administração do terminal criou para você.',
+      'Veja o que está livre no Terminal E sem criar conta. As reservas são feitas pela equipe do terminal. Fale com a recepção ou com o seu operador para reservar.',
     );
     expect(
       screen.getByText(
-        'Para reservar, entre com o acesso que a administração do terminal criou para você.',
+        'As reservas são feitas pela equipe do terminal. Fale com a recepção ou com o seu operador para reservar.',
         { exact: false },
       ),
     ).toHaveClass('hidden', 'md:inline');
