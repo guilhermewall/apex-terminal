@@ -2,12 +2,13 @@ import type { ReactNode } from 'react';
 import { PublicFooter } from './public-footer';
 
 /**
- * Casca das páginas públicas (`app/(public)/layout.tsx`): fundo do app, altura de linha `normal`
+ * Casca das páginas públicas (`app/(public)/(home)/layout.tsx`): fundo do app, altura de linha `normal`
  * como no protótipo (o 1.5 do Tailwind deixaria tudo mais alto) e o rodapé navy.
  *
  * O cabeçalho não fica aqui: no protótipo ele mora dentro da faixa da Home, sobre a foto
  * (Home.dc.html:55-66), então cada página o põe na sua faixa com `<PublicHeader>`. A galeria do
- * recurso (Tarefa 5) é um painel próprio, sem esse cabeçalho (ResourceGallery.dc.html).
+ * recurso é um painel próprio, sem cabeçalho nem rodapé (ResourceGallery.dc.html), e fica fora
+ * desta casca.
  */
 export function PublicShell({
   children,
