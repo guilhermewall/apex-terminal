@@ -18,7 +18,26 @@ const ACCOUNT_ROLE: Record<ShellUser['role'], string> = {
   VIEWER: 'acesso de leitura',
 };
 
-export function UserMenu({ user }: { user: ShellUser }) {
+/** Papel visível na pílula sobre a foto do Detalhe (MobileDetail.dc.html, USERS). */
+const PILL_ROLE: Record<ShellUser['role'], string> = {
+  AGENT: 'agente',
+  ADMIN: 'admin',
+  VIEWER: 'leitura',
+};
+
+/**
+ * `trigger`:
+ * - `avatar` (padrão): header navy do celular.
+ * - `pill`: sobre a foto do Detalhe no celular, "Marina Alves, agente" em pílula escura 12px,
+ *   6px 10px (MobileDetail.dc.html:30). O alvo de toque tem 44px; a pílula fica centrada nele.
+ */
+export function UserMenu({
+  user,
+  trigger = 'avatar',
+}: {
+  user: ShellUser;
+  trigger?: 'avatar' | 'pill';
+}) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -52,11 +71,21 @@ export function UserMenu({ user }: { user: ShellUser }) {
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen((value) => !value)}
-        className="flex size-11 cursor-pointer items-center justify-center border-0 bg-transparent"
+        className={
+          trigger === 'pill'
+            ? 'flex min-h-11 cursor-pointer items-center border-0 bg-transparent p-0'
+            : 'flex size-11 cursor-pointer items-center justify-center border-0 bg-transparent'
+        }
       >
-        <span className="flex size-[34px] items-center justify-center rounded-full bg-surface text-xs font-semibold text-navy">
-          {initialsOf(user.name)}
-        </span>
+        {trigger === 'pill' ? (
+          <span className="max-w-[60vw] truncate rounded-chip bg-ink/70 px-2.5 py-1.5 text-xs text-white">
+            {user.name}, {PILL_ROLE[user.role]}
+          </span>
+        ) : (
+          <span className="flex size-[34px] items-center justify-center rounded-full bg-surface text-xs font-semibold text-navy">
+            {initialsOf(user.name)}
+          </span>
+        )}
       </button>
       {open && (
         <div

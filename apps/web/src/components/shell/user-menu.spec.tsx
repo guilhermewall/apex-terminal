@@ -15,6 +15,17 @@ describe('UserMenu (header mobile)', () => {
     expect(screen.queryByRole('button', { name: 'Sair' })).toBeNull();
   });
 
+  it('pílula sobre a foto do Detalhe (MobileDetail.dc.html:30): "Nome, papel" visível, mesmo menu', async () => {
+    const user = userEvent.setup();
+    render(<UserMenu user={{ name: 'Lia Campos', role: 'VIEWER' }} trigger="pill" />);
+    const trigger = screen.getByRole('button', {
+      name: 'Conta de Lia Campos, acesso de leitura',
+    });
+    expect(trigger).toHaveTextContent('Lia Campos, leitura');
+    await user.click(trigger);
+    expect(screen.getByRole('button', { name: 'Sair' })).toBeInTheDocument();
+  });
+
   it('abre com nome, papel e "Sair"; Esc fecha e devolve o foco', async () => {
     const user = userEvent.setup();
     render(<UserMenu user={{ name: 'Lia Campos', role: 'VIEWER' }} />);

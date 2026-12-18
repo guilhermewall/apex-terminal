@@ -33,12 +33,14 @@ const VERTICAL = {
  * breakpoint, só com classes. Container query: o wrapper é o container, a camada de dentro troca a
  * direção. Pelo viewport não dá: com a nav de 236px e os respiros, a largura do cartão não segue a
  * da janela.
- * - 600px = bases do Detalhe (3 1 380px + 1 1 220px).
+ * - 600px = soma das bases do Detalhe (3 1 380px + 1 1 220px), lidas como border-box.
+ * - 720px = o mesmo Detalhe lido como no protótipo: as bases lá são content-box, então cada metade
+ *   soma os respiros 30+30 (440 + 280). É onde o protótipo quebra a linha; o Detalhe usa este.
  * - 744px = bases do cartão de erro (ErrorPage: 400 + 200 em content-box, com respiros 40/32 dos
  *   lados = 480 + 264).
  * Dois conjuntos escritos por extenso: o Tailwind só gera as classes que encontra literais no código.
  */
-export type TicketBreakpoint = 600 | 744;
+export type TicketBreakpoint = 600 | 720 | 744;
 
 const RESPONSIVE: Record<
   TicketBreakpoint,
@@ -58,6 +60,14 @@ const RESPONSIVE: Record<
     split: { head: '@min-[600px]:flex-[3_1_0%]', stub: '@min-[600px]:flex-[1_1_0%]' },
     hideAtWide: '@min-[600px]:hidden',
     showAtWide: 'hidden @min-[600px]:block',
+  },
+  720: {
+    wrapper: 'flex flex-col @min-[720px]:flex-row',
+    head: 'tk-t rounded-tl-(--tk-radius) rounded-tr-(--tk-radius) @min-[720px]:tk-l @min-[720px]:rounded-tr-none @min-[720px]:rounded-bl-(--tk-radius)',
+    stub: 'tk-b rounded-br-(--tk-radius) rounded-bl-(--tk-radius) @min-[720px]:tk-r @min-[720px]:justify-center @min-[720px]:rounded-bl-none @min-[720px]:rounded-tr-(--tk-radius)',
+    split: { head: '@min-[720px]:flex-[3_1_0%]', stub: '@min-[720px]:flex-[1_1_0%]' },
+    hideAtWide: '@min-[720px]:hidden',
+    showAtWide: 'hidden @min-[720px]:block',
   },
   744: {
     wrapper: 'flex flex-col @min-[744px]:flex-row',
@@ -79,7 +89,7 @@ type TicketCardProps = Omit<HTMLAttributes<HTMLElement>, 'children'> & {
    * largura passa a vir do pai, não do conteúdo.
    */
   responsive?: boolean;
-  /** Largura do cartão (px) a partir da qual o responsivo fica vertical. Detalhe 600, erro 744. */
+  /** Largura do cartão (px) a partir da qual o responsivo fica vertical. Detalhe 720, erro 744. */
   breakpoint?: TicketBreakpoint;
   /** Raio dos cantos externos (px). Detalhe e Home 18, erro 20, resumo da Nova reserva 16. */
   radius?: number;

@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
+  formatDateFull,
   formatDateTime,
+  formatDayCompact,
+  formatHistoryWhen,
   formatDayLong,
   formatDayShort,
   formatRemaining,
@@ -38,6 +41,15 @@ describe.each(['UTC', 'Asia/Tokyo', 'America/Sao_Paulo'])('formatação com TZ=%
     expect(toLocalDate('2026-12-18T02:59:59Z')).toBe('2026-12-17');
     expect(toLocalDate('2026-12-18T03:00:00Z')).toBe('2026-12-18');
     expect(formatTime('2026-12-18T03:00:00Z')).toBe('00:00');
+  });
+
+  it('formatos do Detalhe: data completa, compacta e quando do histórico (São Paulo)', () => {
+    // 01:30Z de sexta 18 = 22:30 de quinta 17 em São Paulo.
+    expect(formatDateFull('2026-12-18T01:30:00Z')).toBe('Quinta, 17 de dezembro de 2026');
+    expect(formatDayCompact('2026-12-18T01:30:00Z')).toBe('Qui, 17 dez');
+    expect(formatHistoryWhen('2026-12-18T01:30:00Z')).toBe('17 dez às 22:30');
+    expect(formatDateFull('2026-12-19T15:00:00Z')).toBe('Sábado, 19 de dezembro de 2026');
+    expect(formatDayCompact('2026-12-19T15:00:00Z')).toBe('Sáb, 19 dez');
   });
 
   it('saoPauloToday usa o dia local de São Paulo, não o UTC', () => {

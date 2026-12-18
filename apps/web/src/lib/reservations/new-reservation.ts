@@ -150,7 +150,7 @@ export function validateCreate(
 
 /** Artigo e particípio por tipo: "A Sala VIP …confirmada", "O Gate …confirmado". */
 const FEMININE: ReadonlySet<ResourceType> = new Set(['VIP_LOUNGE']);
-const article = (type: ResourceType) => (FEMININE.has(type) ? 'A' : 'O');
+export const resourceArticle = (type: ResourceType) => (FEMININE.has(type) ? 'A' : 'O');
 const confirmed = (type: ResourceType) => (FEMININE.has(type) ? 'confirmada' : 'confirmado');
 const of = (type: ResourceType) => (FEMININE.has(type) ? 'da' : 'do');
 
@@ -165,12 +165,12 @@ export function capacityOverflow(
   all: readonly ResourceResponse[],
 ): string | null {
   if (resource.capacity === null || people <= resource.capacity) return null;
-  const limit = `${article(resource.type)} ${resource.name} recebe até ${resource.capacity} pessoas.`;
+  const limit = `${resourceArticle(resource.type)} ${resource.name} recebe até ${resource.capacity} pessoas.`;
   const alternative = all
     .filter((r) => r.id !== resource.id && r.type === resource.type && (r.capacity ?? 0) >= people)
     .sort((a, b) => (a.capacity ?? 0) - (b.capacity ?? 0))[0];
   if (!alternative) return `${limit} Reduza o grupo.`;
-  return `${limit} Reduza o grupo ou escolha ${article(alternative.type).toLowerCase()} ${alternative.name} (até ${alternative.capacity}).`;
+  return `${limit} Reduza o grupo ou escolha ${resourceArticle(alternative.type).toLowerCase()} ${alternative.name} (até ${alternative.capacity}).`;
 }
 
 export type SlotChoice = {
@@ -362,7 +362,7 @@ export function describeLostSlot(
   }
   const when = origin === 'submit' ? 'acabou de ser' : 'já foi';
   return {
-    title: `${article(resource.type)} ${resource.name} das ${time} ${when} ${confirmed(resource.type)} para outra reserva.`,
+    title: `${resourceArticle(resource.type)} ${resource.name} das ${time} ${when} ${confirmed(resource.type)} para outra reserva.`,
     detail: 'Escolha outro horário. Os horários abaixo já estão atualizados.',
   };
 }

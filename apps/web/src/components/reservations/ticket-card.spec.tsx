@@ -119,6 +119,31 @@ describe('TicketCard', () => {
     }
   });
 
+  it('breakpoint 720 (Detalhe): todas as trocas usam @min-[720px]', () => {
+    render(
+      <TicketCard
+        aria-label="Cartão"
+        orientation="vertical"
+        responsive
+        breakpoint={720}
+        shadow="float"
+        head={<p>cabeça</p>}
+        stub={<p>canhoto</p>}
+      />,
+    );
+    const { head, stub } = halves(screen.getByLabelText('Cartão'));
+    const layout = head.parentElement as HTMLElement;
+    expect(layout.classList).toContain('@min-[720px]:flex-row');
+    expect(head.classList).toContain('@min-[720px]:tk-l');
+    expect(stub.classList).toContain('@min-[720px]:tk-r');
+    expect(stub.querySelector('[data-perforation="horizontal"]')?.classList).toContain(
+      '@min-[720px]:hidden',
+    );
+    for (const el of [layout, head, stub, ...stub.querySelectorAll('[data-perforation]')]) {
+      expect([...el.classList].some((c) => c.includes('@min-[600px]'))).toBe(false);
+    }
+  });
+
   it('sem responsive, horizontal e vertical não viram container (largura segue o conteúdo)', () => {
     render(
       <TicketCard

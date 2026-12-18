@@ -32,16 +32,27 @@ export function Input({ size = 'md', mono, className, ...rest }: InputProps) {
   return <input {...rest} className={controlClasses(size, cx(mono && 'font-mono', className))} />;
 }
 
-export function Textarea({ className, ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
+/**
+ * - `form` (padrão): Observações da Nova reserva, nos tamanhos de `md`.
+ * - `dialog`: Motivo do cancelamento. Raio 10, 10px 12px nos dois desenhos; 16px sem redimensionar
+ *   na folha do celular (MobileDetail.dc.html:92), 15px redimensionável no modal (Detail:105),
+ *   trocando no mesmo breakpoint do Dialog (sm).
+ */
+const TEXTAREA = {
+  form: 'rounded-input-mobile px-3.5 py-3 text-base resize-none md:rounded-input md:px-3 md:py-2.5 md:text-[15px] md:resize-y',
+  dialog: 'rounded-input px-3 py-2.5 text-base resize-none sm:text-[15px] sm:resize-y',
+} as const;
+
+export function Textarea({
+  variant = 'form',
+  className,
+  ...rest
+}: TextareaHTMLAttributes<HTMLTextAreaElement> & { variant?: keyof typeof TEXTAREA }) {
   return (
     <textarea
       rows={2}
       {...rest}
-      className={cx(
-        BASE,
-        'block bg-surface rounded-input-mobile px-3.5 py-3 text-base resize-none md:rounded-input md:px-3 md:py-2.5 md:text-[15px] md:resize-y',
-        className,
-      )}
+      className={cx(BASE, 'block bg-surface', TEXTAREA[variant], className)}
     />
   );
 }

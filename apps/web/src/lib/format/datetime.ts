@@ -21,6 +21,13 @@ const dayLongFormat = new Intl.DateTimeFormat(LOCALE, {
   day: 'numeric',
   month: 'long',
 });
+const weekdayLongFormat = new Intl.DateTimeFormat(LOCALE, { timeZone: TIME_ZONE, weekday: 'long' });
+const dayMonthYearFormat = new Intl.DateTimeFormat(LOCALE, {
+  timeZone: TIME_ZONE,
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+});
 // en-CA formata como AAAA-MM-DD, o formato de LocalDate.
 const localDateFormat = new Intl.DateTimeFormat('en-CA', {
   timeZone: TIME_ZONE,
@@ -47,6 +54,26 @@ export function formatDayShort(iso: string): string {
 /** "quinta-feira, 17 de dezembro" */
 export function formatDayLong(iso: string): string {
   return dayLongFormat.format(toDate(iso));
+}
+
+const capitalize = (text: string) => text.charAt(0).toLocaleUpperCase(LOCALE) + text.slice(1);
+/** "quarta-feira" → "quarta"; "sábado" fica. */
+const weekdayName = (iso: string | Date) =>
+  weekdayLongFormat.format(toDate(iso)).replace('-feira', '');
+
+/** "Quarta, 17 de dezembro de 2026" (data do cartão do Detalhe, Detail.dc.html:53) */
+export function formatDateFull(iso: string): string {
+  return `${capitalize(weekdayName(iso))}, ${dayMonthYearFormat.format(toDate(iso))}`;
+}
+
+/** "Qua, 17 dez" (canhoto do Detalhe no celular, MobileDetail.dc.html:47) */
+export function formatDayCompact(iso: string): string {
+  return `${capitalize(weekdayName(iso).slice(0, 3))}, ${formatDayShort(iso)}`;
+}
+
+/** "16 dez às 18:02" (linha do tempo do Detalhe) */
+export function formatHistoryWhen(iso: string): string {
+  return `${formatDayShort(iso)} às ${formatTime(iso)}`;
 }
 
 /** "17 dez, 22:30" */
