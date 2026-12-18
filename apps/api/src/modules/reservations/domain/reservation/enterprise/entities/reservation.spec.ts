@@ -1,5 +1,6 @@
 import { ErrorCode, type ReservationStatus } from '@apex/contracts';
 import { describe, expect, it } from 'vitest';
+import { UniqueEntityId } from '@/core/entities/unique-entity-id';
 import type { Actor } from '@/core/types/actor';
 import {
   makeCode,
@@ -128,6 +129,27 @@ describe('Reservation', () => {
         occurredAt: now,
       });
       expect(event?.aggregateId().equals(r.id)).toBe(true);
+    });
+
+    it('aceita um id explícito (seed determinístico) e o evento carrega esse id', () => {
+      const id = new UniqueEntityId('3f1c2a4e-5b6d-4e8f-9a0b-1c2d3e4f5a6b');
+      const r = Reservation.create(
+        {
+          code: makeCode(),
+          slotId: 'slot-1',
+          passenger: makePassenger(),
+          partySize: makePartySize(3),
+          notes: null,
+          createdBy: 'user-1',
+        },
+        new Date('2026-12-17T12:00:00Z'),
+        id,
+      );
+
+      expect(r.id.toString()).toBe('3f1c2a4e-5b6d-4e8f-9a0b-1c2d3e4f5a6b');
+      expect(r.domainEvents[0]).toMatchObject({
+        reservationId: '3f1c2a4e-5b6d-4e8f-9a0b-1c2d3e4f5a6b',
+      });
     });
 
     it('restore não registra eventos', () => {

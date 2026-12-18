@@ -35,6 +35,7 @@
     "@apex/tsconfig": "workspace:*",
     "@nestjs/cli": "^11.0.0",
     "@nestjs/testing": "^11.0.0",
+    "@swc-node/register": "^1.12.1",
     "@swc/cli": "^0.8.2",
     "@swc/core": "^1.7.0",
     "@types/express": "^5.0.0",
@@ -46,5 +47,8 @@
     "typescript": "^5.6.0",
     "unplugin-swc": "^1.5.0",
     "vitest": "^3.0.0"
+  },
+  "prisma": {
+    "seed": "node -r @swc-node/register prisma/seed.ts"
   }
 }

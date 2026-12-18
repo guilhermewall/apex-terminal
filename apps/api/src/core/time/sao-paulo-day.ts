@@ -29,3 +29,22 @@ export function saoPauloDayRange(date: string): { start: Date; end: Date } {
 
   return { start: new Date(startMs), end: new Date(startMs + DAY_MS) };
 }
+
+/** Dia civil (`YYYY-MM-DD`) de Brasília em que cai o instante `at`. */
+export function saoPauloDateOf(at: Date): string {
+  return new Date(at.getTime() - SAO_PAULO_OFFSET_HOURS * 60 * 60 * 1000)
+    .toISOString()
+    .slice(0, 10);
+}
+
+/** Soma `days` (pode ser negativo) a uma data `YYYY-MM-DD`; o calendário cuida de mês e ano. */
+export function addDays(date: string, days: number): string {
+  const { start } = saoPauloDayRange(date);
+  return saoPauloDateOf(new Date(start.getTime() + days * DAY_MS));
+}
+
+/** Instante UTC de `hour:minute` (horário de Brasília) no dia `date` (`YYYY-MM-DD`). */
+export function saoPauloInstant(date: string, hour: number, minute = 0): Date {
+  const { start } = saoPauloDayRange(date);
+  return new Date(start.getTime() + (hour * 60 + minute) * 60 * 1000);
+}

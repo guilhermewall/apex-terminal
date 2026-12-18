@@ -85,23 +85,28 @@ export class Reservation extends AggregateRoot<ReservationProps> {
       createdBy: string;
     },
     now: Date,
+    /** Opcional: o seed fixa o id para o banco demonstrável ser reproduzível. */
+    id?: UniqueEntityId,
   ): Reservation {
-    const reservation = new Reservation({
-      ...input,
-      status: 'PENDING',
-      confirmedBy: null,
-      checkedInBy: null,
-      completedBy: null,
-      cancelledBy: null,
-      cancellationReason: null,
-      cancellationCause: null,
-      createdAt: copy(now),
-      updatedAt: copy(now),
-      confirmedAt: null,
-      checkedInAt: null,
-      completedAt: null,
-      cancelledAt: null,
-    });
+    const reservation = new Reservation(
+      {
+        ...input,
+        status: 'PENDING',
+        confirmedBy: null,
+        checkedInBy: null,
+        completedBy: null,
+        cancelledBy: null,
+        cancellationReason: null,
+        cancellationCause: null,
+        createdAt: copy(now),
+        updatedAt: copy(now),
+        confirmedAt: null,
+        checkedInAt: null,
+        completedAt: null,
+        cancelledAt: null,
+      },
+      id,
+    );
     reservation.addDomainEvent(
       new ReservationCreated(reservation.eventBase(null, 'PENDING', input.createdBy, null, now)),
     );

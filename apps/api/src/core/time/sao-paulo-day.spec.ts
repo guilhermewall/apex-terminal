@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { saoPauloDayRange } from './sao-paulo-day';
+import { addDays, saoPauloDateOf, saoPauloDayRange, saoPauloInstant } from './sao-paulo-day';
 
 describe('saoPauloDayRange', () => {
   it('converte o dia de São Paulo (UTC-3) em intervalo UTC semiaberto', () => {
@@ -31,4 +31,30 @@ describe('saoPauloDayRange', () => {
       expect(() => saoPauloDayRange(bad)).toThrow();
     },
   );
+});
+
+describe('saoPauloDateOf', () => {
+  it('devolve o dia civil de Brasília de um instante UTC', () => {
+    expect(saoPauloDateOf(new Date('2026-12-17T14:00:00Z'))).toBe('2026-12-17');
+    // 02:30Z do dia 18 ainda é 23:30 do dia 17 em Brasília.
+    expect(saoPauloDateOf(new Date('2026-12-18T02:30:00Z'))).toBe('2026-12-17');
+    // 03:00Z em ponto já é o dia 18 em Brasília.
+    expect(saoPauloDateOf(new Date('2026-12-18T03:00:00Z'))).toBe('2026-12-18');
+  });
+});
+
+describe('addDays', () => {
+  it('soma e subtrai dias de uma data YYYY-MM-DD, atravessando mês e ano', () => {
+    expect(addDays('2026-12-17', 1)).toBe('2026-12-18');
+    expect(addDays('2026-12-31', 1)).toBe('2027-01-01');
+    expect(addDays('2027-01-01', -2)).toBe('2026-12-30');
+    expect(addDays('2026-03-01', -1)).toBe('2026-02-28');
+  });
+});
+
+describe('saoPauloInstant', () => {
+  it('converte hora e minuto de Brasília em instante UTC', () => {
+    expect(saoPauloInstant('2026-12-17', 15, 0).toISOString()).toBe('2026-12-17T18:00:00.000Z');
+    expect(saoPauloInstant('2026-12-17', 22, 30).toISOString()).toBe('2026-12-18T01:30:00.000Z');
+  });
 });
