@@ -541,17 +541,16 @@ describe('repositórios Prisma e read models', () => {
         '2030-01-15T14:00:00Z',
         '2030-01-15T15:00:00Z',
       );
-      const orphan = await seedSlot(
+      const removed = await seedUser(prisma, { name: 'Ex-criador' });
+      await seedSlot(
         prisma,
         resource.id,
-        adminId,
+        removed.id,
         '2030-01-15T15:00:00Z',
         '2030-01-15T16:00:00Z',
       );
-      // Sem FK no banco que impeça: simula o criador removido apagando a linha do usuário.
-      await prisma.$executeRawUnsafe('ALTER TABLE "Slot" DISABLE TRIGGER ALL');
-      await prisma.user.delete({ where: { id: adminId } });
-      await prisma.$executeRawUnsafe('ALTER TABLE "Slot" ENABLE TRIGGER ALL');
+      // Slot.createdById não tem FK: apagar o usuário (sem outras dependências) deixa o slot órfão.
+      await prisma.user.delete({ where: { id: removed.id } });
 
       const rows = await board.board('2030-01-15');
 
@@ -559,7 +558,6 @@ describe('repositórios Prisma e read models', () => {
         'Paulo Reis',
         'Usuário removido',
       ]);
-      expect(orphan.createdById).toBe(adminId);
     });
 
     it('devolve o formato cru, sem slots removidos nem de outro dia, e inclui recursos sem slots', async () => {
