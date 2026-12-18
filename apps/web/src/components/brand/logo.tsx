@@ -1,20 +1,33 @@
 /**
- * Logo do protótipo: "A" de traço único, ponto latão no vértice e wordmark "apex terminal".
- * `tone="light"` é para fundos navy (wordmark branco), `tone="dark"` para fundos claros.
+ * Logo do protótipo: "A" de traço único (a perna direita vira a barra), ponto latão no vértice e
+ * wordmark "apex" 600 + "terminal" em cinza. SVG exato de docs/design/design-tokens.md.
+ *
+ * - `variant="dark"`: fundos claros (nav lateral): "A" e "apex" em navy, "terminal" secundário.
+ * - `variant="light"`: fundos navy (login, header mobile, rodapé): branco e "terminal" #C7D3E8.
+ * - `size`: `sm` header mobile (24px), `md` nav lateral (26px), `lg` login e Home (30px).
  */
+const SIZES = {
+  sm: { mark: 24, gap: 'gap-[7px]', apex: 'text-[19px]', terminal: 'text-sm' },
+  md: { mark: 26, gap: 'gap-2', apex: 'text-xl', terminal: 'text-sm' },
+  lg: { mark: 30, gap: 'gap-2.5', apex: 'text-[22px]', terminal: 'text-[15px]' },
+} as const;
+
 export function Logo({
-  tone = 'dark',
+  variant = 'dark',
+  size = 'md',
   className,
 }: {
-  tone?: 'light' | 'dark';
+  variant?: 'light' | 'dark';
+  size?: keyof typeof SIZES;
   className?: string;
 }) {
-  const light = tone === 'light';
+  const light = variant === 'light';
+  const s = SIZES[size];
   return (
     <span
-      className={`inline-flex items-center gap-2.5 ${light ? 'text-white' : 'text-navy'} ${className ?? ''}`}
+      className={`inline-flex items-center ${s.gap} ${light ? 'text-white' : 'text-navy'} ${className ?? ''}`}
     >
-      <svg width="30" height="30" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+      <svg width={s.mark} height={s.mark} viewBox="0 0 32 32" fill="none" aria-hidden="true">
         <path
           d="M5 28 L16 5 L25 23 L8 23"
           stroke="currentColor"
@@ -24,8 +37,8 @@ export function Logo({
         />
         <circle cx="16" cy="5" r="2.4" fill="var(--color-brass)" />
       </svg>
-      <span className="text-[22px] font-semibold tracking-[-0.02em]">apex</span>
-      <span className={`text-[15px] ${light ? 'text-link-light' : 'text-ink-secondary'}`}>
+      <span className={`${s.apex} font-semibold tracking-[-0.02em]`}>apex</span>{' '}
+      <span className={`${s.terminal} ${light ? 'text-link-light' : 'text-ink-secondary'}`}>
         terminal
       </span>
     </span>

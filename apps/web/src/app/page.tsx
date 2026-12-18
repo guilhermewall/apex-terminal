@@ -5,7 +5,7 @@ import { Logo } from '@/components/brand/logo';
 export default function PlaceholderPage() {
   return (
     <main className="flex min-h-screen flex-col items-center justify-center gap-8 bg-navy px-6 text-white">
-      <Logo tone="light" />
+      <Logo variant="light" size="lg" />
       <Link
         href="/login"
         className="inline-flex min-h-11 items-center rounded-button bg-white px-6 font-medium text-navy hover:bg-tint"
