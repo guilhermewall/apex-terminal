@@ -1,39 +1,37 @@
-import type { ReactNode } from 'react';
 import { cx } from '@/components/ui/cx';
-import type { PanelVariant, PendingPanelModel, PendingRequest } from '@/lib/admin/panel';
+import {
+  type PanelVariant,
+  type PendingPanelModel,
+  type PendingRequest,
+  selectionKey,
+} from '@/lib/admin/panel';
+import { ConfirmRequestButton } from '../confirm-request-button';
+import { PanelFeedback } from '../panel-feedback';
 import { SlotTicket, STUB_BODY } from './slot-ticket';
-
-/** Nome acessível do Confirmar de um pedido (AdminSlots.dc.html:309). */
-export const confirmAria = (q: PendingRequest) => `Confirmar pedido de ${q.name}, ${q.code}`;
-
-/** "Confirmar" do pedido: 44px, raio 12, navy (AdminSlots.dc.html:179; Mobile :135 com 0 14px). */
-export function confirmClasses(variant: PanelVariant): string {
-  return cx(
-    'h-11 shrink-0 cursor-pointer rounded-button border-0 bg-navy font-semibold text-white enabled:hover:bg-navy-hover disabled:cursor-not-allowed disabled:bg-border disabled:text-ink-secondary',
-    variant === 'aside' ? 'px-4' : 'px-3.5',
-  );
-}
 
 /**
  * Slot pendente (AdminSlots.dc.html:172-184; MobileAdminSlots.dc.html:128-140): "N pedidos para
  * este horário", a regra de conflito e um pedido por linha (nome 600, pessoas, código em Geist
  * Mono, "Confirmar"). No card a linha diz também quando o pedido chegou ("4 pessoas, pedido em
  * 16 dez, 18:02"); na folha, só as pessoas, como no protótipo.
- * Confirmar chega na Tarefa 8 por `renderConfirm`; até lá o botão fica desabilitado.
+ * "Confirmar" (Tarefa 8) recusa os outros; a recusa da API (pedido já resolvido por outra pessoa)
+ * aparece no topo, no lugar do aviso azul da reserva (o protótipo não desenha esse erro).
  */
 export function PendingPanel({
   model,
   variant,
-  renderConfirm,
 }: {
   model: PendingPanelModel;
   variant: PanelVariant;
-  renderConfirm?: (request: PendingRequest) => ReactNode;
 }) {
   const aside = variant === 'aside';
   return (
     <SlotTicket header={model.header} variant={variant}>
       <div className={cx(STUB_BODY[variant], aside ? 'gap-3.5' : 'gap-3')}>
+        <PanelFeedback
+          selectionKey={selectionKey({ kind: 'slot', slotId: model.slotId })}
+          variant={variant}
+        />
         <div className="flex flex-col gap-1">
           <h3 className={cx('m-0 font-semibold', aside ? 'text-lg' : 'text-[17px]')}>
             {model.title}
@@ -58,18 +56,7 @@ export function PendingPanel({
                   <RequestLine request={q} variant={variant} />
                   <span className="font-mono text-[13px] text-ink-tertiary">{q.code}</span>
                 </div>
-                {renderConfirm ? (
-                  renderConfirm(q)
-                ) : (
-                  <button
-                    type="button"
-                    disabled
-                    aria-label={confirmAria(q)}
-                    className={confirmClasses(variant)}
-                  >
-                    Confirmar
-                  </button>
-                )}
+                <ConfirmRequestButton model={model} request={q} variant={variant} />
               </li>
             ))}
           </ul>

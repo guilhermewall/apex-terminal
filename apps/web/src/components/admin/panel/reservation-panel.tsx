@@ -1,14 +1,16 @@
 import Link from 'next/link';
-import type { ReactNode } from 'react';
 import { cx } from '@/components/ui/cx';
-import type { PanelVariant, ReservationPanelModel, ReservationSummary } from '@/lib/admin/panel';
-import { ACTIONS, actionClasses, DD, DL, DT, SlotTicket, STUB_BODY } from './slot-ticket';
-
-/** Rótulo da ação rápida (AdminSlots.dc.html:196-197). */
-export const QUICK_ACTION_LABEL = {
-  'check-in': 'Fazer check-in',
-  complete: 'Concluir atendimento',
-} as const;
+import {
+  type PanelVariant,
+  type ReservationPanelModel,
+  type ReservationSummary,
+  selectionKey,
+} from '@/lib/admin/panel';
+import { PanelFeedback } from '../panel-feedback';
+import { QuickAction } from '../quick-action';
+import { PanelNotice } from './panel-notice';
+import { ACTIONS, DD, DL, DT, SlotTicket, STUB_BODY } from './slot-ticket';
+import { actionClasses } from './styles';
 
 /** Resumo da reserva (AdminSlots.dc.html:189-193): Passageiro principal, Pessoas e Código. */
 export function ReservationSummaryList({
@@ -60,38 +62,33 @@ export const RESERVATION_BODY: Record<PanelVariant, string> = {
 
 /**
  * Confirmada ou check-in feito (AdminSlots.dc.html:186-201; MobileAdminSlots.dc.html:142-157):
- * o resumo, a ação rápida ("Fazer check-in" ou "Concluir atendimento") e "Abrir reserva completa".
- * A ação rápida chega na Tarefa 8 por `quickAction`; até lá o botão fica desabilitado. O aviso azul
- * depois de confirmar (:188) também é da Tarefa 8.
+ * o aviso azul depois de confirmar pelo painel (:188), o resumo, a ação rápida ("Fazer check-in"
+ * ou "Concluir atendimento", Tarefa 8) e "Abrir reserva completa". A recusa da API aparece no
+ * mesmo lugar do aviso.
  */
 export function ReservationPanel({
   model,
   variant,
-  quickAction,
 }: {
   model: ReservationPanelModel;
   variant: PanelVariant;
-  quickAction?: ReactNode;
 }) {
-  const fallback = model.quickAction && (
-    <button
-      type="button"
-      disabled
-      className={actionClasses(
-        variant,
-        'primary',
-        variant === 'aside' ? 'flex-[1_1_140px]' : undefined,
-      )}
-    >
-      {QUICK_ACTION_LABEL[model.quickAction]}
-    </button>
-  );
+  const { quickAction } = model;
   return (
     <SlotTicket header={model.header} variant={variant}>
       <div className={cx(STUB_BODY[variant], RESERVATION_BODY[variant])}>
+        {model.notice && (
+          <PanelNotice tone="info" variant={variant}>
+            {model.notice}
+          </PanelNotice>
+        )}
+        <PanelFeedback
+          selectionKey={selectionKey({ kind: 'slot', slotId: model.slotId })}
+          variant={variant}
+        />
         <ReservationSummaryList reservation={model.reservation} variant={variant} />
         <div className={ACTIONS[variant]}>
-          {quickAction ?? fallback}
+          {quickAction && <QuickAction model={{ ...model, quickAction }} variant={variant} />}
           <OpenReservationLink href={model.reservation.href} variant={variant} />
         </div>
       </div>

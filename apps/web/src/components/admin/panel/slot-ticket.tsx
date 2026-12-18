@@ -168,31 +168,3 @@ export const ACTIONS: Record<PanelVariant, string> = {
   aside: 'flex flex-wrap gap-2.5',
   sheet: 'flex flex-col gap-2.5',
 };
-
-/**
- * `.pri` e `.sec` do protótipo (AdminSlots.dc.html:32-34: 46px, raio 12, 0 18px;
- * MobileAdminSlots.dc.html:25-26: 50px, raio 14, 0 16px). Altura mínima, texto centrado e quebra
- * permitida, como lá; por isso não o `buttonClasses` (altura fixa, sem quebra).
- */
-const ACTION_BASE: Record<PanelVariant, string> = {
-  aside:
-    'box-border inline-flex min-h-[46px] items-center justify-center rounded-button px-[18px] text-center text-base no-underline',
-  sheet:
-    'box-border flex min-h-[50px] items-center justify-center rounded-button-mobile px-4 text-center text-base no-underline',
-};
-
-export function actionClasses(
-  variant: PanelVariant,
-  kind: 'primary' | 'secondary' | 'danger',
-  className?: string,
-): string {
-  const tone = {
-    primary:
-      'cursor-pointer border-0 bg-navy font-semibold text-white hover:bg-navy-hover hover:text-white disabled:cursor-not-allowed disabled:bg-border disabled:text-ink-secondary',
-    secondary:
-      'cursor-pointer border border-border-input bg-surface font-medium text-navy hover:text-navy-hover disabled:cursor-not-allowed disabled:text-ink-disabled',
-    danger:
-      'cursor-pointer border border-error-action-border bg-surface font-medium text-error disabled:cursor-not-allowed disabled:border-border disabled:bg-canvas disabled:text-ink-disabled',
-  }[kind];
-  return cx(ACTION_BASE[variant], tone, className);
-}

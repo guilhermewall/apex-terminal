@@ -2,7 +2,11 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const push = vi.fn();
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
+let search = new URLSearchParams();
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push }),
+  useSearchParams: () => search,
+}));
 
 import { buildBoardView } from '@/lib/admin/board';
 import { AURORA, board, DAY, H3, S_CHECKIN, S_H3_FREE } from '@/lib/admin/board.fixtures';
@@ -10,7 +14,11 @@ import { MobileBoardSummary, ResourceChips, SlotBoard } from './slot-board';
 
 beforeEach(() => {
   push.mockReset();
+  search = new URLSearchParams();
 });
+
+const url = (start: string, end: string, resource = H3) =>
+  new URLSearchParams({ date: DAY, resource, start, end });
 
 describe('SlotBoard (AdminSlots.dc.html:76-107)', () => {
   it('cartão "Mapa do dia" com a legenda, o eixo 06–24 e uma trilha por recurso', () => {
@@ -76,27 +84,76 @@ describe('SlotBoard (AdminSlots.dc.html:76-107)', () => {
     expect(screen.getByText('Sala VIP Aurora').className).not.toContain('font-semibold');
   });
 
-  it('novo slot válido: proposta tracejada verde', () => {
-    render(
-      <SlotBoard
-        view={buildBoardView(board, { kind: 'new', resourceId: H3, start: '16:00', end: '18:00' })}
-      />,
-    );
+  it('novo slot válido na URL: proposta tracejada verde na trilha do recurso', () => {
+    search = url('16:00', '18:00');
+    render(<SlotBoard view={buildBoardView(board, { kind: 'none' })} />);
     const proposal = screen.getByRole('img', { name: 'Novo slot proposto, 16:00 às 18:00' });
     expect(proposal.className).toContain('border-slot-proposed-ok');
     expect(proposal.className).toContain('border-dashed');
+    expect(proposal.style.left).toBe(`${(10 / 18) * 100}%`);
+    expect(screen.getAllByRole('img', { name: /Novo slot proposto/ })).toHaveLength(1);
   });
 
-  it('novo slot que sobrepõe: proposta vermelha e anel vermelho no slot em conflito', () => {
-    render(
-      <SlotBoard
-        view={buildBoardView(board, { kind: 'new', resourceId: H3, start: '15:00', end: '17:00' })}
-      />,
-    );
+  it('novo slot que sobrepõe: proposta vermelha e anel vermelho sobre o slot em conflito', () => {
+    search = url('15:00', '17:00');
+    const { container } = render(<SlotBoard view={buildBoardView(board, { kind: 'none' })} />);
     const proposal = screen.getByRole('img', { name: 'Novo slot proposto, 15:00 às 17:00' });
     expect(proposal.className).toContain('border-slot-proposed-conflict');
     const clash = screen.getByRole('button', { name: 'Hangar 3, 14:00 às 16:00, livre' });
-    expect(clash.className).toContain('shadow-slot-conflict');
+    const ring = container.querySelector('[data-conflict-ring]') as HTMLElement;
+    expect(ring.className).toContain('shadow-slot-conflict');
+    expect(ring).toHaveAttribute('aria-hidden', 'true');
+    expect(ring.style.left).toBe(clash.style.left);
+    expect(ring.style.width).toBe(clash.style.width);
+    expect(ring.parentElement).toBe(clash.parentElement);
+  });
+
+  it('a proposta acompanha a URL ao vivo (o formulário reescreve sem recarregar)', () => {
+    search = url('16:00', '17:00');
+    const view = render(<SlotBoard view={buildBoardView(board, { kind: 'none' })} />);
+    expect(screen.getByRole('img', { name: 'Novo slot proposto, 16:00 às 17:00' })).toBeVisible();
+    search = url('18:00', '19:30');
+    view.rerender(<SlotBoard view={buildBoardView(board, { kind: 'none' })} />);
+    expect(screen.getByRole('img', { name: 'Novo slot proposto, 18:00 às 19:30' })).toBeVisible();
+    expect(screen.queryByRole('img', { name: 'Novo slot proposto, 16:00 às 17:00' })).toBeNull();
+  });
+
+  it('sem seleção no desktop: a janela sugerida no painel também aparece no mapa', () => {
+    search = new URLSearchParams({ date: DAY });
+    render(
+      <SlotBoard
+        view={buildBoardView(board, { kind: 'none' })}
+        proposal={{
+          fallback: { kind: 'new', resourceId: H3, start: '16:00', end: '17:00' },
+          now: null,
+        }}
+      />,
+    );
+    expect(screen.getByRole('img', { name: 'Novo slot proposto, 16:00 às 17:00' })).toBeVisible();
+  });
+
+  it('com um slot selecionado: nenhuma proposta', () => {
+    search = new URLSearchParams({ date: DAY, slot: S_H3_FREE });
+    render(
+      <SlotBoard
+        view={buildBoardView(board, { kind: 'slot', slotId: S_H3_FREE })}
+        proposal={{ fallback: null, now: null }}
+      />,
+    );
+    expect(screen.queryByRole('img', { name: /Novo slot proposto/ })).toBeNull();
+  });
+
+  it('horário no passado (com o "agora" do servidor): proposta vermelha', () => {
+    search = url('07:00', '08:00');
+    render(
+      <SlotBoard
+        view={buildBoardView(board, { kind: 'none' })}
+        proposal={{ fallback: null, now: '2026-12-17T17:52:00.000Z' }}
+      />,
+    );
+    expect(
+      screen.getByRole('img', { name: 'Novo slot proposto, 07:00 às 08:00' }).className,
+    ).toContain('border-slot-proposed-conflict');
   });
 });
 

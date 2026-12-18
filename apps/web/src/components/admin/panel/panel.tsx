@@ -10,8 +10,9 @@ import { SlotTicket, STUB_BODY } from './slot-ticket';
 /**
  * Painel contextual da seleção (Server Component). O mesmo modelo vira o card ao lado do mapa
  * (`aside`, AdminSlots.dc.html:126-205) e o conteúdo da folha do celular (`sheet`,
- * MobileAdminSlots.dc.html:80-161, dentro de `PanelSheet`). As ações (Tarefa 8) entram pelas props
- * de cada painel: `removeAction`, `renderConfirm`, `quickAction` e os `children` do novo slot.
+ * MobileAdminSlots.dc.html:80-161, dentro de `PanelSheet`). As ações de cada painel (Tarefa 8:
+ * criar e remover slot, confirmar, check-in, concluir) são Client Components pequenos dentro dele;
+ * o resto é marcação do servidor.
  */
 export function Panel({ model, variant }: { model: PanelModel; variant: PanelVariant }) {
   switch (model.kind) {

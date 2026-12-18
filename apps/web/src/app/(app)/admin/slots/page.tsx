@@ -10,18 +10,27 @@ import { MobileSlotList, SlotList } from '@/components/admin/slot-list';
 import { Panel } from '@/components/admin/panel/panel';
 import { PanelFocus } from '@/components/admin/panel/panel-focus';
 import { PanelSheet } from '@/components/admin/panel/panel-sheet';
+import { feedbackId, noticeId } from '@/components/admin/panel/styles';
+import { AdminFeedbackProvider, NoteCleanup } from '@/components/admin/panel-feedback';
+import type { LiveProposalProps } from '@/components/admin/live-proposal';
 import { roleLabel } from '@/components/shell/user-identity';
 import { buildBoardView, type BoardView } from '@/lib/admin/board';
 import { loadSlotBoard } from '@/lib/admin/board-data';
 import {
   ADMIN_SLOTS_PATH,
   boardHref,
+  parseBoardNote,
   parseBoardQuery,
   type BoardSelection,
   type RawSearchParams,
   reconcileSelection,
 } from '@/lib/admin/board-query';
-import { PANEL_HEADING_ID, type PanelModel, selectionKey } from '@/lib/admin/panel';
+import {
+  PANEL_HEADING_ID,
+  type PanelModel,
+  panelWithNotice,
+  selectionKey,
+} from '@/lib/admin/panel';
 import { loadPanel } from '@/lib/admin/panel-data';
 import { getShellUser } from '@/lib/auth/current-user';
 import { loginRedirect } from '@/lib/auth/middleware-decision';
@@ -51,6 +60,12 @@ export const metadata: Metadata = { title: 'Slots' };
  * inteira numa linha do payload; uma falha deles vira aviso no painel, nunca a tela de erro.
  * Como a região remonta a cada resposta, o foco do teclado cairia no <body> depois de cada clique
  * no mapa: `PanelFocus` o leva ao título do painel no desktop (R10); no celular a folha cuida.
+ *
+ * Mutações (Tarefa 8): os botões do painel chamam as Server Actions (actions.ts). O erro de uma
+ * delas fica em `AdminFeedbackProvider`, fora da região com chave (que remonta com a releitura);
+ * o sucesso que troca de painel chega pela URL (`?note=`, `parseBoardNote`), é desenhado aqui no
+ * servidor e sai da barra de endereço logo depois (`NoteCleanup`). Depois de uma mutação o foco
+ * vai para o resultado (erro ou aviso) ou para o título do painel.
  */
 export default async function AdminSlotsPage({
   searchParams,
@@ -87,7 +102,7 @@ export default async function AdminSlotsPage({
     focusResourceId: query.focusResourceId,
     now,
   });
-  const panel = await loadPanel(
+  const panelResult = await loadPanel(
     selection,
     result.board,
     { accessToken: session.accessToken },
@@ -96,77 +111,96 @@ export default async function AdminSlotsPage({
       now,
     },
   );
-  if (panel.kind === 'unauthenticated') redirect(loginRedirect(requested, true));
+  if (panelResult.kind === 'unauthenticated') redirect(loginRedirect(requested, true));
+  const panel = panelWithNotice(panelResult, parseBoardNote(params, selection), result.board);
   const user = shellUser ?? { name: session.name ?? 'Sua conta', role: session.role };
   // Um limite de Suspense novo a cada resposta (não só a cada URL): um refresh da mesma URL também
   // travava a transição quando reaproveitava o limite.
   const regionKey = `${boardHref(query.date, selection, query.focusResourceId)}#${result.fetchedAt}`;
+  // A proposta do mapa sem novo slot na URL: a seleção `new` reconciliada, ou a janela que o
+  // painel de novo slot sugere sem seleção (desktop): o mapa e o formulário sempre concordam.
+  const proposal: LiveProposalProps = {
+    fallback:
+      selection.kind === 'new'
+        ? selection
+        : selection.kind === 'none' && panel.kind === 'new' && panel.resourceId
+          ? { kind: 'new', resourceId: panel.resourceId, start: panel.start, end: panel.end }
+          : null,
+    now: now.toISOString(),
+  };
 
   return (
-    <div className="flex flex-1 flex-col leading-[normal]">
-      {/* Ordem no DOM: as duas faixas primeiro, os dados depois (cada par só aparece no seu
+    <AdminFeedbackProvider selectionKey={selectionKey(selection)}>
+      <NoteCleanup token={regionKey} />
+      <div className="flex flex-1 flex-col leading-[normal]">
+        {/* Ordem no DOM: as duas faixas primeiro, os dados depois (cada par só aparece no seu
           breakpoint). Faixas no começo da linha do payload RSC; só a região com chave pode chegar
           depois. */}
-      {/* Celular, topo (MobileAdminSlots.dc.html:37-43) */}
-      <header className="flex shrink-0 flex-col gap-1.5 bg-navy px-3 pt-2.5 pb-5 text-white md:hidden">
-        <Link
-          href="/reservations"
-          className="inline-flex min-h-11 items-center gap-1 self-start px-2 text-sm text-link-light no-underline hover:text-white"
-        >
-          <svg
-            width="18"
-            height="18"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            aria-hidden="true"
+        {/* Celular, topo (MobileAdminSlots.dc.html:37-43) */}
+        <header className="flex shrink-0 flex-col gap-1.5 bg-navy px-3 pt-2.5 pb-5 text-white md:hidden">
+          <Link
+            href="/reservations"
+            className="inline-flex min-h-11 items-center gap-1 self-start px-2 text-sm text-link-light no-underline hover:text-white"
           >
-            <path d="M15 6l-6 6 6 6" />
-          </svg>
-          Reservas
-        </Link>
-        <div className="flex items-end justify-between gap-2.5 px-2">
-          <div className="flex flex-col gap-0.5">
-            <h1 className="m-0 text-[28px] font-semibold tracking-[-0.025em]">Slots</h1>
-            <span className="text-sm text-link-light">
-              {formatDayCompact(noonInSaoPaulo(query.date).toISOString())}. Toque num slot para
-              agir.
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              aria-hidden="true"
+            >
+              <path d="M15 6l-6 6 6 6" />
+            </svg>
+            Reservas
+          </Link>
+          <div className="flex items-end justify-between gap-2.5 px-2">
+            <div className="flex flex-col gap-0.5">
+              <h1 className="m-0 text-[28px] font-semibold tracking-[-0.025em]">Slots</h1>
+              <span className="text-sm text-link-light">
+                {formatDayCompact(noonInSaoPaulo(query.date).toISOString())}. Toque num slot para
+                agir.
+              </span>
+            </div>
+            <span className="rounded-chip bg-white/12 px-2.5 py-[5px] text-xs">
+              {user.name}, {roleLabel(user.role).toLocaleLowerCase('pt-BR')}
             </span>
           </div>
-          <span className="rounded-chip bg-white/12 px-2.5 py-[5px] text-xs">
-            {user.name}, {roleLabel(user.role).toLocaleLowerCase('pt-BR')}
+        </header>
+
+        {/* Desktop, faixa navy (AdminSlots.dc.html:62-73) */}
+        <section className="hidden shrink-0 flex-col gap-2.5 bg-navy px-12 pt-9 pb-[104px] text-white md:flex">
+          <span className="text-sm text-link-light">
+            Clique num horário vazio para abrir um slot, ou num slot para ver pedidos e reservas.
           </span>
+          <div className="flex max-w-[1144px] flex-wrap items-end justify-between gap-4">
+            <h1 className="m-0 text-[38px] leading-[1.05] font-semibold tracking-[-0.025em]">
+              Slots de {listDayTitle(query.date)}
+            </h1>
+            <DayNav
+              date={query.date}
+              selection={selection}
+              focusResourceId={query.focusResourceId}
+            />
+          </div>
+        </section>
+
+        {/* Celular, dados (MobileAdminSlots.dc.html:44-78) */}
+        <div className="flex flex-1 flex-col md:hidden">
+          <Suspense key={regionKey} fallback={<MobileRegionSkeleton />}>
+            <MobileData view={view} panel={panel} selection={selection} />
+          </Suspense>
         </div>
-      </header>
 
-      {/* Desktop, faixa navy (AdminSlots.dc.html:62-73) */}
-      <section className="hidden shrink-0 flex-col gap-2.5 bg-navy px-12 pt-9 pb-[104px] text-white md:flex">
-        <span className="text-sm text-link-light">
-          Clique num horário vazio para abrir um slot, ou num slot para ver pedidos e reservas.
-        </span>
-        <div className="flex max-w-[1144px] flex-wrap items-end justify-between gap-4">
-          <h1 className="m-0 text-[38px] leading-[1.05] font-semibold tracking-[-0.025em]">
-            Slots de {listDayTitle(query.date)}
-          </h1>
-          <DayNav date={query.date} selection={selection} focusResourceId={query.focusResourceId} />
+        {/* Desktop, dados (AdminSlots.dc.html:74-206) */}
+        <div className="-mt-[72px] box-border hidden max-w-[1240px] flex-wrap items-start gap-6 px-12 pb-10 md:flex">
+          <Suspense key={regionKey} fallback={<BoardRegionSkeleton />}>
+            <DesktopData view={view} panel={panel} selection={selection} proposal={proposal} />
+          </Suspense>
         </div>
-      </section>
-
-      {/* Celular, dados (MobileAdminSlots.dc.html:44-78) */}
-      <div className="flex flex-1 flex-col md:hidden">
-        <Suspense key={regionKey} fallback={<MobileRegionSkeleton />}>
-          <MobileData view={view} panel={panel} selection={selection} />
-        </Suspense>
       </div>
-
-      {/* Desktop, dados (AdminSlots.dc.html:74-206) */}
-      <div className="-mt-[72px] box-border hidden max-w-[1240px] flex-wrap items-start gap-6 px-12 pb-10 md:flex">
-        <Suspense key={regionKey} fallback={<BoardRegionSkeleton />}>
-          <DesktopData view={view} panel={panel} selection={selection} />
-        </Suspense>
-      </div>
-    </div>
+    </AdminFeedbackProvider>
   );
 }
 
@@ -174,27 +208,41 @@ export default async function AdminSlotsPage({
 // numa linha própria do payload, como na listagem.
 
 /** Desktop: mapa e lista à esquerda, o painel da seleção à direita (AdminSlots.dc.html:74-206). */
-async function DesktopData({ view, panel, selection }: RegionProps) {
+async function DesktopData({
+  view,
+  panel,
+  selection,
+  proposal,
+}: RegionProps & { proposal: LiveProposalProps }) {
   return (
     <>
       <div className="flex min-w-0 flex-[3_1_520px] flex-col gap-5">
-        <SlotBoard view={view} />
+        <SlotBoard view={view} proposal={proposal} />
         {view.focus && <SlotList focus={view.focus} dayShort={view.dayShort} />}
       </div>
       {/* Painel contextual: novo slot, livre, pendente, reserva, só leitura (AdminSlots :126-205). */}
       {/* Sem aria-live: a região remonta a cada resposta e o foco no título já anuncia o painel. */}
       <aside
+        id={PANEL_CONTAINER_ID}
         aria-label="Detalhes da seleção"
         className="min-w-0 flex-[2_1_320px] drop-shadow-ticket"
       >
         <Panel model={panel} variant="aside" />
-        <PanelFocus selectionKey={selectionKey(selection)} targetId={PANEL_HEADING_ID.aside} />
+        <PanelFocus
+          selectionKey={selectionKey(selection)}
+          targetId={PANEL_HEADING_ID.aside}
+          containerId={PANEL_CONTAINER_ID}
+          feedbackIds={[feedbackId('aside'), noticeId('aside'), 'aside-ns-err']}
+        />
       </aside>
     </>
   );
 }
 
 type RegionProps = { view: BoardView; panel: PanelModel; selection: BoardSelection };
+
+/** O <aside> do painel: `PanelFocus` sabe se o foco estava dentro dele antes de remontar. */
+const PANEL_CONTAINER_ID = 'selection-panel';
 
 /**
  * Celular: chips de recurso, resumo com a mini trilha, cartões e o "Novo slot" fixo

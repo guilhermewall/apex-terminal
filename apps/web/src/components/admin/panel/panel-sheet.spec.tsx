@@ -1,12 +1,21 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { toProposalBoard } from '@/lib/admin/board';
+import { board, H3 } from '@/lib/admin/board.fixtures';
 import type { PanelModel } from '@/lib/admin/panel';
 import { Panel } from './panel';
 import { PanelSheet } from './panel-sheet';
 
 const push = vi.fn();
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push, replace: vi.fn() }) }));
+vi.mock('@/app/(app)/admin/slots/actions', () => ({
+  createSlotAction: vi.fn(),
+  removeSlotAction: vi.fn(),
+  confirmRequestAction: vi.fn(),
+  checkInAction: vi.fn(),
+  completeAction: vi.fn(),
+}));
 
 /** `matchMedia` do jsdom não existe: o celular é quem responde à consulta de largura máxima. */
 function viewport(mobile: boolean) {
@@ -24,6 +33,7 @@ function viewport(mobile: boolean) {
 const PENDING: PanelModel = {
   kind: 'pending',
   slotId: 's3',
+  date: '2026-12-17',
   header: {
     label: 'Pendente',
     tone: 'pending',
@@ -47,11 +57,13 @@ const PENDING: PanelModel = {
 const NEW: PanelModel = {
   kind: 'new',
   date: '2026-12-17',
-  resourceId: 'h3',
+  resourceId: H3,
   resourceName: 'Hangar 3',
-  start: '15:00',
+  start: '16:00',
   end: '17:00',
-  resources: [{ id: 'h3', name: 'Hangar 3' }],
+  resources: [{ id: H3, name: 'Hangar 3' }],
+  board: toProposalBoard(board),
+  now: null,
 };
 
 const CLOSE_HREF = '/admin/slots?date=2026-12-17&resource=a';
@@ -135,7 +147,16 @@ describe('PanelSheet (celular)', () => {
     renderSheet(NEW);
     expect(screen.getByRole('dialog', { name: 'Novo slot' })).toBeInTheDocument();
     expect(screen.queryByText('Recurso e horário vêm do ponto clicado no mapa.')).toBeNull();
-    expect(screen.getByLabelText('Recurso')).toHaveValue('Hangar 3');
+    expect(screen.getByLabelText('Recurso')).toHaveDisplayValue('Hangar 3');
+    expect(screen.getByLabelText('Recurso')).toHaveAttribute('id', 'sheet-ns-r');
     expect(screen.getByRole('button', { name: 'Fechar' })).toBeInTheDocument();
+  });
+
+  it('depois de remover: a folha abre com o foco na nota verde (raio 12)', () => {
+    renderSheet({ ...NEW, notice: 'Slot das 14:00 às 16:00 removido do Hangar 3.' });
+    const note = screen.getByRole('status');
+    expect(note).toHaveAttribute('id', 'sheet-panel-notice');
+    expect(note).toHaveClass('rounded-input-mobile');
+    expect(note).toHaveFocus();
   });
 });

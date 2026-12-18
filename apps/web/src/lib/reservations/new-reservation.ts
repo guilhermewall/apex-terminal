@@ -152,7 +152,8 @@ export function validateCreate(
 const FEMININE: ReadonlySet<ResourceType> = new Set(['VIP_LOUNGE']);
 export const resourceArticle = (type: ResourceType) => (FEMININE.has(type) ? 'A' : 'O');
 const confirmed = (type: ResourceType) => (FEMININE.has(type) ? 'confirmada' : 'confirmado');
-const of = (type: ResourceType) => (FEMININE.has(type) ? 'da' : 'do');
+export const resourceOf = (type: ResourceType) => (FEMININE.has(type) ? 'da' : 'do');
+const of = resourceOf;
 
 /**
  * Erro do campo Pessoas quando o grupo não cabe (design-tokens v3: "nomeando o limite e uma

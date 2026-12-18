@@ -1,6 +1,12 @@
 import type { SlotBoardResponse } from '@apex/contracts';
 import { describe, expect, it } from 'vitest';
-import { boardHref, parseBoardQuery, reconcileSelection } from './board-query';
+import {
+  boardHref,
+  noteHref,
+  parseBoardNote,
+  parseBoardQuery,
+  reconcileSelection,
+} from './board-query';
 
 // 17/12/2026 14:52 em São Paulo
 const now = new Date('2026-12-17T17:52:00Z');
@@ -197,5 +203,49 @@ describe('boardHref', () => {
       selection,
       focusResourceId: RES,
     });
+  });
+});
+
+describe('parseBoardNote (aviso efêmero depois de uma mutação)', () => {
+  const NEW = { kind: 'new', resourceId: RES, start: '14:00', end: '16:00' } as const;
+  const SLOT_SEL = { kind: 'slot', slotId: SLOT } as const;
+
+  it('note=removed só vale com o painel de novo slot', () => {
+    expect(parseBoardNote({ note: 'removed' }, NEW)).toEqual({ kind: 'removed' });
+    expect(parseBoardNote({ note: 'removed' }, SLOT_SEL)).toBeNull();
+    expect(parseBoardNote({ note: 'removed' }, { kind: 'none' })).toBeNull();
+  });
+
+  it('note=confirmed só vale com um slot, com o nº de recusados (inválido vira 0)', () => {
+    expect(parseBoardNote({ note: 'confirmed', rejected: '2' }, SLOT_SEL)).toEqual({
+      kind: 'confirmed',
+      rejected: 2,
+    });
+    expect(parseBoardNote({ note: 'confirmed' }, SLOT_SEL)).toEqual({
+      kind: 'confirmed',
+      rejected: 0,
+    });
+    for (const rejected of ['-1', 'abc', '1.5', '1000']) {
+      expect(parseBoardNote({ note: 'confirmed', rejected }, SLOT_SEL)).toEqual({
+        kind: 'confirmed',
+        rejected: 0,
+      });
+    }
+    expect(parseBoardNote({ note: 'confirmed' }, NEW)).toBeNull();
+  });
+
+  it('sem note ou note desconhecida: nada', () => {
+    expect(parseBoardNote({}, NEW)).toBeNull();
+    expect(parseBoardNote({ note: '<script>' }, SLOT_SEL)).toBeNull();
+  });
+});
+
+describe('noteHref', () => {
+  it('acrescenta o aviso ao endereço do estado', () => {
+    const href = boardHref('2026-12-17', { kind: 'slot', slotId: SLOT });
+    expect(noteHref(href, { kind: 'confirmed', rejected: 2 })).toBe(
+      `${href}&note=confirmed&rejected=2`,
+    );
+    expect(noteHref(href, { kind: 'removed' })).toBe(`${href}&note=removed`);
   });
 });

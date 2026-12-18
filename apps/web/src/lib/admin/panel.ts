@@ -13,10 +13,17 @@ import {
   formatTime,
 } from '@/lib/format/datetime';
 import { NEW_RESERVATION_PATH } from '@/lib/reservations/new-reservation';
-import { reservationPath } from '@/lib/reservations/detail';
+import { confirmedNotice, reservationPath } from '@/lib/reservations/detail';
 import { STATUS_META } from '@/lib/reservations/status';
-import { BOARD_STATUS_META, type BoardTone, suggestWindow } from './board';
-import { type BoardSelection, boardHref } from './board-query';
+import {
+  BOARD_STATUS_META,
+  type BoardTone,
+  type ProposalBoard,
+  suggestWindow,
+  toProposalBoard,
+} from './board';
+import { type BoardNote, type BoardSelection, boardHref } from './board-query';
+import { removedNotice } from './mutations';
 
 /**
  * View model do painel contextual do admin de slots (AdminSlots.dc.html:126-205 no desktop,
@@ -56,13 +63,22 @@ export type NewPanelModel = {
   resourceName: string | null;
   start: string;
   end: string;
-  /** Opções do campo Recurso (a Tarefa 8 transforma em select). */
+  /** Opções do select Recurso. */
   resources: Array<{ id: string; name: string }>;
+  /** Recorte do board para validar ao digitar (`validateProposal`) no formulário. */
+  board: ProposalBoard;
+  /** "Agora" do servidor (ISO), para o horário no passado; null sem relógio. */
+  now: string | null;
+  /** Nota verde "Slot das … removido …" depois de remover (AdminSlots.dc.html:129). */
+  notice?: string;
 };
 
 export type FreePanelModel = {
   kind: 'free';
   slotId: string;
+  /** Dia e recurso do slot: o "Remover slot" volta ao novo slot com eles. */
+  date: LocalDate;
+  resourceId: string;
   header: PanelHeader;
   /** "Até 12 pessoas", "1 aeronave, até Global 7500" ou "—". */
   capacity: string;
@@ -86,6 +102,7 @@ export type PendingRequest = {
 export type PendingPanelModel = {
   kind: 'pending';
   slotId: string;
+  date: LocalDate;
   header: PanelHeader;
   /** "3 pedidos para este horário" */
   title: string;
@@ -104,10 +121,13 @@ export type ReservationSummary = {
 export type ReservationPanelModel = {
   kind: 'reservation';
   slotId: string;
+  date: LocalDate;
   header: PanelHeader;
   reservation: ReservationSummary;
   /** "Fazer check-in" (confirmada) ou "Concluir atendimento" (check-in feito). */
   quickAction: 'check-in' | 'complete' | null;
+  /** Aviso azul "Reserva … confirmada." depois de confirmar pelo painel (AdminSlots.dc.html:188). */
+  notice?: string;
 };
 
 export type ReadOnlyPanelModel = {
@@ -220,6 +240,8 @@ export function newPanel(
     resourceName: resource?.name ?? null,
     ...window,
     resources,
+    board: toProposalBoard(board),
+    now: options.now?.toISOString() ?? null,
   };
 }
 
@@ -229,6 +251,8 @@ export function freePanel(ctx: SlotContext): FreePanelModel {
   return {
     kind: 'free',
     slotId: slot.id,
+    date: ctx.date,
+    resourceId: resource.id,
     header: header(ctx, 'Slot livre', 'free'),
     capacity: capacityText(resource) ?? '—',
     day: formatDayCompact(slot.startsAt),
@@ -259,6 +283,7 @@ export function pendingPanel(
   return {
     kind: 'pending',
     slotId: ctx.slot.id,
+    date: ctx.date,
     header: boardHeader(ctx),
     title:
       list.total === 0
@@ -305,7 +330,7 @@ export function reservationPanel(
   }
   const quickAction =
     r.status === 'CONFIRMED' ? 'check-in' : r.status === 'CHECKED_IN' ? 'complete' : null;
-  return { kind: 'reservation', ...base, quickAction };
+  return { kind: 'reservation', ...base, date: ctx.date, quickAction };
 }
 
 const UNAVAILABLE = {
@@ -333,4 +358,35 @@ export function unavailablePanel(
     ...UNAVAILABLE[reason],
     retryHref: boardHref(ctx.date, { kind: 'slot', slotId: ctx.slot.id }),
   };
+}
+
+/**
+ * O painel com o aviso de sucesso que veio pela URL (`parseBoardNote`), quando ele combina com o
+ * que se vê: "removido" só no novo slot; "confirmada" só numa reserva confirmada (outra pessoa pode
+ * ter feito o check-in nesse meio-tempo, e aí o aviso já não vale). Senão, o painel como está.
+ */
+export function panelWithNotice(
+  model: PanelModel,
+  note: BoardNote | null,
+  board: ProposalBoard,
+): PanelModel {
+  if (note?.kind === 'removed' && model.kind === 'new' && model.resourceId) {
+    const resource = board.resources.find((r) => r.resource.id === model.resourceId)?.resource;
+    if (!resource) return model;
+    const notice = removedNotice({
+      start: model.start,
+      end: model.end,
+      resourceName: resource.name,
+      resourceType: resource.type,
+    });
+    return { ...model, notice };
+  }
+  if (
+    note?.kind === 'confirmed' &&
+    model.kind === 'reservation' &&
+    model.quickAction === 'check-in'
+  ) {
+    return { ...model, notice: confirmedNotice(model.reservation.code, note.rejected) };
+  }
+  return model;
 }

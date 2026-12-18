@@ -9,6 +9,7 @@ import {
   formatRemaining,
   formatTime,
   minutesFromDayStart,
+  saoPauloInstant,
   saoPauloToday,
   toLocalDate,
 } from './datetime';
@@ -90,5 +91,35 @@ describe('minutesFromDayStart', () => {
     expect(minutesFromDayStart('2026-12-18T03:30:00.000Z', '2026-12-17')).toBe(24 * 60 + 30);
     // 23:00 de 16/12 em São Paulo
     expect(minutesFromDayStart('2026-12-17T02:00:00.000Z', '2026-12-17')).toBe(-60);
+  });
+});
+
+// O formulário de novo slot manda HH:MM do dia do board, em São Paulo; a API quer o instante ISO.
+describe.each(['UTC', 'Asia/Tokyo', 'America/Sao_Paulo'])('saoPauloInstant com TZ=%s', (tz) => {
+  beforeEach(() => {
+    process.env.TZ = tz;
+  });
+  afterEach(() => {
+    if (originalTz === undefined) delete process.env.TZ;
+    else process.env.TZ = originalTz;
+  });
+
+  it('HH:MM de São Paulo (UTC−3) vira o instante ISO em UTC', () => {
+    expect(saoPauloInstant('2026-12-17', '15:00')).toBe('2026-12-17T18:00:00.000Z');
+    expect(saoPauloInstant('2026-12-17', '06:00')).toBe('2026-12-17T09:00:00.000Z');
+    expect(saoPauloInstant('2026-12-17', '00:00')).toBe('2026-12-17T03:00:00.000Z');
+  });
+
+  it('23:59 cai no dia seguinte em UTC, e volta como 23:59 do mesmo dia em São Paulo', () => {
+    const iso = saoPauloInstant('2026-12-17', '23:59');
+    expect(iso).toBe('2026-12-18T02:59:00.000Z');
+    expect(formatTime(iso)).toBe('23:59');
+    expect(toLocalDate(iso)).toBe('2026-12-17');
+    expect(minutesFromDayStart(iso, '2026-12-17')).toBe(23 * 60 + 59);
+  });
+
+  it('virada de ano e de mês', () => {
+    expect(saoPauloInstant('2026-12-31', '23:30')).toBe('2027-01-01T02:30:00.000Z');
+    expect(saoPauloInstant('2027-02-28', '22:00')).toBe('2027-03-01T01:00:00.000Z');
   });
 });

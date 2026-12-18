@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { cx } from '@/components/ui/cx';
 import {
   BOARD_STATUS_META,
@@ -9,6 +10,7 @@ import {
 import { PushButton } from './board-click';
 import { BoardLegend } from './board-legend';
 import { BOARD_TONE_CLASS } from './board-tones';
+import { LiveProposal, type LiveProposalProps } from './live-proposal';
 
 const AXIS_LABELS = ['06', '09', '12', '15', '18', '21', '24'];
 
@@ -20,9 +22,16 @@ const at = (b: { leftPct: number; widthPct: number }) => ({
 /**
  * "Mapa do dia" do desktop (AdminSlots.dc.html:76-107): card branco flutuante (raio 18, 22/24/20),
  * legenda, eixo 06–24 e uma trilha por recurso (coluna de nome de 132px). Server Component: só os
- * botões (blocos e horas vazias) são client, e só reescrevem a URL.
+ * botões (blocos e horas vazias) são client, e só reescrevem a URL; a proposta de novo slot
+ * (`LiveProposal`) segue a URL ao vivo, junto com o formulário.
  */
-export function SlotBoard({ view }: { view: BoardView }) {
+export function SlotBoard({
+  view,
+  proposal = { fallback: null, now: null },
+}: {
+  view: BoardView;
+  proposal?: LiveProposalProps;
+}) {
   return (
     <section
       aria-labelledby="tl-h"
@@ -43,14 +52,19 @@ export function SlotBoard({ view }: { view: BoardView }) {
         </div>
       </div>
       {view.tracks.map((track) => (
-        <Track key={track.resourceId} track={track} />
+        <Track key={track.resourceId} track={track}>
+          <LiveProposal board={view.proposalBoard} resourceId={track.resourceId} {...proposal} />
+        </Track>
       ))}
     </section>
   );
 }
 
-/** Uma trilha (AdminSlots.dc.html:93-105): 18 horas clicáveis por baixo, blocos por cima. */
-function Track({ track }: { track: BoardTrack }) {
+/**
+ * Uma trilha (AdminSlots.dc.html:93-105): 18 horas clicáveis por baixo, blocos por cima, e a
+ * proposta de novo slot (`children`) acima de tudo.
+ */
+function Track({ track, children }: { track: BoardTrack; children: ReactNode }) {
   return (
     <div className="grid grid-cols-[132px_minmax(0,1fr)] items-center">
       <span
@@ -85,29 +99,13 @@ function Track({ track }: { track: BoardTrack }) {
             className={cx(
               'absolute top-1 bottom-1 box-border cursor-pointer rounded-[7px] border p-0 text-xs font-bold',
               BOARD_TONE_CLASS[BOARD_STATUS_META[block.status].tone].block,
-              block.selected
-                ? 'z-[3] shadow-selected-ring'
-                : cx('z-[1]', block.conflict && 'shadow-slot-conflict'),
+              block.selected ? 'z-[3] shadow-selected-ring' : 'z-[1]',
             )}
           >
             {block.label}
           </PushButton>
         ))}
-        {track.proposal && (
-          // A proposta não é clicável (pointer-events: none no protótipo, :291); é uma imagem com
-          // nome para o leitor de tela, não um botão fora da ordem de foco.
-          <div
-            role="img"
-            aria-label={track.proposal.aria}
-            style={at(track.proposal)}
-            className={cx(
-              'pointer-events-none absolute top-0.5 bottom-0.5 z-[2] box-border rounded-lg border-[1.5px] border-dashed shadow-selected-ring',
-              track.proposal.valid
-                ? 'border-slot-proposed-ok bg-status-checked-in-bg/75'
-                : 'border-slot-proposed-conflict bg-status-cancelled-bg/75',
-            )}
-          />
-        )}
+        {children}
       </div>
     </div>
   );

@@ -126,3 +126,36 @@ export function dayHref(
     ? boardHref(date, selection)
     : boardHref(date, { kind: 'none' }, focusResourceId);
 }
+
+/**
+ * Aviso de sucesso de uma mutação do painel, que chega pela URL (`?note=`) junto com o estado novo:
+ * - `removed`: o slot foi removido; o painel de novo slot (com o recurso e o horário dele) mostra
+ *   "Slot das {a} às {b} removido {da|do} {recurso}." (AdminSlots.dc.html:129, :328);
+ * - `confirmed`: o pedido foi confirmado; o painel da reserva mostra "Reserva {código}
+ *   confirmada." e quantos pedidos foram recusados (`rejected`, a contagem da API; :188, :311).
+ * Efêmero: `NoteCleanup` tira o parâmetro da barra de endereço logo depois de mostrar.
+ */
+export type BoardNote = { kind: 'removed' } | { kind: 'confirmed'; rejected: number };
+
+const COUNT = /^\d{1,3}$/;
+
+/** Lê o aviso da URL; só vale no painel a que pertence (removido no novo slot, confirmado num slot). */
+export function parseBoardNote(
+  params: RawSearchParams,
+  selection: BoardSelection,
+): BoardNote | null {
+  const note = first(params.note);
+  if (note === 'removed') return selection.kind === 'new' ? { kind: 'removed' } : null;
+  if (note === 'confirmed' && selection.kind === 'slot') {
+    const rejected = first(params.rejected);
+    return { kind: 'confirmed', rejected: rejected && COUNT.test(rejected) ? Number(rejected) : 0 };
+  }
+  return null;
+}
+
+/** O endereço de um estado com o aviso de sucesso (o redirect das actions do painel). */
+export function noteHref(href: string, note: BoardNote): string {
+  const query = new URLSearchParams({ note: note.kind });
+  if (note.kind === 'confirmed') query.set('rejected', String(note.rejected));
+  return `${href}&${query.toString()}`;
+}

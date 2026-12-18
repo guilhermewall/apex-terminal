@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AURORA, board, H3, S_H3_FREE, S_PENDING } from '@/lib/admin/board.fixtures';
+import { toProposalBoard } from '@/lib/admin/board';
+import { AURORA, board, H3, S_CHECKIN, S_H3_FREE, S_PENDING } from '@/lib/admin/board.fixtures';
 import type { PanelModel } from '@/lib/admin/panel';
 import { resolveServerTree } from '../../../../../test/resolve-server-tree';
 
@@ -11,11 +12,21 @@ class RedirectSignal extends Error {
 }
 const push = vi.fn();
 const replace = vi.fn();
+let search = new URLSearchParams();
 vi.mock('next/navigation', () => ({
   redirect: (to: string) => {
     throw new RedirectSignal(to);
   },
   useRouter: () => ({ push, replace }),
+  useSearchParams: () => search,
+  unstable_rethrow: () => {},
+}));
+vi.mock('./actions', () => ({
+  createSlotAction: vi.fn(),
+  removeSlotAction: vi.fn(),
+  confirmRequestAction: vi.fn(),
+  checkInAction: vi.fn(),
+  completeAction: vi.fn(),
 }));
 const loadSlotBoard = vi.fn();
 vi.mock('@/lib/admin/board-data', () => ({
@@ -36,7 +47,10 @@ vi.mock('@/lib/auth/current-user', () => ({
 import AdminSlotsPage from './page';
 
 type Params = Record<string, string>;
-const call = (params: Params = {}) => AdminSlotsPage({ searchParams: Promise.resolve(params) });
+const call = (params: Params = {}) => {
+  search = new URLSearchParams(params);
+  return AdminSlotsPage({ searchParams: Promise.resolve(params) });
+};
 const renderPage = async (params: Params = {}) =>
   render(await resolveServerTree(await call(params)));
 
@@ -48,10 +62,13 @@ const NEW_PANEL: PanelModel = {
   start: '16:00',
   end: '17:00',
   resources: [{ id: AURORA, name: 'Sala VIP Aurora' }],
+  board: toProposalBoard(board),
+  now: '2026-12-17T17:52:00.000Z',
 };
 const PENDING_PANEL: PanelModel = {
   kind: 'pending',
   slotId: S_PENDING,
+  date: '2026-12-17',
   header: {
     label: 'Pendente',
     tone: 'pending',
@@ -130,7 +147,10 @@ describe('AdminSlotsPage', () => {
       await renderPage(params);
       expect(loadSlotBoard).toHaveBeenCalledWith('2026-12-17', 'at');
       expect(screen.getByRole('region', { name: 'Mapa do dia' })).toBeInTheDocument();
-      expect(screen.queryByRole('img', { name: /^Novo slot proposto/ })).toBeNull();
+      // Só a janela que o painel sugere (o mapa e o formulário concordam), nunca a da URL ruim.
+      expect(
+        screen.getAllByRole('img', { name: /^Novo slot proposto/ }).map((i) => i.ariaLabel),
+      ).toEqual(['Novo slot proposto, 16:00 às 17:00']);
       for (const block of screen.queryAllByRole('button', { pressed: true })) {
         // só os chips do celular ficam pressionados (o recurso em foco), nunca um bloco
         expect(block.closest('[aria-label="Recurso"]')).not.toBeNull();
@@ -150,13 +170,16 @@ describe('AdminSlotsPage', () => {
     ).toEqual([]);
   });
 
-  it('recurso que não está no board: sem proposta, foco no primeiro recurso', async () => {
+  it('recurso que não está no board: a proposta é a sugerida, foco no primeiro recurso', async () => {
     await renderPage({
       resource: '11111111-2222-4333-8444-555555555555',
       start: '10:00',
       end: '11:00',
     });
-    expect(screen.queryByRole('img', { name: /^Novo slot proposto/ })).toBeNull();
+    expect(screen.queryByRole('img', { name: 'Novo slot proposto, 10:00 às 11:00' })).toBeNull();
+    expect(
+      screen.getByRole('img', { name: 'Novo slot proposto, 16:00 às 17:00' }),
+    ).toBeInTheDocument();
     expect(
       screen.getByRole('table', { name: 'Slots de Sala VIP Aurora em 17 dez' }),
     ).toBeInTheDocument();
@@ -169,6 +192,12 @@ describe('AdminSlotsPage', () => {
       within(map).getByRole('button', { name: 'Hangar 3, 14:00 às 16:00, livre' }),
     ).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('table', { name: 'Slots de Hangar 3 em 17 dez' })).toBeInTheDocument();
+  });
+
+  it('slot selecionado: nenhuma proposta no mapa', async () => {
+    loadPanel.mockResolvedValue(PENDING_PANEL);
+    await renderPage({ slot: S_PENDING });
+    expect(screen.queryByRole('img', { name: /^Novo slot proposto/ })).toBeNull();
   });
 
   it('novo slot na URL: proposta no mapa', async () => {
@@ -261,6 +290,64 @@ describe('AdminSlotsPage', () => {
       await expect(call({ slot: S_PENDING })).rejects.toMatchObject({
         to: `/login?reason=expired&next=${encodeURIComponent(`/admin/slots?date=2026-12-17&slot=${S_PENDING}`)}`,
       });
+    });
+  });
+
+  describe('mutações (Tarefa 8)', () => {
+    it('depois de remover: a nota verde no novo slot com o recurso e o horário do slot', async () => {
+      loadPanel.mockResolvedValue({
+        ...NEW_PANEL,
+        resourceId: H3,
+        resourceName: 'Hangar 3',
+        start: '14:00',
+        end: '16:00',
+      });
+      await renderPage({ resource: H3, start: '14:00', end: '16:00', note: 'removed' });
+      const aside = screen.getByRole('complementary', { name: 'Detalhes da seleção' });
+      expect(within(aside).getByRole('status')).toHaveTextContent(
+        'Slot das 14:00 às 16:00 removido do Hangar 3.',
+      );
+    });
+
+    it('depois de confirmar: o aviso azul com o código e os recusados da API', async () => {
+      loadPanel.mockResolvedValue({
+        kind: 'reservation',
+        slotId: S_CHECKIN,
+        date: '2026-12-17',
+        header: { ...(PENDING_PANEL as { header: object }).header, label: 'Confirmada' },
+        reservation: {
+          id: 'c0000000-0000-4000-8000-000000000001',
+          code: 'APX-5K1M',
+          passengerName: 'Otávio Mendes',
+          pax: '4 pessoas',
+          href: '/reservations/c0000000-0000-4000-8000-000000000001',
+        },
+        quickAction: 'check-in',
+      });
+      await renderPage({ slot: S_CHECKIN, note: 'confirmed', rejected: '2' });
+      const aside = screen.getByRole('complementary', { name: 'Detalhes da seleção' });
+      expect(within(aside).getByRole('status')).toHaveTextContent(
+        'Reserva APX-5K1M confirmada. 2 pedidos recusados por conflito de horário.',
+      );
+      expect(within(aside).getByRole('button', { name: 'Fazer check-in' })).toBeEnabled();
+    });
+
+    it('o aviso é efêmero: some da barra de endereço depois de mostrado', async () => {
+      window.history.replaceState(
+        null,
+        '',
+        `/admin/slots?date=2026-12-17&slot=${S_CHECKIN}&note=confirmed&rejected=2`,
+      );
+      await renderPage({ slot: S_CHECKIN, note: 'confirmed', rejected: '2' });
+      expect(window.location.search).toBe(`?date=2026-12-17&slot=${S_CHECKIN}`);
+    });
+
+    it('o foco volta ao painel depois de uma mutação (o aside é o contêiner observado)', async () => {
+      await renderPage();
+      expect(screen.getByRole('complementary', { name: 'Detalhes da seleção' })).toHaveAttribute(
+        'id',
+        'selection-panel',
+      );
     });
   });
 });

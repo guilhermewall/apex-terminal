@@ -4,6 +4,7 @@ import * as RadixDialog from '@radix-ui/react-dialog';
 import { useRouter } from 'next/navigation';
 import { type ReactNode, useState, useSyncExternalStore } from 'react';
 import { cx } from '@/components/ui/cx';
+import { feedbackId, noticeId } from './styles';
 
 /** Abaixo do `md` do Tailwind (48rem): o celular, onde o painel vira folha. */
 const MOBILE_QUERY = '(max-width: 47.99rem)';
@@ -29,6 +30,8 @@ function useIsMobile(): boolean {
  * Fechar (botão, Esc ou toque no véu) faz push para o dia sem seleção: a URL é a única fonte do
  * estado. A folha some na hora; a página nova chega em seguida.
  * No desktop nunca abre: lá o mesmo painel está no card ao lado do mapa.
+ * Depois de uma mutação a folha remonta com o resultado: o foco abre nele (erro ou aviso de
+ * sucesso), e não no primeiro controle, para o leitor de tela dizer o que aconteceu.
  */
 export function PanelSheet({
   open,
@@ -57,6 +60,15 @@ export function PanelSheet({
         <RadixDialog.Overlay className="fixed inset-0 z-50 flex items-end bg-ink/55 md:hidden">
           <RadixDialog.Content
             aria-describedby={undefined}
+            onOpenAutoFocus={(event) => {
+              const result =
+                document.getElementById(feedbackId('sheet')) ??
+                document.getElementById(noticeId('sheet')) ??
+                document.getElementById('sheet-ns-err');
+              if (!result) return;
+              event.preventDefault();
+              result.focus({ preventScroll: true });
+            }}
             className="flex max-h-[92dvh] w-full flex-col overflow-y-auto rounded-t-sheet text-ink motion-safe:animate-sheet-in"
           >
             {children}

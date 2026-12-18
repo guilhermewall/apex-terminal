@@ -49,6 +49,17 @@ export function formatTime(iso: string): string {
  */
 export const noonInSaoPaulo = (date: LocalDate): Date => new Date(`${date}T15:00:00.000Z`);
 
+/**
+ * HH:MM do dia `date` em São Paulo → instante ISO (UTC), a partir de `noonInSaoPaulo` e do mesmo
+ * offset dele (UTC−3): aritmética em milissegundos, sem o fuso da máquina. "23:59" de 17/12 vira
+ * 02:59Z de 18/12. Só para HH:MM já validado (00:00 a 23:59).
+ */
+export function saoPauloInstant(date: LocalDate, time: string): string {
+  const [hours, minutes] = time.split(':').map(Number) as [number, number];
+  const fromNoon = (hours - 12) * 60 + minutes;
+  return new Date(noonInSaoPaulo(date).getTime() + fromNoon * 60_000).toISOString();
+}
+
 /** "17 dez": dia e mês abreviado sem ponto nem "de", a partir de um instante já formatado. */
 export function formatShortDay(date: Date): string {
   return dayPartsFormat.format(date).replace('.', '').replace(' de ', ' ');

@@ -12,9 +12,11 @@ import {
   S_H3_FREE,
   S_PENDING,
 } from './board.fixtures';
+import { toProposalBoard } from './board';
 import {
   freePanel,
   newPanel,
+  panelWithNotice,
   paxLabel,
   pendingPanel,
   reservationPanel,
@@ -83,6 +85,8 @@ describe('newPanel', () => {
         { id: AURORA, name: 'Sala VIP Aurora' },
         { id: H3, name: 'Hangar 3' },
       ],
+      board: toProposalBoard(board),
+      now: now.toISOString(),
     });
   });
 
@@ -121,6 +125,8 @@ describe('freePanel', () => {
     expect(model).toEqual({
       kind: 'free',
       slotId: S_H3_FREE,
+      date: DAY,
+      resourceId: H3,
       header: {
         label: 'Slot livre',
         tone: 'free',
@@ -226,6 +232,7 @@ describe('reservationPanel', () => {
     expect(model).toEqual({
       kind: 'reservation',
       slotId: S_CHECKIN,
+      date: DAY,
       header: expect.objectContaining({
         label: 'Confirmada',
         tone: 'confirmed',
@@ -319,5 +326,60 @@ describe('unavailablePanel', () => {
       detail: 'Ela pode ter mudado agora há pouco. Atualize o mapa para ver a situação atual.',
       retryLabel: 'Atualizar',
     });
+  });
+});
+
+describe('pendingPanel: o dia do slot (campo escondido do Confirmar)', () => {
+  it('leva a data do board', () => {
+    expect(pendingPanel(ctx(S_PENDING), { items: [], total: 0 }).date).toBe(DAY);
+  });
+});
+
+describe('panelWithNotice (aviso de sucesso que veio pela URL)', () => {
+  const removedHere = newPanel(
+    board,
+    { kind: 'new', resourceId: H3, start: '14:00', end: '16:00' },
+    { now },
+  );
+
+  it('removido: a nota verde no painel de novo slot, com o recurso e o horário dele', () => {
+    expect(panelWithNotice(removedHere, { kind: 'removed' }, board)).toMatchObject({
+      notice: 'Slot das 14:00 às 16:00 removido do Hangar 3.',
+    });
+    const lounge = newPanel(
+      board,
+      { kind: 'new', resourceId: AURORA, start: '13:00', end: '14:00' },
+      { now },
+    );
+    expect(panelWithNotice(lounge, { kind: 'removed' }, board)).toMatchObject({
+      notice: 'Slot das 13:00 às 14:00 removido da Sala VIP Aurora.',
+    });
+  });
+
+  it('confirmado: o aviso azul com o código da reserva e os recusados', () => {
+    const confirmed = reservationPanel(
+      ctx(S_CHECKIN),
+      request({ code: 'APX-5K1M', status: 'CONFIRMED' }),
+    );
+    expect(panelWithNotice(confirmed, { kind: 'confirmed', rejected: 2 }, board)).toMatchObject({
+      notice: 'Reserva APX-5K1M confirmada. 2 pedidos recusados por conflito de horário.',
+    });
+    expect(panelWithNotice(confirmed, { kind: 'confirmed', rejected: 1 }, board)).toMatchObject({
+      notice: 'Reserva APX-5K1M confirmada. 1 pedido recusado por conflito de horário.',
+    });
+    expect(panelWithNotice(confirmed, { kind: 'confirmed', rejected: 0 }, board)).toMatchObject({
+      notice: 'Reserva APX-5K1M confirmada.',
+    });
+  });
+
+  it('aviso que não combina com o painel (URL velha ou montada à mão): ignorado', () => {
+    const checkedIn = reservationPanel(ctx(S_CHECKIN), request({ status: 'CHECKED_IN' }));
+    expect(panelWithNotice(checkedIn, { kind: 'confirmed', rejected: 0 }, board)).toBe(checkedIn);
+    expect(panelWithNotice(removedHere, { kind: 'confirmed', rejected: 0 }, board)).toBe(
+      removedHere,
+    );
+    expect(panelWithNotice(removedHere, null, board)).toBe(removedHere);
+    const free = freePanel(ctx(S_H3_FREE));
+    expect(panelWithNotice(free, { kind: 'removed' }, board)).toBe(free);
   });
 });

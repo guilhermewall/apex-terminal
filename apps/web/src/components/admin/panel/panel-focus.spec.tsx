@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /*
@@ -10,6 +10,10 @@ async function load() {
   vi.resetModules();
   return (await import('./panel-focus')).PanelFocus;
 }
+async function loadModule() {
+  vi.resetModules();
+  return import('./panel-focus');
+}
 
 function viewport(desktop: boolean) {
   vi.stubGlobal(
@@ -19,13 +23,32 @@ function viewport(desktop: boolean) {
 }
 
 /** Uma "resposta" da página: a região inteira monta de novo, com o título e o efeito. */
-function region(PanelFocus: Awaited<ReturnType<typeof load>>, key: string) {
+function region(
+  PanelFocus: Awaited<ReturnType<typeof load>>,
+  key: string,
+  extra?: { feedback?: boolean; field?: boolean },
+) {
   return (
     <div>
-      <h2 id="panel-heading" tabIndex={-1}>
-        Painel {key}
-      </h2>
-      <PanelFocus selectionKey={key} targetId="panel-heading" />
+      <div id="panel-box">
+        {extra?.feedback && (
+          <p id="panel-feedback" tabIndex={-1} role="alert">
+            Falhou
+          </p>
+        )}
+        <h2 id="panel-heading" tabIndex={-1}>
+          Painel {key}
+        </h2>
+        {extra?.field && <select id="panel-field" aria-label="Recurso" />}
+        <button type="button">Ação</button>
+      </div>
+      <button type="button">Fora do painel</button>
+      <PanelFocus
+        selectionKey={key}
+        targetId="panel-heading"
+        containerId="panel-box"
+        feedbackIds={['panel-feedback']}
+      />
     </div>
   );
 }
@@ -91,5 +114,50 @@ describe('PanelFocus', () => {
     render(region(PanelFocus, 'slot:a')).unmount();
     render(region(PanelFocus, 'slot:b'));
     expect(document.body).toHaveFocus();
+  });
+
+  it('depois de uma mutação, mesma seleção: o foco vai para o banner do resultado', async () => {
+    const { PanelFocus, markPanelMutation } = await loadModule();
+    render(region(PanelFocus, 'slot:a')).unmount();
+    markPanelMutation();
+    render(region(PanelFocus, 'slot:a', { feedback: true }));
+    expect(document.getElementById('panel-feedback')).toHaveFocus();
+  });
+
+  it('depois de uma mutação sem banner (check-in feito): o título do painel', async () => {
+    const { PanelFocus, markPanelMutation } = await loadModule();
+    render(region(PanelFocus, 'slot:a')).unmount();
+    markPanelMutation();
+    render(region(PanelFocus, 'slot:a'));
+    expect(heading()).toHaveFocus();
+  });
+
+  it('a mutação só vale uma vez: a remontagem seguinte não mexe se o foco saiu do painel', async () => {
+    const { PanelFocus, markPanelMutation } = await loadModule();
+    render(region(PanelFocus, 'slot:a')).unmount();
+    markPanelMutation();
+    const second = render(region(PanelFocus, 'slot:a'));
+    screen.getByRole('button', { name: 'Fora do painel' }).focus();
+    second.unmount();
+    render(region(PanelFocus, 'slot:a'));
+    expect(document.body).toHaveFocus();
+  });
+
+  it('o foco estava num controle do painel (Recurso): volta para ele na remontagem', async () => {
+    const PanelFocus = await load();
+    const first = render(region(PanelFocus, 'new:a:10:00-11:00', { field: true }));
+    document.getElementById('panel-field')!.focus();
+    first.unmount();
+    render(region(PanelFocus, 'new:b:10:00-11:00', { field: true }));
+    expect(document.getElementById('panel-field')).toHaveFocus();
+  });
+
+  it('o foco estava num controle do painel que sumiu: o título', async () => {
+    const PanelFocus = await load();
+    const first = render(region(PanelFocus, 'slot:a'));
+    screen.getByRole('button', { name: 'Ação' }).focus();
+    first.unmount();
+    render(region(PanelFocus, 'slot:a'));
+    expect(heading()).toHaveFocus();
   });
 });

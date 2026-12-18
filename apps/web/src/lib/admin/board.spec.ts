@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { boardPosition, buildBoardView, validateProposal } from './board';
+import {
+  boardPosition,
+  buildBoardView,
+  proposalOverlay,
+  toProposalBoard,
+  validateProposal,
+} from './board';
 import {
   at,
   AURORA,
@@ -91,6 +97,7 @@ describe('validateProposal', () => {
       ok: false,
       reason: 'OVERLAP',
       resourceName: 'Hangar 3',
+      resourceType: 'HANGAR',
       clash: { slotId: S_H3_FREE, start: '14:00', end: '16:00' },
     });
   });
@@ -231,52 +238,25 @@ describe('buildBoardView', () => {
     ]);
   });
 
-  it('novo slot válido: proposta verde na trilha do recurso', () => {
-    const view = buildBoardView(board, {
-      kind: 'new',
-      resourceId: H3,
-      start: '16:00',
-      end: '18:00',
-    });
-    expect(view.tracks[0]!.proposal).toBeNull();
-    const proposal = view.tracks[1]!.proposal!;
-    expect(proposal).toMatchObject({ valid: true, aria: 'Novo slot proposto, 16:00 às 18:00' });
-    expect(proposal.leftPct).toBeCloseTo((10 / 18) * 100, 10);
-    expect(proposal.widthPct).toBeCloseTo((2 / 18) * 100, 10);
-    expect(view.focus!.resourceId).toBe(H3);
+  it('novo slot: o recurso da proposta vira o foco da lista (o nulo é o primeiro)', () => {
+    const at16 = { kind: 'new', start: '16:00', end: '18:00' } as const;
+    expect(buildBoardView(board, { ...at16, resourceId: H3 }).focus!.resourceId).toBe(H3);
+    expect(buildBoardView(board, { ...at16, resourceId: null }).focus!.resourceId).toBe(AURORA);
   });
 
-  it('novo slot que sobrepõe: proposta vermelha e o slot em conflito marcado', () => {
-    const view = buildBoardView(board, {
-      kind: 'new',
-      resourceId: H3,
-      start: '15:00',
-      end: '17:00',
+  it('leva o recorte do board para o navegador: só recurso e janelas dos slots', () => {
+    const view = buildBoardView(board, { kind: 'none' });
+    expect(view.proposalBoard).toEqual(toProposalBoard(board));
+    expect(view.proposalBoard.resources[1]!.resource).toEqual({
+      id: H3,
+      name: 'Hangar 3',
+      type: 'HANGAR',
     });
-    expect(view.tracks[1]!.proposal!.valid).toBe(false);
-    const blocks = view.tracks[1]!.blocks;
-    expect(blocks.find((b) => b.id === S_H3_FREE)!.conflict).toBe(true);
-    expect(blocks.filter((b) => b.conflict)).toHaveLength(1);
-  });
-
-  it('novo slot no passado (com now): proposta vermelha', () => {
-    const view = buildBoardView(
-      board,
-      { kind: 'new', resourceId: H3, start: '07:00', end: '08:00' },
-      { now: new Date(at('14:52')) },
-    );
-    expect(view.tracks[1]!.proposal!.valid).toBe(false);
-  });
-
-  it('novo slot sem recurso: a proposta vai para o primeiro recurso', () => {
-    const view = buildBoardView(board, {
-      kind: 'new',
-      resourceId: null,
-      start: '10:00',
-      end: '11:00',
+    expect(view.proposalBoard.resources[1]!.slots[0]).toEqual({
+      id: S_CHECKIN,
+      startsAt: at('11:00'),
+      endsAt: at('13:00'),
     });
-    expect(view.tracks[0]!.proposal).toMatchObject({ valid: true });
-    expect(view.focus!.resourceId).toBe(AURORA);
   });
 
   it('o celular abre o novo slot no recurso em foco, na primeira hora livre (futura, com now)', () => {
@@ -304,5 +284,74 @@ describe('buildBoardView', () => {
     const view = buildBoardView(board, { kind: 'none' });
     expect(view.date).toBe(DAY);
     expect(view.dayShort).toBe('17 dez');
+  });
+});
+
+describe('proposalOverlay (proposta tracejada do mapa, AdminSlots.dc.html:290-291)', () => {
+  it('sem seleção de novo slot: nada', () => {
+    expect(proposalOverlay(board, { kind: 'none' })).toBeNull();
+    expect(proposalOverlay(board, { kind: 'slot', slotId: S_PENDING })).toBeNull();
+  });
+
+  it('novo slot válido: proposta verde na trilha do recurso, sem conflito', () => {
+    const overlay = proposalOverlay(board, {
+      kind: 'new',
+      resourceId: H3,
+      start: '16:00',
+      end: '18:00',
+    })!;
+    expect(overlay.resourceId).toBe(H3);
+    expect(overlay.clash).toBeNull();
+    expect(overlay.proposal).toMatchObject({
+      valid: true,
+      aria: 'Novo slot proposto, 16:00 às 18:00',
+    });
+    expect(overlay.proposal!.leftPct).toBeCloseTo((10 / 18) * 100, 10);
+    expect(overlay.proposal!.widthPct).toBeCloseTo((2 / 18) * 100, 10);
+  });
+
+  it('novo slot que sobrepõe: proposta vermelha e a posição do slot em conflito', () => {
+    const overlay = proposalOverlay(board, {
+      kind: 'new',
+      resourceId: H3,
+      start: '15:00',
+      end: '17:00',
+    })!;
+    expect(overlay.proposal!.valid).toBe(false);
+    expect(overlay.clash!.slotId).toBe(S_H3_FREE);
+    expect(overlay.clash!.leftPct).toBeCloseTo((8 / 18) * 100, 10);
+    expect(overlay.clash!.widthPct).toBeCloseTo((2 / 18) * 100, 10);
+  });
+
+  it('novo slot no passado (com now): proposta vermelha', () => {
+    const overlay = proposalOverlay(
+      board,
+      { kind: 'new', resourceId: H3, start: '07:00', end: '08:00' },
+      new Date(at('14:52')),
+    )!;
+    expect(overlay.proposal!.valid).toBe(false);
+    expect(overlay.clash).toBeNull();
+  });
+
+  it('fim antes do início ou horário vazio: sem largura para desenhar', () => {
+    const sel = { kind: 'new', resourceId: H3 } as const;
+    expect(proposalOverlay(board, { ...sel, start: '17:00', end: '15:00' })!.proposal).toBeNull();
+    expect(proposalOverlay(board, { ...sel, start: '', end: '15:00' })!.proposal).toBeNull();
+  });
+
+  it('recurso nulo: o primeiro do board; recurso fora do board: nada', () => {
+    const sel = { kind: 'new', start: '10:00', end: '11:00' } as const;
+    expect(proposalOverlay(board, { ...sel, resourceId: null })!.resourceId).toBe(AURORA);
+    expect(proposalOverlay(board, { ...sel, resourceId: 'x' })).toBeNull();
+  });
+
+  it('funciona com o recorte do navegador', () => {
+    const overlay = proposalOverlay(toProposalBoard(board), {
+      kind: 'new',
+      resourceId: H3,
+      start: '15:00',
+      end: '17:00',
+    })!;
+    expect(overlay.clash!.slotId).toBe(S_H3_FREE);
   });
 });

@@ -1,4 +1,4 @@
-import type { LocalDate, SlotBoardResponse, SlotBoardStatus } from '@apex/contracts';
+import type { LocalDate, ResourceType, SlotBoardResponse, SlotBoardStatus } from '@apex/contracts';
 import {
   formatShortDay,
   formatTime,
@@ -63,14 +63,38 @@ export function boardPosition(
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 /**
- * Resultado de `validateProposal`. Os motivos que o protótipo escreve (o formulário da Tarefa 8
- * monta a frase; AdminSlots.dc.html:274):
+ * O mínimo do board para validar e desenhar uma proposta: recurso (id, nome, tipo) e as janelas
+ * dos slots. O board inteiro serve (`SlotBoardResponse` encaixa); no navegador vai só isto, sem
+ * criador nem contagem de pedidos.
+ */
+export type ProposalBoard = {
+  date: string;
+  resources: Array<{
+    resource: { id: string; name: string; type: ResourceType };
+    slots: Array<{ id: string; startsAt: string; endsAt: string }>;
+  }>;
+};
+
+/** Recorte do board para o navegador (o formulário de novo slot e a proposta ao vivo no mapa). */
+export function toProposalBoard(board: ProposalBoard): ProposalBoard {
+  return {
+    date: board.date,
+    resources: board.resources.map(({ resource, slots }) => ({
+      resource: { id: resource.id, name: resource.name, type: resource.type },
+      slots: slots.map(({ id, startsAt, endsAt }) => ({ id, startsAt, endsAt })),
+    })),
+  };
+}
+
+/**
+ * Resultado de `validateProposal`. Os motivos que o protótipo escreve (a frase sai de
+ * `proposalMessage`, lib/admin/mutations.ts; AdminSlots.dc.html:274):
  * - `END_NOT_AFTER_START` → "O fim precisa ser depois do início."
  * - `OVERLAP` → "{A|O} {resourceName} já tem um slot das {clash.start} às {clash.end} que sobrepõe
- *   este horário." ("A" quando o nome começa com "Sala", "O" nos demais)
- * Sem frase no protótipo (a Tarefa 8 decide): `INVALID_TIME` (campo vazio ou fora de HH:MM),
- * `UNKNOWN_RESOURCE` (recurso fora do board do dia) e `IN_PAST` (começa agora ou antes; a API
- * recusaria com SLOT_IN_PAST).
+ *   este horário." (o artigo pelo tipo do recurso: "A" na sala VIP, "O" nos demais)
+ * Sem frase no protótipo (textos nossos, no mesmo tom): `INVALID_TIME` (campo vazio ou fora de
+ * HH:MM), `UNKNOWN_RESOURCE` (recurso fora do board do dia) e `IN_PAST` (começa agora ou antes; a
+ * API recusaria com SLOT_IN_PAST).
  */
 export type ProposalCheck =
   | { ok: true }
@@ -79,6 +103,7 @@ export type ProposalCheck =
       ok: false;
       reason: 'OVERLAP';
       resourceName: string;
+      resourceType: ResourceType;
       clash: { slotId: string; start: string; end: string };
     };
 
@@ -93,7 +118,7 @@ export type ProposalReason = Extract<ProposalCheck, { ok: false }>['reason'];
  * A API continua sendo quem decide (slots de outro dia que invadem este não estão no board).
  */
 export function validateProposal(
-  board: SlotBoardResponse,
+  board: ProposalBoard,
   resourceId: string,
   start: string,
   end: string,
@@ -117,10 +142,54 @@ export function validateProposal(
       ok: false,
       reason: 'OVERLAP',
       resourceName: entry.resource.name,
+      resourceType: entry.resource.type,
       clash: { slotId: clash.id, start: formatTime(clash.startsAt), end: formatTime(clash.endsAt) },
     };
   }
   return { ok: true };
+}
+
+/** Bloco tracejado do novo slot e o anel vermelho no slot que ele sobrepõe (se houver). */
+export type ProposalOverlay = {
+  resourceId: string;
+  proposal: BoardProposal | null;
+  clash: (AxisPosition & { slotId: string }) | null;
+};
+
+/**
+ * O que o mapa desenha para um novo slot (AdminSlots.dc.html:290-291): a proposta na trilha do
+ * recurso (verde se `validateProposal` passa, vermelha se não) e o slot em conflito. Recurso nulo
+ * = o primeiro do board; recurso fora do board = nada (a página já o descarta). Fim antes do
+ * início ou horário mal formado não têm largura: sem proposta (o protótipo também não desenha).
+ * Usado pela proposta ao vivo do mapa (`LiveProposal`), que relê a URL enquanto se digita.
+ */
+export function proposalOverlay(
+  board: ProposalBoard,
+  selection: BoardSelection,
+  now?: Date,
+): ProposalOverlay | null {
+  if (selection.kind !== 'new') return null;
+  const resourceId = selection.resourceId ?? board.resources[0]?.resource.id;
+  const entry = board.resources.find(({ resource }) => resource.id === resourceId);
+  if (!entry) return null;
+  const date = board.date as LocalDate;
+  const { start, end } = selection;
+  const check = validateProposal(board, entry.resource.id, start, end, now);
+  const drawable =
+    check.ok || (check.reason !== 'END_NOT_AFTER_START' && check.reason !== 'INVALID_TIME');
+  const position = drawable ? axisPosition(timeToMinutes(start), timeToMinutes(end)) : null;
+  const clashSlot =
+    !check.ok && check.reason === 'OVERLAP'
+      ? entry.slots.find((s) => s.id === check.clash.slotId)
+      : undefined;
+  const clashPosition = clashSlot && boardPosition(clashSlot.startsAt, clashSlot.endsAt, date);
+  return {
+    resourceId: entry.resource.id,
+    proposal: position
+      ? { ...position, valid: check.ok, aria: `Novo slot proposto, ${start} às ${end}` }
+      : null,
+    clash: clashSlot && clashPosition ? { ...clashPosition, slotId: clashSlot.id } : null,
+  };
 }
 
 export type BoardBlock = AxisPosition & {
@@ -130,8 +199,6 @@ export type BoardBlock = AxisPosition & {
   label: string;
   aria: string;
   selected: boolean;
-  /** Sobrepõe a proposta inválida (anel vermelho, design-tokens.md:78). */
-  conflict: boolean;
   href: string;
 };
 
@@ -145,8 +212,6 @@ export type BoardTrack = {
   focused: boolean;
   cells: BoardCell[];
   blocks: BoardBlock[];
-  /** Bloco tracejado do novo slot (só na trilha do recurso da seleção `new`). */
-  proposal: BoardProposal | null;
 };
 
 export type BoardListItem = {
@@ -170,6 +235,8 @@ export type BoardChip = { resourceId: string; name: string; on: boolean; href: s
 
 export type BoardView = {
   date: LocalDate;
+  /** Recorte do board para a proposta ao vivo (`LiveProposal`) e o formulário de novo slot. */
+  proposalBoard: ProposalBoard;
   /** "17 dez" */
   dayShort: string;
   tracks: BoardTrack[];
@@ -231,12 +298,6 @@ export function buildBoardView(
     proposalResource ??
     (has(options.focusResourceId) ? options.focusResourceId : firstId);
 
-  const check =
-    selection.kind === 'new' && proposalResource
-      ? validateProposal(board, proposalResource, selection.start, selection.end, now)
-      : null;
-  const clashId = check && !check.ok && check.reason === 'OVERLAP' ? check.clash.slotId : null;
-
   const tracks: BoardTrack[] = board.resources.map(({ resource, slots }) => {
     const cells = Array.from({ length: AXIS_HOURS }, (_, i) => {
       const window = cellWindow(i);
@@ -258,33 +319,16 @@ export function buildBoardView(
           label: s.status === 'PENDING' && s.pendingCount > 0 ? String(s.pendingCount) : '',
           aria: slotAria(resource.name, s),
           selected: selection.kind === 'slot' && selection.slotId === s.id,
-          conflict: s.id === clashId,
           href: boardHref(date, { kind: 'slot', slotId: s.id }),
         },
       ];
     });
-    let proposal: BoardProposal | null = null;
-    // Fim antes do início não tem largura para desenhar (o protótipo também não desenha, :290).
-    if (selection.kind === 'new' && resource.id === proposalResource && check) {
-      const position =
-        check.ok || (check.reason !== 'END_NOT_AFTER_START' && check.reason !== 'INVALID_TIME')
-          ? axisPosition(timeToMinutes(selection.start), timeToMinutes(selection.end))
-          : null;
-      if (position) {
-        proposal = {
-          ...position,
-          valid: check.ok,
-          aria: `Novo slot proposto, ${selection.start} às ${selection.end}`,
-        };
-      }
-    }
     return {
       resourceId: resource.id,
       name: resource.name,
       focused: resource.id === focusId,
       cells,
       blocks,
-      proposal,
     };
   });
 
@@ -314,7 +358,14 @@ export function buildBoardView(
         }
       : null;
 
-  return { date, dayShort: formatShortDay(noonInSaoPaulo(date)), tracks, chips, focus };
+  return {
+    date,
+    proposalBoard: toProposalBoard(board),
+    dayShort: formatShortDay(noonInSaoPaulo(date)),
+    tracks,
+    chips,
+    focus,
+  };
 }
 
 function listItem(
@@ -351,7 +402,7 @@ function listItem(
  * Primeira hora cheia do eixo que passa em `validateProposal`; senão, a primeira célula. É o
  * horário do "Novo slot" do celular e do painel de novo slot sem seleção (Tarefa 7).
  */
-export function suggestWindow(board: SlotBoardResponse, resourceId: string, now?: Date) {
+export function suggestWindow(board: ProposalBoard, resourceId: string, now?: Date) {
   for (let i = 0; i < AXIS_HOURS; i++) {
     const window = cellWindow(i);
     if (validateProposal(board, resourceId, window.start, window.end, now).ok) return window;

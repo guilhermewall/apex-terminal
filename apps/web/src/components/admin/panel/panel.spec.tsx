@@ -1,12 +1,19 @@
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { toProposalBoard } from '@/lib/admin/board';
+import { board } from '@/lib/admin/board.fixtures';
 import type { PanelHeader, PanelModel } from '@/lib/admin/panel';
-import { FreePanel } from './free-panel';
+import { AdminFeedbackProvider } from '../panel-feedback';
 import { Panel } from './panel';
-import { PendingPanel } from './pending-panel';
-import { ReservationPanel } from './reservation-panel';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
+vi.mock('@/app/(app)/admin/slots/actions', () => ({
+  createSlotAction: vi.fn(),
+  removeSlotAction: vi.fn(),
+  confirmRequestAction: vi.fn(),
+  checkInAction: vi.fn(),
+  completeAction: vi.fn(),
+}));
 
 const header = (over: Partial<PanelHeader> = {}): PanelHeader => ({
   label: 'Pendente',
@@ -21,6 +28,8 @@ const header = (over: Partial<PanelHeader> = {}): PanelHeader => ({
 const FREE: Extract<PanelModel, { kind: 'free' }> = {
   kind: 'free',
   slotId: 's15',
+  date: '2026-12-17',
+  resourceId: 'h3',
   header: header({ label: 'Slot livre', tone: 'free', resourceName: 'Hangar 3', start: '14:00' }),
   capacity: '1 aeronave, até Global 7500',
   day: 'Qui, 17 dez',
@@ -31,6 +40,7 @@ const FREE: Extract<PanelModel, { kind: 'free' }> = {
 const PENDING: Extract<PanelModel, { kind: 'pending' }> = {
   kind: 'pending',
   slotId: 's3',
+  date: '2026-12-17',
   header: header(),
   title: '3 pedidos para este horário',
   requests: [
@@ -63,6 +73,7 @@ const summary = {
 const RESERVATION: Extract<PanelModel, { kind: 'reservation' }> = {
   kind: 'reservation',
   slotId: 's8',
+  date: '2026-12-17',
   header: header({ label: 'Confirmada', tone: 'confirmed', resourceName: 'Gate E2' }),
   reservation: summary,
   quickAction: 'check-in',
@@ -71,14 +82,13 @@ const RESERVATION: Extract<PanelModel, { kind: 'reservation' }> = {
 const NEW: Extract<PanelModel, { kind: 'new' }> = {
   kind: 'new',
   date: '2026-12-17',
-  resourceId: 'h3',
+  resourceId: board.resources[1]!.resource.id,
   resourceName: 'Hangar 3',
-  start: '15:00',
+  start: '16:00',
   end: '17:00',
-  resources: [
-    { id: 'a', name: 'Sala VIP Aurora' },
-    { id: 'h3', name: 'Hangar 3' },
-  ],
+  resources: board.resources.map(({ resource }) => ({ id: resource.id, name: resource.name })),
+  board: toProposalBoard(board),
+  now: null,
 };
 
 describe('Panel (card do desktop)', () => {
@@ -95,7 +105,7 @@ describe('Panel (card do desktop)', () => {
     expect(screen.getByRole('button', { name: 'Novo slot' })).toBeInTheDocument();
   });
 
-  it('livre: capacidade, data, criador, "Criar reserva neste horário" e "Remover slot" ainda desligado', () => {
+  it('livre: capacidade, data, criador, "Criar reserva neste horário" e "Remover slot"', () => {
     render(<Panel model={FREE} variant="aside" />);
     expect(screen.getByText('Slot livre')).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 2, name: 'Hangar 3' })).toBeInTheDocument();
@@ -108,15 +118,9 @@ describe('Panel (card do desktop)', () => {
       'href',
       '/reservations/new?slotId=s15',
     );
-    expect(screen.getByRole('button', { name: 'Remover slot' })).toBeDisabled();
-  });
-
-  it('livre: a Tarefa 8 entrega o botão de remover por prop', () => {
-    render(
-      <FreePanel model={FREE} variant="aside" removeAction={<button>Remover de verdade</button>} />,
-    );
-    expect(screen.getByRole('button', { name: 'Remover de verdade' })).toBeEnabled();
-    expect(screen.queryByRole('button', { name: 'Remover slot' })).toBeNull();
+    const remove = screen.getByRole('button', { name: 'Remover slot' });
+    expect(remove).toBeEnabled();
+    expect(remove.closest('form')).not.toBeNull();
   });
 
   it('pendente: título, a regra, e um pedido por linha com pessoas, hora do pedido e código', () => {
@@ -142,18 +146,7 @@ describe('Panel (card do desktop)', () => {
       name: 'Confirmar pedido de Otávio Mendes, APX-5K1M',
     });
     expect(confirm).toHaveTextContent('Confirmar');
-    expect(confirm).toBeDisabled();
-  });
-
-  it('pendente: a Tarefa 8 entrega o Confirmar por prop', () => {
-    render(
-      <PendingPanel
-        model={PENDING}
-        variant="aside"
-        renderConfirm={(q) => <button>Confirmar {q.code}</button>}
-      />,
-    );
-    expect(screen.getByRole('button', { name: 'Confirmar APX-5K1M' })).toBeEnabled();
+    expect(confirm).toBeEnabled();
   });
 
   it('pendente sem pedidos: só o título, sem lista vazia', () => {
@@ -169,7 +162,7 @@ describe('Panel (card do desktop)', () => {
     expect(screen.queryByRole('list')).toBeNull();
   });
 
-  it('confirmada: resumo, "Fazer check-in" (ligado na Tarefa 8) e "Abrir reserva completa"', () => {
+  it('confirmada: resumo, "Fazer check-in" e "Abrir reserva completa"', () => {
     render(<Panel model={RESERVATION} variant="aside" />);
     expect(screen.getByText('Confirmada')).toBeInTheDocument();
     expect(screen.getAllByRole('term').map((t) => t.textContent)).toEqual([
@@ -180,7 +173,8 @@ describe('Panel (card do desktop)', () => {
     expect(screen.getByText('Beatriz Nogueira')).toBeInTheDocument();
     expect(screen.getByText('3 pessoas')).toBeInTheDocument();
     expect(screen.getByText('APX-9F1A')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Fazer check-in' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Fazer check-in' })).toBeEnabled();
+    expect(screen.queryByRole('status')).toBeNull();
     expect(screen.getByRole('link', { name: 'Abrir reserva completa' })).toHaveAttribute(
       'href',
       '/reservations/r8',
@@ -198,42 +192,8 @@ describe('Panel (card do desktop)', () => {
         variant="aside"
       />,
     );
-    expect(screen.getByRole('button', { name: 'Concluir atendimento' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Concluir atendimento' })).toBeEnabled();
     expect(screen.queryByRole('button', { name: 'Fazer check-in' })).toBeNull();
-  });
-
-  it('com reserva: a Tarefa 8 entrega a ação rápida por prop', () => {
-    render(
-      <ReservationPanel model={RESERVATION} variant="aside" quickAction={<button>Agir</button>} />,
-    );
-    expect(screen.getByRole('button', { name: 'Agir' })).toBeEnabled();
-    expect(screen.queryByRole('button', { name: 'Fazer check-in' })).toBeNull();
-  });
-
-  it.each([
-    ['Concluída', 'completed', 'Atendimento concluído. Esta reserva não aceita mais mudanças.'],
-    ['Cancelada', 'cancelled', 'Reserva cancelada. O horário volta a aceitar pedidos.'],
-  ] as const)('%s: só leitura, nota cinza, sem ação rápida', (label, tone, note) => {
-    render(
-      <Panel
-        model={{
-          kind: 'readOnly',
-          slotId: 's1',
-          header: header({ label, tone }),
-          reservation: summary,
-          note,
-        }}
-        variant="aside"
-      />,
-    );
-    expect(screen.getByText(label)).toBeInTheDocument();
-    expect(screen.getByText(note)).toBeInTheDocument();
-    expect(screen.getByText('Beatriz Nogueira')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /check-in|Concluir/ })).toBeNull();
-    expect(screen.getByRole('link', { name: 'Abrir reserva completa' })).toHaveAttribute(
-      'href',
-      '/reservations/r8',
-    );
   });
 
   it('dados indisponíveis: aviso de erro com a ação de reler, sem derrubar o cabeçalho', () => {
@@ -261,21 +221,57 @@ describe('Panel (card do desktop)', () => {
     );
   });
 
-  it('novo slot: título focável, a frase do protótipo e o recurso, a data e o horário da seleção', () => {
+  it('novo slot: título focável, a frase do protótipo e o formulário com a seleção', () => {
     render(<Panel model={NEW} variant="aside" />);
     const title = screen.getByRole('heading', { level: 2, name: 'Novo slot' });
     expect(title).toHaveAttribute('id', 'panel-heading');
     expect(title).toHaveAttribute('tabindex', '-1');
     expect(title).toHaveClass('outline-none');
     expect(screen.getByText('Recurso e horário vêm do ponto clicado no mapa.')).toBeInTheDocument();
-    expect(screen.getByLabelText('Recurso')).toHaveValue('Hangar 3');
+    expect(screen.getByLabelText('Recurso')).toHaveDisplayValue('Hangar 3');
     expect(screen.getByLabelText('Data')).toHaveValue('2026-12-17');
-    expect(screen.getByLabelText('Início')).toHaveValue('15:00');
+    expect(screen.getByLabelText('Início')).toHaveValue('16:00');
     expect(screen.getByLabelText('Fim')).toHaveValue('17:00');
-    for (const label of ['Recurso', 'Data', 'Início', 'Fim']) {
-      expect(screen.getByLabelText(label)).toHaveAttribute('readonly');
-    }
-    // Criar chega na Tarefa 8: nada aqui finge funcionar.
-    expect(screen.getByRole('button', { name: 'Criar slot' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Criar slot' })).toBeEnabled();
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  it('novo slot depois de remover: a nota verde antes do título (AdminSlots.dc.html:129)', () => {
+    render(
+      <Panel
+        model={{ ...NEW, notice: 'Slot das 14:00 às 16:00 removido do Hangar 3.' }}
+        variant="aside"
+      />,
+    );
+    const note = screen.getByRole('status');
+    expect(note).toHaveTextContent('Slot das 14:00 às 16:00 removido do Hangar 3.');
+    expect(note).toHaveAttribute('id', 'aside-panel-notice');
+    expect(note).toHaveClass(
+      'bg-status-checked-in-bg',
+      'text-status-checked-in-fg',
+      'rounded-input',
+    );
+    expect(note.compareDocumentPosition(screen.getByRole('heading', { level: 2 }))).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+  });
+
+  it('reserva confirmada pelo painel: o aviso azul antes do resumo (AdminSlots.dc.html:188)', () => {
+    render(
+      <AdminFeedbackProvider selectionKey="slot:s8">
+        <Panel
+          model={{
+            ...RESERVATION,
+            notice: 'Reserva APX-9F1A confirmada. 2 pedidos recusados por conflito de horário.',
+          }}
+          variant="aside"
+        />
+      </AdminFeedbackProvider>,
+    );
+    const note = screen.getByRole('status');
+    expect(note).toHaveTextContent(
+      'Reserva APX-9F1A confirmada. 2 pedidos recusados por conflito de horário.',
+    );
+    expect(note).toHaveClass('bg-status-confirmed-bg', 'text-status-confirmed-fg', 'rounded-input');
   });
 });
