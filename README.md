@@ -120,6 +120,8 @@ pnpm db:up
 
 Essa única configuração vale para `db:up`, `db:migrate`, `db:seed` e para os testes e2e (que trocam a porta de `apps/api/.env.test` sozinhos). Só o `apps/api/.env` **já existente** precisa de ajuste manual: troque `5433` por `5434` em `DATABASE_URL` e `DIRECT_URL`. Também vale `APEX_DB_PORT=5434 pnpm db:up` pontual, mas aí a porta não persiste para os outros comandos.
 
+**A porta 3333 da API está ocupada** (`EADDRINUSE`). Mude `PORT` em `apps/api/.env` (por exemplo `PORT=3334`) e suba a API de novo.
+
 **O Docker está parado** (`Cannot connect to the Docker daemon`, ou a API acusa `Can't reach database server`). Abra o Docker Desktop (ou inicie o daemon) e rode `pnpm db:up` de novo; ele espera o Postgres ficar saudável antes de voltar.
 
 **A API não sobe e mostra "Configuração inválida da API".** É a validação de ambiente: ela lista todas as chaves com problema, o que são e como resolver. Exemplo real, com `JWT_SECRET` ainda no placeholder e `BFF_SHARED_SECRET` ausente:
@@ -163,6 +165,8 @@ O PDF define o núcleo; o que segue foi decidido além dele ou em desacordo com 
 
 - **Confirmar uma reserva já cancelada por conflito devolve `409 SLOT_ALREADY_BOOKED`**, e não "transição inválida". Do ponto de vista de quem clica, o que aconteceu é que outro pedido ficou com o slot; a mensagem diz isso. A causa do cancelamento é gravada de forma explícita (`cancellationCause`: `USER` ou `SLOT_CONFLICT`), nunca deduzida de quem agiu.
 - **Transições de ciclo de vida travam a linha do slot e releem a reserva** (`SELECT ... FOR UPDATE` dentro da transação). Duas confirmações simultâneas para o mesmo slot se serializam, e a segunda enxerga a primeira em vez de agir sobre uma leitura velha.
+- **Por que travamos a linha do slot (desvio do desenho inicial, que previa só o índice único).** A revisão achou uma atualização perdida: confirmar e cancelar a mesma reserva ao mesmo tempo liam `PENDING`, uma gravava `CANCELLED` e a outra, com a leitura velha, gravava `CONFIRMED` por cima, ressuscitando uma reserva cancelada. Constraints só impedem dois ocupantes; não impedem uma atualização perdida na mesma linha. Por isso o fluxo é: trava o slot (`FOR UPDATE`, `lock_timeout` de 5 s, que vira `409 CONCURRENT_OPERATION`), relê a reserva, decide. A criação de slots serializa pela linha do recurso: sem isso, dois `POST /slots` sobrepostos se esperam na exclusion constraint e o Postgres aborta um com deadlock (500).
+- **`POST /slots` recusa slot que já começou** (`422 SLOT_IN_PAST`): um slot no passado nunca poderia ser reservado.
 - **Garantias também no banco**, como defesa em profundidade atrás das regras de domínio: índice único parcial (um ocupante por slot: R1), exclusion constraint em `tstzrange` (slots sem sobreposição no recurso: R10), CHECKs (`endsAt > startsAt`; a causa do cancelamento existe se, e somente se, a reserva está cancelada). Se um bug de aplicação deixasse passar, o banco recusa.
 
 ### Idempotência de `POST /reservations`

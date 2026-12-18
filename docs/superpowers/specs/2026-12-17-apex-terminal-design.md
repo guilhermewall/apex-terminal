@@ -241,15 +241,16 @@ Várias reservas **PENDING** podem disputar o mesmo slot, porque a R1 só restri
 
 ### 6.3 Race condition (diferencial explícito do PDF)
 
-Dois agentes podem confirmar, ao mesmo tempo, reservas diferentes do mesmo slot. A defesa tem três camadas:
+Dois agentes podem confirmar, ao mesmo tempo, reservas diferentes do mesmo slot. A defesa tem camadas, da mais amigável à mais dura:
 
-1. **Use case:** checa `findActiveConfirmedBySlot` e retorna `SlotAlreadyBookedError` no caso comum.
-2. **Banco (fonte da verdade):** o índice único parcial da R1. Se duas transações passarem pela checagem ao mesmo tempo, a segunda falha com violação de unicidade (Prisma `P2002`). O repositório traduz isso para `SlotAlreadyBookedError`.
-3. **Transação:** confirmar e cancelar os pedidos conflitantes (R12) acontece numa única transação, para nunca sobrar um "confirmado + pendentes órfãos" pela metade.
+1. **Use case (checagem de domínio):** `hasOccupying` e `wasCancelledByConflict` devolvem `SlotAlreadyBookedError` no caso comum, com a mensagem certa para o usuário.
+2. **Trava da linha do slot e releitura:** toda transição de ciclo de vida (confirmar, check-in, concluir, cancelar), além de criar reserva e remover slot, roda numa transação que faz `SELECT ... FOR UPDATE` no slot (`SlotsRepository.findByIdForUpdate`, com `SET LOCAL lock_timeout = '5s'`) e **relê a reserva depois da trava**. Quem chega depois espera o commit do primeiro e decide sobre o estado já confirmado. A criação de slots serializa por recurso (`FOR NO KEY UPDATE` na linha do recurso), porque dois inserts sobrepostos se esperariam em ciclo na exclusion constraint e o Postgres abortaria um com deadlock.
+3. **Constraints do banco (última linha):** o índice único parcial da R1 (P2002 traduzido para `SlotAlreadyBookedError`), a exclusion constraint da R10 (`slot_no_overlap`, 23P01 traduzido para `SlotOverlapError`) e os CHECKs. Um `lock_timeout` estourado (55P03) vira `409 CONCURRENT_OPERATION`. O repositório lança o erro tipado e o use case o converte em `left` **fora** do `run`, depois do rollback (contrato do `TransactionManager`).
+4. **Transação:** confirmar e cancelar os pedidos conflitantes (R12) acontece numa única transação, para nunca sobrar um "confirmado + pendentes órfãos" pela metade.
 
-Um **teste de integração dedicado** dispara duas confirmações concorrentes (`Promise.all`) no mesmo slot e verifica que exatamente uma vence e a outra recebe 409. O README explica as três camadas e por que não usamos lock pessimista (`SELECT … FOR UPDATE`): o índice é mais simples e o banco garante.
+Por que a trava, e não só o índice: as constraints impedem dois ocupantes, mas **não impedem a atualização perdida na mesma linha**. Na revisão da Task 11 apareceu o caso confirmar × cancelar: as duas leem a reserva `PENDING`, uma grava `CANCELLED` e a outra, com a leitura velha, grava `CONFIRMED` por cima, ressuscitando uma reserva cancelada sem violar nenhuma constraint. A trava no slot mais a releitura fecham isso. O README registra a decisão em "Decisões e desvios".
 
-A exclusion constraint da R10 resolve o problema equivalente na criação de slots.
+Testes de integração dedicados disparam confirmações concorrentes (`Promise.all`, HTTP real) no mesmo slot, e `POST /slots` concorrentes com janelas sobrepostas, e verificam que exatamente uma vence e a outra recebe 409.
 
 ### 6.4 Domain events
 
