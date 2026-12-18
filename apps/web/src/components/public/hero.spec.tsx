@@ -8,9 +8,9 @@ const CARD: NextFreeCardData = {
   resourceName: 'Sala VIP Aurora',
   start: '13:00',
   end: '14:00',
-  day: 'Qua, 17 dez',
+  day: 'Qui, 17 dez',
   capacity: 'Até 12 pessoas',
-  ariaLabel: 'Próximo horário livre: Sala VIP Aurora, qua, 17 dez, 13:00 às 14:00, até 12 pessoas',
+  ariaLabel: 'Próximo horário livre: Sala VIP Aurora, qui, 17 dez, 13:00 às 14:00, até 12 pessoas',
 };
 const PHOTO = {
   src: null,
@@ -62,7 +62,7 @@ describe('Hero', () => {
     expect(link).toHaveTextContent('Sala VIP Aurora');
     expect(link).toHaveTextContent('13:00');
     expect(link).toHaveTextContent('14:00');
-    expect(link).toHaveTextContent('Qua, 17 dez');
+    expect(link).toHaveTextContent('Qui, 17 dez');
     expect(link).toHaveTextContent('Até 12 pessoas');
     expect(link.querySelector('[data-ticket-half="head"]')).not.toBeNull();
     expect(link.querySelector('[data-perforation="horizontal"]')).not.toBeNull();
@@ -71,7 +71,16 @@ describe('Hero', () => {
   it('serviço sem capacidade: o canhoto só mostra o dia', () => {
     render(<Hero header={null} photo={PHOTO} nextFree={{ ...CARD, capacity: null }} />);
     const link = screen.getByRole('link');
-    expect(link).toHaveTextContent('Qua, 17 dez');
+    expect(link).toHaveTextContent('Qui, 17 dez');
     expect(link).not.toHaveTextContent('pessoas');
+  });
+});
+
+describe('Hero com a API fora (R5)', () => {
+  it('a página passa nextFree null: a faixa aparece sem o cartão', () => {
+    render(<Hero header={<header>topo</header>} photo={PHOTO} nextFree={null} />);
+    expect(screen.getByRole('heading', { level: 1 })).toBeVisible();
+    expect(screen.getByText('topo')).toBeInTheDocument();
+    expect(screen.queryByText('Próximo horário livre')).toBeNull();
   });
 });

@@ -8,15 +8,15 @@ const TIME = 'text-[34px] leading-none font-bold tracking-[-0.04em] text-navy ta
 /**
  * "Próximo horário livre" flutuando na foto da Home (Home.dc.html:72-84): cartão de embarque
  * horizontal (raio 18, vão de 10px, picote recuado 14px) girado −2°, com a sombra da foto. Só no
- * desktop: o MobileHome não tem o cartão (design-tokens v3.3). O nome herda a cor do link, que
- * escurece sob o ponteiro como no protótipo (`a:hover`, Home.dc.html:14).
+ * desktop: o MobileHome não tem o cartão (design-tokens v3.3). Sem cor de hover: a cor inline do
+ * link no protótipo vence o `a:hover` global.
  */
 export function NextFreeCard({ card }: { card: NextFreeCardData }) {
   return (
     <Link
       href={card.href}
       aria-label={card.ariaLabel}
-      className="relative hidden min-w-0 flex-[0_1_300px] -rotate-2 flex-col text-ink no-underline hover:text-navy-hover md:flex"
+      className="relative hidden min-w-0 flex-[0_1_300px] -rotate-2 flex-col text-ink no-underline md:flex"
     >
       <TicketCard
         as="div"

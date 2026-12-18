@@ -43,7 +43,7 @@ export function PublicHeader({ signedIn }: { signedIn: boolean }) {
         </a>
         <Link
           href={account.href}
-          className="inline-flex h-11 items-center rounded-button bg-white px-[18px] text-[15px] font-semibold text-navy no-underline hover:text-navy-hover md:px-5"
+          className="inline-flex h-11 items-center rounded-button bg-white px-[18px] text-[15px] font-semibold text-navy no-underline md:px-5"
         >
           {account.label}
         </Link>

@@ -282,6 +282,33 @@ describe('getPublicAvailability: nextFree', () => {
     });
   });
 
+  it('pula recursos que não comportam o grupo (R6): pessoas=30 cai no hangar ou serviço', async () => {
+    mockApi({
+      [TODAY]: [
+        slot('vip', '2026-12-17T16:00', 'vip-early'), // capacidade 8
+        slot('gate', '2026-12-17T17:00', 'gate-mid'), // capacidade 16
+        slot('hangar', '2026-12-17T19:00', 'hangar-late'), // sem capacidade em pessoas
+      ],
+    });
+    const big = await getPublicAvailability(search({ people: 30 }), NOW);
+    expect(big.nextFree?.slotId).toBe('hangar-late');
+    const ten = await getPublicAvailability(search({ people: 10 }), NOW);
+    expect(ten.nextFree?.slotId).toBe('gate-mid');
+  });
+
+  it('pessoas=30 só com salas e gates livres: null (também no fallback)', async () => {
+    mockApi({
+      [TODAY]: [slot('vip', '2026-12-17T16:00')],
+      '2026-12-18': [slot('gate', '2026-12-18T16:00')],
+    });
+    const { nextFree, groups } = await getPublicAvailability(search({ people: 30 }), NOW);
+    expect(nextFree).toBeNull();
+    // Os cards continuam lá, esmaecidos, com os horários.
+    const vip = groups.find((g) => g.key === 'VIP')!.resources[0]!;
+    expect(vip.overCapacity).toBe(true);
+    expect(vip.times).toHaveLength(1);
+  });
+
   it('nada livre em 7 dias, null', async () => {
     mockApi({});
     expect((await getPublicAvailability(search(), NOW)).nextFree).toBeNull();

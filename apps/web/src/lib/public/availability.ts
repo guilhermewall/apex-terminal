@@ -6,6 +6,7 @@ import {
   type SlotResponse,
   slotResponse,
 } from '@apex/contracts';
+import { unstable_rethrow } from 'next/navigation';
 import { z } from 'zod';
 import type { ResourcePhotoData } from '@/components/reservations/resource-photo';
 import { publicCache } from '@/lib/api/cache-policy';
@@ -144,14 +145,20 @@ export async function getPublicAvailability(
     pending = pending.filter((card) => card.nextDay === null);
   }
 
-  // Próximo livre, coerente com os filtros de tipo e período: o início mais cedo do dia buscado
-  // entre os recursos visíveis; sem nenhum, o mais cedo entre os `nextDay` (data, depois hora).
-  const visibleIds = new Set(visible.map((resource) => resource.id));
+  // Próximo livre, coerente com os filtros de tipo, período e pessoas: o início mais cedo do dia
+  // buscado entre os recursos visíveis que comportam o grupo (R6: hangar e serviço sempre
+  // comportam); sem nenhum, o mais cedo entre os `nextDay` desses recursos (data, depois hora).
+  const eligibleIds = new Set(
+    cards.filter((card) => !card.overCapacity).map((card) => card.resource.id),
+  );
   const sameDay = daySlots.find(
-    (slot) => visibleIds.has(slot.resourceId) && periodMatches(slot.startsAt, search.period),
+    (slot) => eligibleIds.has(slot.resourceId) && periodMatches(slot.startsAt, search.period),
   );
   const earliest =
-    sameDay ?? [...foundLater.values()].sort((a, b) => a.startsAt.localeCompare(b.startsAt))[0];
+    sameDay ??
+    [...foundLater.values()]
+      .filter((slot) => eligibleIds.has(slot.resourceId))
+      .sort((a, b) => a.startsAt.localeCompare(b.startsAt))[0];
   const nextFree: NextFree | null = earliest
     ? {
         slotId: earliest.id,
@@ -170,4 +177,23 @@ export async function getPublicAvailability(
   })).filter((group) => group.resources.length > 0);
 
   return { groups, nextFree, fetchedAt: now.toISOString() };
+}
+
+/**
+ * `getPublicAvailability` que não derruba a página (R5): com a API fora, devolve `null` e a Home
+ * mostra cabeçalho, hero sem o cartão, Dúvidas e rodapé; a região de resultados (Tarefa 4) lê o
+ * mesmo `null` para mostrar o aviso de rede. Erros de controle do Next (redirect, notFound,
+ * renderização dinâmica) seguem adiante.
+ */
+export async function loadPublicAvailabilitySafe(
+  search: PublicSearch,
+  now: Date,
+): Promise<PublicAvailability | null> {
+  try {
+    return await getPublicAvailability(search, now);
+  } catch (error) {
+    unstable_rethrow(error);
+    console.error('[public] disponibilidade indisponível', error);
+    return null;
+  }
 }
