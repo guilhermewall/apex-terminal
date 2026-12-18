@@ -1,4 +1,5 @@
 export * from './enums';
+export * from './reservation-occupancy';
 export * from './error-codes';
 export * from './common';
 export * from './passenger';

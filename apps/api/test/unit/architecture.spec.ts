@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const SRC = join(__dirname, '..', '..', 'src');
@@ -24,6 +24,32 @@ function domainFiles(): string[] {
   return files;
 }
 
+const MODULES = join(SRC, 'modules');
+const IMPORT_SPECIFIER = /(?:from\s+|import\s*\(\s*|require\s*\(\s*|import\s+)['"]([^'"]+)['"]/g;
+
+/** Resolve um specifier para caminho absoluto dentro de `src` (alias `@/` ou relativo). */
+function resolveSpecifier(file: string, specifier: string): string | null {
+  if (specifier.startsWith('@/')) return join(SRC, specifier.slice(2));
+  if (specifier.startsWith('.')) return resolve(dirname(file), specifier);
+  return null;
+}
+
+/**
+ * Arquivos de `from` que importam algo de `to` (qualquer camada). A direção natural é
+ * reservations → slots (uma reserva é feita num slot); o inverso acopla os módulos em ciclo.
+ */
+function crossModuleOffenders(from: string, to: string): string[] {
+  const target = join(MODULES, to) + sep;
+  return listTs(join(MODULES, from))
+    .filter((file) =>
+      [...readFileSync(file, 'utf8').matchAll(IMPORT_SPECIFIER)].some((m) => {
+        const resolved = resolveSpecifier(file, m[1]!);
+        return resolved !== null && (resolved + sep).startsWith(target);
+      }),
+    )
+    .map((f) => relative(SRC, f));
+}
+
 describe('arquitetura', () => {
   it('domínio e aplicação não importam Nest nem Prisma', () => {
     const files = domainFiles();
@@ -33,6 +59,22 @@ describe('arquitetura', () => {
     const offenders = files.filter((f) => FORBIDDEN.test(readFileSync(f, 'utf8')));
 
     expect(offenders.map((f) => relative(SRC, f))).toEqual([]);
+  });
+
+  it('slots não depende de reservations (a dependência é reservations → slots)', () => {
+    expect(listTs(join(MODULES, 'slots')).length).toBeGreaterThanOrEqual(5);
+    expect(crossModuleOffenders('slots', 'reservations')).toEqual([]);
+  });
+
+  it('o detector de dependência entre módulos resolve alias e caminhos relativos', () => {
+    const file = join(MODULES, 'slots', 'domain', 'slot', 'enterprise', 'services', 'x.ts');
+    expect(resolveSpecifier(file, '@/modules/reservations/a')).toBe(
+      join(MODULES, 'reservations', 'a'),
+    );
+    expect(resolveSpecifier(file, '../../../../../reservations/a')).toBe(
+      join(MODULES, 'reservations', 'a'),
+    );
+    expect(resolveSpecifier(file, '@apex/contracts')).toBeNull();
   });
 
   it('o detector reconhece imports proibidos', () => {

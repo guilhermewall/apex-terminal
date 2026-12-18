@@ -1,7 +1,7 @@
+import { occupiesSlot } from '@apex/contracts';
 import type { DomainEvents } from '@/core/events/domain-events';
 import { ReservationsRepository } from '@/modules/reservations/domain/reservation/application/repositories/reservations.repository';
 import { SlotAlreadyBookedError } from '@/modules/reservations/domain/reservation/application/use-cases/errors/slot-already-booked.error';
-import { occupiesSlot } from '@/modules/reservations/domain/reservation/enterprise/entities/reservation-occupancy';
 import { Reservation } from '@/modules/reservations/domain/reservation/enterprise/entities/reservation';
 
 /** Cópia reidratada (sem eventos): o que o repositório guarda e devolve, como um banco isolaria. */

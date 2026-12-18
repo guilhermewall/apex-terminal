@@ -1,4 +1,4 @@
-import { occupiesSlot } from '@/modules/reservations/domain/reservation/enterprise/entities/reservation-occupancy';
+import { occupiesSlot } from '@apex/contracts';
 import { saoPauloDayRange } from '@/core/time/sao-paulo-day';
 import {
   type FreeSlotsQuery,

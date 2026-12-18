@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { OCCUPYING_STATUSES, occupiesSlot } from './reservation-occupancy';
+import { OCCUPYING_STATUSES, occupiesSlot } from '../src';
 
 describe('reservation occupancy', () => {
   it('CONFIRMED, CHECKED_IN e COMPLETED ocupam o slot (R1)', () => {

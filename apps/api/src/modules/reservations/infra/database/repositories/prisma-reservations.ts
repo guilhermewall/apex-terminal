@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { OCCUPYING_STATUSES } from '@apex/contracts';
 import { DomainEvents } from '@/core/events/domain-events';
 import { isOccupantViolation } from '@/infra/database/prisma-errors';
 import { PrismaService } from '@/infra/database/prisma.service';
@@ -6,7 +7,6 @@ import { isUuid } from '@/infra/database/uuid';
 import { ReservationsRepository } from '@/modules/reservations/domain/reservation/application/repositories/reservations.repository';
 import { SlotAlreadyBookedError } from '@/modules/reservations/domain/reservation/application/use-cases/errors/slot-already-booked.error';
 import type { Reservation } from '@/modules/reservations/domain/reservation/enterprise/entities/reservation';
-import { OCCUPYING_STATUSES } from '@/modules/reservations/domain/reservation/enterprise/entities/reservation-occupancy';
 import { PrismaReservationMapper } from '../mappers/prisma-reservation.mapper';
 
 @Injectable()

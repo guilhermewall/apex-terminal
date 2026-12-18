@@ -1,5 +1,4 @@
-import type { ReservationStatus, SlotBoardStatus } from '@apex/contracts';
-import { occupiesSlot } from '@/modules/reservations/domain/reservation/enterprise/entities/reservation-occupancy';
+import { occupiesSlot, type ReservationStatus, type SlotBoardStatus } from '@apex/contracts';
 
 export interface SlotBoardReservation {
   id: string;
