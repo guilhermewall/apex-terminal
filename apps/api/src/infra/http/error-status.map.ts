@@ -26,6 +26,7 @@ export const errorStatusMap: Record<ErrorCode, number> = {
   [ErrorCode.VALIDATION_ERROR]: 422,
   [ErrorCode.IDEMPOTENCY_KEY_REUSED]: 422,
   [ErrorCode.SLOT_ALREADY_STARTED]: 422,
+  [ErrorCode.SLOT_IN_PAST]: 422,
   [ErrorCode.INVALID_STATUS_TRANSITION]: 422,
   [ErrorCode.RESERVATION_IMMUTABLE]: 422,
   [ErrorCode.CANCELLATION_WINDOW_CLOSED]: 422,

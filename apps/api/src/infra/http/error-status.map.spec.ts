@@ -39,6 +39,7 @@ describe('errorStatusMap', () => {
         'VALIDATION_ERROR',
         'IDEMPOTENCY_KEY_REUSED',
         'SLOT_ALREADY_STARTED',
+        'SLOT_IN_PAST',
         'INVALID_STATUS_TRANSITION',
         'RESERVATION_IMMUTABLE',
         'CANCELLATION_WINDOW_CLOSED',

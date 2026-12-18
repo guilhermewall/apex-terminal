@@ -39,6 +39,10 @@ export class InMemorySlotsRepository extends SlotsRepository {
     return this.findById(id);
   }
 
+  async lockResource(): Promise<void> {
+    // Sem concorrência em memória: a trava é só um contrato do banco.
+  }
+
   async findOverlapping(resourceId: string, window: TimeWindow): Promise<Slot | null> {
     const found = this.items.find(
       (s) => !s.isRemoved && s.resourceId.toString() === resourceId && s.window.overlaps(window),

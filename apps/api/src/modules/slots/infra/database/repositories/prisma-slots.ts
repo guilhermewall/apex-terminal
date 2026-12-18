@@ -10,8 +10,8 @@ import type { Slot } from '@/modules/slots/domain/slot/enterprise/entities/slot'
 import type { TimeWindow } from '@/modules/slots/domain/slot/enterprise/entities/value-objects/time-window';
 import { PrismaSlotMapper } from '../mappers/prisma-slot.mapper';
 
-/** Mensagem ao usuário: nunca a do banco. O use case monta uma mais específica quando pega antes. */
 const LOCK_TIMEOUT = '5s';
+/** Mensagem ao usuário: nunca a do banco. O use case monta uma mais específica quando pega antes. */
 const OVERLAP_MESSAGE = 'Já existe um slot neste recurso que sobrepõe este horário.';
 
 @Injectable()
@@ -44,6 +44,18 @@ export class PrismaSlotsRepository extends SlotsRepository {
     const rows = await client.$queryRaw<PrismaSlot[]>`
       SELECT * FROM "Slot" WHERE "id" = ${id}::uuid FOR UPDATE`;
     return rows[0] ? PrismaSlotMapper.toDomain(rows[0]) : null;
+  }
+
+  async lockResource(resourceId: string): Promise<void> {
+    if (!this.prisma.activeTransaction()) {
+      throw new Error('lockResource só pode ser chamado dentro de TransactionManager.run.');
+    }
+    if (!isUuid(resourceId)) return;
+    const client = this.prisma.client;
+    await client.$executeRawUnsafe(`SET LOCAL lock_timeout = '${LOCK_TIMEOUT}'`);
+    // NO KEY UPDATE conflita só com ele mesmo: o FOR KEY SHARE da FK de quem insere slot e reserva
+    // passa livre.
+    await client.$queryRaw`SELECT 1 FROM "Resource" WHERE "id" = ${resourceId}::uuid FOR NO KEY UPDATE`;
   }
 
   async findOverlapping(resourceId: string, window: TimeWindow): Promise<Slot | null> {

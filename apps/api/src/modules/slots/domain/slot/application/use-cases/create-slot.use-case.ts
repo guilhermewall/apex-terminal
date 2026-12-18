@@ -11,6 +11,7 @@ import type { ResourcesRepository } from '../repositories/resources.repository';
 import type { SlotsRepository } from '../repositories/slots.repository';
 import { InvalidTimeWindowError } from '@/modules/slots/domain/slot/enterprise/entities/value-objects/errors/invalid-time-window.error';
 import { ResourceNotFoundError } from './errors/resource-not-found.error';
+import { SlotInPastError } from './errors/slot-in-past.error';
 import { SlotOverlapError } from './errors/slot-overlap.error';
 import { formatSaoPauloTime } from './format-sao-paulo-time';
 
@@ -22,7 +23,11 @@ export interface CreateSlotInput {
 }
 
 export type CreateSlotOutput = Either<
-  ForbiddenActionError | ResourceNotFoundError | InvalidTimeWindowError | SlotOverlapError,
+  | ForbiddenActionError
+  | ResourceNotFoundError
+  | InvalidTimeWindowError
+  | SlotInPastError
+  | SlotOverlapError,
   { slot: Slot }
 >;
 
@@ -43,36 +48,42 @@ export class CreateSlotUseCase {
 
     const window = TimeWindow.create(input.startsAt, input.endsAt);
     if (window.isLeft()) return left(window.value);
+    // Um slot que já começou (ou começa agora) nunca poderia ser reservado: SLOT_ALREADY_STARTED.
+    if (input.startsAt.getTime() <= this.dates.now().getTime()) return left(new SlotInPastError());
 
-    const outcome = await this.transactions.run<CreateSlotOutput>(async () => {
-      const clash = await this.slots.findOverlapping(input.resourceId, window.value);
-      if (clash) {
-        const from = formatSaoPauloTime(clash.window.startsAt);
-        const to = formatSaoPauloTime(clash.window.endsAt);
-        return left(
-          new SlotOverlapError(
-            `O ${resource.name} já tem um slot das ${from} às ${to} que sobrepõe este horário.`,
-          ),
+    // O try/catch fica FORA do `run`: a violação de R10 aborta a transação do Postgres, que precisa
+    // desfazer (erro lançado) antes de virarmos o left (contrato do TransactionManager).
+    let outcome: CreateSlotOutput;
+    try {
+      outcome = await this.transactions.run<CreateSlotOutput>(async () => {
+        await this.slots.lockResource(input.resourceId);
+        const clash = await this.slots.findOverlapping(input.resourceId, window.value);
+        if (clash) {
+          const from = formatSaoPauloTime(clash.window.startsAt);
+          const to = formatSaoPauloTime(clash.window.endsAt);
+          return left(
+            new SlotOverlapError(
+              `O ${resource.name} já tem um slot das ${from} às ${to} que sobrepõe este horário.`,
+            ),
+          );
+        }
+
+        const slot = Slot.create(
+          {
+            resourceId: new UniqueEntityId(input.resourceId),
+            window: window.value,
+            createdBy: input.actor.userId,
+          },
+          this.dates.now(),
         );
-      }
-
-      const slot = Slot.create(
-        {
-          resourceId: new UniqueEntityId(input.resourceId),
-          window: window.value,
-          createdBy: input.actor.userId,
-        },
-        this.dates.now(),
-      );
-      try {
         await this.slots.create(slot);
-      } catch (error) {
-        // R10 no banco venceu a corrida contra a checagem acima.
-        if (error instanceof SlotOverlapError) return left(error);
-        throw error;
-      }
-      return right({ slot });
-    });
+        return right({ slot });
+      });
+    } catch (error) {
+      // R10 no banco venceu a corrida contra a checagem acima.
+      if (error instanceof SlotOverlapError) return left(error);
+      throw error;
+    }
 
     if (outcome.isRight()) await this.domainEvents.dispatch(outcome.value.slot, 'post-commit');
     return outcome;

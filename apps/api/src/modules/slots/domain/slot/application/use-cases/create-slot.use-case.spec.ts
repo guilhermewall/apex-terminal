@@ -7,6 +7,7 @@ import { FakeDateProvider } from '@test/fakes/fake-date-provider';
 import { InMemoryResourcesRepository } from '@test/in-memory/in-memory-resources.repository';
 import { InMemorySlotsRepository } from '@test/in-memory/in-memory-slots.repository';
 import { InMemoryTransactionManager } from '@test/in-memory/in-memory-transaction-manager';
+import { TrackingTransactionManager } from '@test/in-memory/tracking-transaction-manager';
 import { UniqueEntityId } from '@/core/entities/unique-entity-id';
 import { Slot } from '@/modules/slots/domain/slot/enterprise/entities/slot';
 import { SlotsRepository } from '../repositories/slots.repository';
@@ -76,6 +77,43 @@ describe('CreateSlotUseCase', () => {
     });
 
     expect(result.value).toMatchObject({ code: 'VALIDATION_ERROR' });
+  });
+
+  it('recusa slot que começa no passado ou agora, sem gravar (SLOT_IN_PAST)', async () => {
+    const hangar = makeResource();
+    resources.items.push(hangar);
+    const now = dates.now();
+
+    for (const startsAt of [new Date(now.getTime() - 60_000), now]) {
+      const result = await sut.execute({
+        actor: admin,
+        resourceId: hangar.id.toString(),
+        startsAt,
+        endsAt: new Date(now.getTime() + 2 * 3_600_000),
+      });
+
+      expect(result.isLeft()).toBe(true);
+      expect(result.value).toMatchObject({
+        code: 'SLOT_IN_PAST',
+        message: 'Não é possível criar um slot no passado.',
+      });
+    }
+    expect(slots.items).toHaveLength(0);
+  });
+
+  it('aceita slot que começa 1 ms depois de agora', async () => {
+    const hangar = makeResource();
+    resources.items.push(hangar);
+    const now = dates.now();
+
+    const result = await sut.execute({
+      actor: admin,
+      resourceId: hangar.id.toString(),
+      startsAt: new Date(now.getTime() + 1),
+      endsAt: new Date(now.getTime() + 3_600_000),
+    });
+
+    expect(result.isRight()).toBe(true);
   });
 
   it('recusa sobreposição no mesmo recurso com mensagem nomeando o recurso e horários', async () => {
@@ -236,6 +274,7 @@ describe('CreateSlotUseCase', () => {
       async findByIdForUpdate() {
         return null;
       }
+      async lockResource(): Promise<void> {}
       async findOverlapping() {
         return null;
       }
@@ -280,6 +319,29 @@ describe('CreateSlotUseCase', () => {
         message: 'O Hangar 3 já tem um slot das 14:00 às 16:00 que sobrepõe este horário.',
       });
       expect(fired).toBe(false);
+    });
+
+    it('o left sai DEPOIS do rollback: o erro lançado desfaz a transação, nada é confirmado', async () => {
+      const hangar = makeResource();
+      resources.items.push(hangar);
+      const transactions = new TrackingTransactionManager();
+      const useCase = new CreateSlotUseCase(
+        resources,
+        new RacingSlotsRepository(new SlotOverlapError('sobreposto')),
+        transactions,
+        domainEvents,
+        dates,
+      );
+
+      const result = await useCase.execute({
+        actor: admin,
+        resourceId: hangar.id.toString(),
+        startsAt: new Date('2026-12-18T17:00:00Z'),
+        endsAt: new Date('2026-12-18T19:00:00Z'),
+      });
+
+      expect(result.isLeft()).toBe(true);
+      expect(transactions).toMatchObject({ rollbacks: 1, commits: 0 });
     });
 
     it('outros erros do repositório são relançados', async () => {

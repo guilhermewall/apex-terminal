@@ -16,6 +16,13 @@ export abstract class SlotsRepository {
    * qualquer reserva lida ANTES da trava deve ser relida depois dela.
    */
   abstract findByIdForUpdate(id: string): Promise<Slot | null>;
+  /**
+   * Serializa a criação de slots por recurso: trava a linha do recurso até o fim da transação
+   * (sem bloquear quem apenas referencia o recurso). Só dentro de `TransactionManager.run`.
+   * Sem isso, dois inserts de janelas sobrepostas esperam um pelo outro na exclusion constraint
+   * (R10) e o Postgres aborta um deles com deadlock (40P01), que viraria 500.
+   */
+  abstract lockResource(resourceId: string): Promise<void>;
   /** Primeiro slot ativo do recurso que sobrepõe a janela. Ignora removidos. */
   abstract findOverlapping(resourceId: string, window: TimeWindow): Promise<Slot | null>;
   /** Lança SlotOverlapError quando o banco recusa (R10, defesa em profundidade). */

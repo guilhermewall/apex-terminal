@@ -53,48 +53,51 @@ export class ConfirmReservationUseCase {
     const staff = assertStaff(input.actor);
     if (staff.isLeft()) return left(staff.value);
 
-    const outcome = await this.transactions.run<Outcome>(async () => {
-      const context = await loadReservationContext(
-        this.reservations,
-        this.slots,
-        input.reservationId,
-      );
-      if (context.isLeft()) return left(context.value);
-      const { reservation, slot } = context.value;
-      const now = this.dates.now();
+    // O try/catch fica FORA do `run`: a violação de R1 aborta a transação do Postgres, que precisa
+    // desfazer (erro lançado) antes de virarmos o left (contrato do TransactionManager).
+    let outcome: Outcome;
+    try {
+      outcome = await this.transactions.run<Outcome>(async () => {
+        const context = await loadReservationContext(
+          this.reservations,
+          this.slots,
+          input.reservationId,
+        );
+        if (context.isLeft()) return left(context.value);
+        const { reservation, slot } = context.value;
+        const now = this.dates.now();
 
-      // R12: quem perdeu a disputa encontra a própria reserva já cancelada pelo sistema. Para o
-      // agente, a verdade é "o horário foi tomado" (409), não "transição inválida" (422).
-      if (reservation.wasCancelledByConflict) return left(new SlotAlreadyBookedError());
+        // R12: quem perdeu a disputa encontra a própria reserva já cancelada pelo sistema. Para o
+        // agente, a verdade é "o horário foi tomado" (409), não "transição inválida" (422).
+        if (reservation.wasCancelledByConflict) return left(new SlotAlreadyBookedError());
 
-      // R1: checagem amigável antes de mutar (o left não deixa rastro); o índice único do banco
-      // é a garantia contra a corrida.
-      if (await this.reservations.hasOccupying(reservation.slotId, reservation.id.toString())) {
-        return left(new SlotAlreadyBookedError());
-      }
+        // R1: checagem amigável antes de mutar (o left não deixa rastro); o índice único do banco
+        // é a garantia contra a corrida.
+        if (await this.reservations.hasOccupying(reservation.slotId, reservation.id.toString())) {
+          return left(new SlotAlreadyBookedError());
+        }
 
-      const confirmed = reservation.confirm(input.actor, now, slot.window.startsAt);
-      if (confirmed.isLeft()) return left(confirmed.value);
+        const confirmed = reservation.confirm(input.actor, now, slot.window.startsAt);
+        if (confirmed.isLeft()) return left(confirmed.value);
 
-      try {
         await this.reservations.save(reservation);
-      } catch (error) {
-        if (error instanceof SlotAlreadyBookedError) return left(error);
-        throw error;
-      }
 
-      // R12: os demais pedidos PENDING do slot caem na mesma transação do vencedor.
-      const rejected: Reservation[] = [];
-      const competitors = await this.reservations.findPendingBySlot(reservation.slotId);
-      for (const competitor of competitors) {
-        if (competitor.id.equals(reservation.id)) continue;
-        const cancelled = competitor.cancelDueToConflict(reservation.code.value, now);
-        if (cancelled.isLeft()) throw cancelled.value;
-        await this.reservations.save(competitor);
-        rejected.push(competitor);
-      }
-      return right({ reservation, rejected });
-    });
+        // R12: os demais pedidos PENDING do slot caem na mesma transação do vencedor.
+        const rejected: Reservation[] = [];
+        const competitors = await this.reservations.findPendingBySlot(reservation.slotId);
+        for (const competitor of competitors) {
+          if (competitor.id.equals(reservation.id)) continue;
+          const cancelled = competitor.cancelDueToConflict(reservation.code.value, now);
+          if (cancelled.isLeft()) throw cancelled.value;
+          await this.reservations.save(competitor);
+          rejected.push(competitor);
+        }
+        return right({ reservation, rejected });
+      });
+    } catch (error) {
+      if (error instanceof SlotAlreadyBookedError) return left(error);
+      throw error;
+    }
 
     if (outcome.isLeft()) return left(outcome.value);
     const { reservation, rejected } = outcome.value;

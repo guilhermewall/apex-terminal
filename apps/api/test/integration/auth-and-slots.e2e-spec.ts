@@ -592,6 +592,29 @@ describe('slots', () => {
       expect(await prisma.slot.count()).toBe(1);
     });
 
+    it('ADMIN não cria slot no passado nem que já começou: 422 SLOT_IN_PAST, nada gravado', async () => {
+      const now = Date.now();
+      const iso = (offsetMs: number) => new Date(now + offsetMs).toISOString();
+      const hour = 3_600_000;
+      for (const [startsAt, endsAt] of [
+        [iso(-3 * hour), iso(-hour)],
+        [iso(-hour), iso(hour)],
+      ] as const) {
+        const res = await http()
+          .post('/slots')
+          .set('Authorization', await bearer(admin))
+          .send({ resourceId: resource.id, startsAt, endsAt });
+
+        expect(res.status).toBe(422);
+        expect(res.body).toEqual({
+          statusCode: 422,
+          code: 'SLOT_IN_PAST',
+          message: 'Não é possível criar um slot no passado.',
+        });
+      }
+      expect(await prisma.slot.count()).toBe(0);
+    });
+
     it('slots que apenas se tocam na borda não se sobrepõem', async () => {
       await seedSlot(prisma, resource.id, admin.id, at(13), at(14));
       const res = await http()

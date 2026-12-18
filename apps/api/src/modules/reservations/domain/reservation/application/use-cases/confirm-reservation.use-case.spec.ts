@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { InMemoryReservationsRepository } from '@test/in-memory/in-memory-reservations.repository';
 import { makeCode, makeReservation } from '@test/factories/make-reservation';
 import { admin, agent, makeReservationsWorld, viewer } from '@test/support/reservations-world';
+import { TrackingTransactionManager } from '@test/in-memory/tracking-transaction-manager';
 import { ConfirmReservationUseCase } from './confirm-reservation.use-case';
 
 /** Simula a corrida: a checagem amigável enxerga o slot livre, mas o índice único recusa o save. */
@@ -230,6 +231,26 @@ describe('ConfirmReservationUseCase', () => {
     expect(cancelled).toEqual({ pre: 0, post: 0 });
     expect((await world.stored(other)).status).toBe('CONFIRMED');
     await expectLoserUntouchedAndSlotSingleOccupied(loser.id.toString());
+  });
+
+  it('a corrida perdida sai como left DEPOIS do rollback: nada é confirmado na transação', async () => {
+    const racing = new RacingReservationsRepository(world.domainEvents);
+    racing.items = world.reservations.items;
+    pending('APX-KWNR', { status: 'CONFIRMED' });
+    const loser = pending('APX-LSRA');
+    const transactions = new TrackingTransactionManager();
+    const useCase = new ConfirmReservationUseCase(
+      racing,
+      world.slots,
+      transactions,
+      world.domainEvents,
+      world.dates,
+    );
+
+    const result = await useCase.execute({ actor: agent, reservationId: loser.id.toString() });
+
+    expect(result.value).toMatchObject({ code: 'SLOT_ALREADY_BOOKED' });
+    expect(transactions).toMatchObject({ rollbacks: 1, commits: 0 });
   });
 
   it('erro inesperado no save propaga (não vira left) e não despacha pós-commit', async () => {
