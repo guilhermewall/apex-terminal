@@ -1,23 +1,23 @@
 {
   "/resources/abastecimento-jet-a1/cover.webp": {
-    "width": 1600,
-    "height": 1067,
-    "blurDataURL": "data:image/webp;base64,UklGRooAAABXRUJQVlA4IH4AAAAQAgCdASoQAAsAAcAsJYwC7AYt9wMyNEgAAP7xI/1uo8z1W5Pocpmf4KjfZ2HuQyM6x/UVE/n20Aqf+tenXPQqB4Gft0ZURogbnM28HTa3mNsppx/+fmM4UgMxM/ies1mMuNHPyR9IHqblOp12zDVdOi7vl3lkkpsDAXk9CAA=",
-    "alt": "Abastecimento Jet A-1 — caminhão-tanque no pátio",
+    "width": 1080,
+    "height": 608,
+    "blurDataURL": "data:image/webp;base64,UklGRowAAABXRUJQVlA4IIAAAABQAgCdASoQAAkAAcAsJQBOhxAAJh2uQLQKDwAA/gjB/Rnz94Nud1ef2gRuqmfmj9GARq8xwSGIVjdCGW1bXzDvsUQtOffrN8zQ4I1Lc0rFaR8mH5t959dLUF58B+RSzjvhZ491z6lJnDzIpZY7dcliFcxkl1+Cx3JJmFC9WbtAAA==",
+    "alt": "Abastecimento Jet A-1 — bico de abastecimento na asa",
     "credit": {
-      "author": "You Le",
-      "url": "https://unsplash.com/photos/nTkzj8x27o8",
+      "author": "Jose Lebron",
+      "url": "https://unsplash.com/photos/sAqXxp1l6WM",
       "license": "Unsplash License"
     }
   },
   "/resources/bagagens/cover.webp": {
-    "width": 1073,
-    "height": 1622,
-    "blurDataURL": "data:image/webp;base64,UklGRrgAAABXRUJQVlA4IKwAAABQBACdASoQABgAPnkwlEYkoyIhMAgAkA8JZQCdAYvMxqvQ4mpD8DMgtBwAAP7rj5eCfbX8SpYvtvWG/6ku3e+HcV9pzLmMSJof7Ftl6ypBQda+39QbhumuMP8+JmyvG73BdoLWFeZei0zK3+XytruZ17WJQRxlInyf3bjCvxJfWB+N0J+vnqp1cehKZmbhNpg/WlKvV6xtZ+r2/k+0gUphGKrOUAqGARCdAAAA",
-    "alt": "Bagagens — carregamento no porão da aeronave",
+    "width": 1600,
+    "height": 1068,
+    "blurDataURL": "data:image/webp;base64,UklGRoAAAABXRUJQVlA4IHQAAABQAgCdASoQAAsAAcAsJQBOgMV47ZQffnb7RoAA/vyZ1uDbvRv3trC81nSmEro4o3c900eF/YrSn1qDF5DaGBz5kqr6PVkFzZ/Cm9c2zXN5XjfnPhG3iG4pXFYfO2ZlGXd4k+avXZM8prL2keGI+NWU5AAAAA==",
+    "alt": "Bagagens — malas prontas no carrinho de bagagem",
     "credit": {
-      "author": "Annie Spratt",
-      "url": "https://unsplash.com/photos/ImL3sO-DFac",
+      "author": "American Green Travel",
+      "url": "https://unsplash.com/photos/B0txs1X6-GM",
       "license": "Unsplash License"
     }
   },
@@ -45,12 +45,12 @@
   },
   "/resources/gate-e1/2.webp": {
     "width": 1600,
-    "height": 900,
-    "blurDataURL": "data:image/webp;base64,UklGRoAAAABXRUJQVlA4IHQAAABwAgCdASoQAAkAAcAsJbACdEf/i1kd9vvld5rAAP71/L44s6YlHUoHP0OIdxcM+IxlOePhgPEFNBn87T8XeQnTBj/0vfTKBnELYcQ+b0/zMZ0HyKniOSQwe1+32bZs2vxrf2x26b/jBPwqj5mQ4fpnYAAAAA==",
-    "alt": "Gate E1 — vista do pátio",
+    "height": 693,
+    "blurDataURL": "data:image/webp;base64,UklGRl4AAABXRUJQVlA4IFIAAADwAQCdASoQAAcAAcAsJZwC7AELhSerlWAA/vwPu4B+noyvQcQ1nfb8zQwPF3Oc/yEBlfPeb1jXpHy30jwb75QDuRCxrad9Re+q2gSOhcYwGAAA",
+    "alt": "Gate E1 — poltronas de frente para o pátio",
     "credit": {
-      "author": "D YQ",
-      "url": "https://unsplash.com/photos/GsVO12cQrzA",
+      "author": "Eric Prouzet",
+      "url": "https://unsplash.com/photos/eDA-4EVPpsw",
       "license": "Unsplash License"
     }
   },
@@ -243,12 +243,12 @@
   },
   "/resources/sala-vip-aurora/1.webp": {
     "width": 1600,
-    "height": 1067,
-    "blurDataURL": "data:image/webp;base64,UklGRoYAAABXRUJQVlA4IHoAAAAQAgCdASoQAAsAAcAsJaACdAYtLi+GZ9XYAMsKxkdeZpdMJekYlkR8IN/jNFuPnY8xkroAg986+OML5ab+hI7orco0l9Lv7uKA/7tvD+90ygnoGMHYW1YvcQmpb7u5n1zYK8PhZSJxX3q9/Gdz5S38ubF+8Ce6adlgAA==",
-    "alt": "Sala VIP Aurora — bar e café",
+    "height": 1241,
+    "blurDataURL": "data:image/webp;base64,UklGRooAAABXRUJQVlA4IH4AAAAwAgCdASoQAAwAAcAsJYgCdAYuHTA+laL9eAD+73+AX3Lig/LOtdeVo0uLJfy1vdy8L+b8pGUnpWhuIKdeq1EqDf4UjLF5oD//wjXFMRiUH77SoPZu1fk3waeJqeMWjekYt7KIOrKSH+f1g8eDzG+B34v4fWU2krLhkeTQAAA=",
+    "alt": "Sala VIP Aurora — lounge com poltronas de couro",
     "credit": {
-      "author": "Andreas Andreas Conrad",
-      "url": "https://unsplash.com/photos/p_gmKYh_fxo",
+      "author": "Alek Olson",
+      "url": "https://unsplash.com/photos/fpKNTEJsKns",
       "license": "Unsplash License"
     }
   },

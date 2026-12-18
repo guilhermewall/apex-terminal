@@ -9,11 +9,17 @@
   },
   {
     "dest": "resources/sala-vip-aurora/1.webp",
-    "url": "https://images.unsplash.com/photo-1797328352168-f417400dba08?w=2400&q=90&fm=jpg",
-    "page": "https://unsplash.com/photos/p_gmKYh_fxo",
-    "author": "Andreas Andreas Conrad",
+    "url": "https://images.unsplash.com/photo-1679419857738-f8a7ca8c5de5?w=2400&q=90&fm=jpg",
+    "page": "https://unsplash.com/photos/fpKNTEJsKns",
+    "author": "Alek Olson",
     "license": "Unsplash License",
-    "alt": "Sala VIP Aurora — bar e café"
+    "alt": "Sala VIP Aurora — lounge com poltronas de couro",
+    "crop": {
+      "left": 0,
+      "top": 0.03,
+      "width": 1,
+      "height": 0.97
+    }
   },
   {
     "dest": "resources/sala-vip-aurora/2.webp",
@@ -125,11 +131,17 @@
   },
   {
     "dest": "resources/gate-e1/2.webp",
-    "url": "https://images.unsplash.com/photo-1758531491352-7887c1fe45b3?w=2400&q=90&fm=jpg",
-    "page": "https://unsplash.com/photos/GsVO12cQrzA",
-    "author": "D YQ",
+    "url": "https://images.unsplash.com/photo-1702486075035-7aad3f09f884?w=2400&q=90&fm=jpg",
+    "page": "https://unsplash.com/photos/eDA-4EVPpsw",
+    "author": "Eric Prouzet",
     "license": "Unsplash License",
-    "alt": "Gate E1 — vista do pátio"
+    "alt": "Gate E1 — poltronas de frente para o pátio",
+    "crop": {
+      "left": 0,
+      "top": 0.35,
+      "width": 1,
+      "height": 0.65
+    }
   },
   {
     "dest": "resources/gate-e2/cover.webp",
@@ -277,11 +289,17 @@
   },
   {
     "dest": "resources/abastecimento-jet-a1/cover.webp",
-    "url": "https://images.unsplash.com/photo-1768967646195-b2a1c54a6b3e?w=2400&q=90&fm=jpg",
-    "page": "https://unsplash.com/photos/nTkzj8x27o8",
-    "author": "You Le",
+    "url": "https://images.unsplash.com/photo-1541612529637-7f8d12b21635?w=2400&q=90&fm=jpg",
+    "page": "https://unsplash.com/photos/sAqXxp1l6WM",
+    "author": "Jose Lebron",
     "license": "Unsplash License",
-    "alt": "Abastecimento Jet A-1 — caminhão-tanque no pátio"
+    "alt": "Abastecimento Jet A-1 — bico de abastecimento na asa",
+    "crop": {
+      "left": 0.36,
+      "top": 0.62,
+      "width": 0.45,
+      "height": 0.38
+    }
   },
   {
     "dest": "resources/catering-de-bordo/cover.webp",
@@ -307,17 +325,11 @@
   },
   {
     "dest": "resources/bagagens/cover.webp",
-    "url": "https://images.unsplash.com/photo-1766224241694-ddf3b2a2ed38?w=2400&q=90&fm=jpg",
-    "page": "https://unsplash.com/photos/ImL3sO-DFac",
-    "author": "Annie Spratt",
+    "url": "https://images.unsplash.com/photo-1639598003170-acfd39fcd7b1?w=2400&q=90&fm=jpg",
+    "page": "https://unsplash.com/photos/B0txs1X6-GM",
+    "author": "American Green Travel",
     "license": "Unsplash License",
-    "alt": "Bagagens — carregamento no porão da aeronave",
-    "crop": {
-      "left": 0.2125,
-      "top": 0,
-      "width": 0.447,
-      "height": 1
-    }
+    "alt": "Bagagens — malas prontas no carrinho de bagagem"
   },
   {
     "dest": "terminal/patio.webp",

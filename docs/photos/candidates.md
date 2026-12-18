@@ -6,12 +6,14 @@ Critérios: paisagem; sem logotipo de empresa, pintura de companhia aérea ou ma
 
 Aprovada pelo autor do projeto em 2026-12-18, que delegou a escolha final ao agente (só a #5 foi trocada depois da primeira proposta).
 
-**Nada foi baixado ainda.** Na Tarefa 4, cada foto é baixada, convertida para WebP de 1600px e conferida em tamanho cheio; se aparecer uma matrícula ou marca que a miniatura escondia, a foto é recortada ou trocada e a troca volta para aprovação.
+Na Tarefa 4, cada foto foi baixada, convertida para WebP de 1600px e conferida em tamanho cheio; quando apareceu uma matrícula ou marca que a miniatura escondia, a foto foi recortada ou trocada.
+
+**Trocas depois da conferência em tamanho cheio (Tarefa 4):** 4 fotos foram trocadas (#2, #12, #28 e #31, marcadas "troca"): três mostravam marcas que o recorte não tirava (Heineken e Nespresso no bar; Air China, China Southern e Louis Vuitton no pátio; Petronas e Scania no caminhão-tanque) e a de bagagens só ficava limpa num recorte em retrato. Outras 13 foram recortadas no script (campo `crop` de `scripts/photos/sources.json`).
 
 | # | Destino | Legenda (alt) | Autor | Página da foto | Aprovada |
 |---|---|---|---|---|---|
 | 1 | `/resources/sala-vip-aurora/cover.webp` | Sala VIP Aurora — salão principal | Aalo Lens | https://unsplash.com/photos/yxO8YG082v8 | sim |
-| 2 | `/resources/sala-vip-aurora/1.webp` | Sala VIP Aurora — bar e café | Andreas Andreas Conrad | https://unsplash.com/photos/p_gmKYh_fxo | sim |
+| 2 | `/resources/sala-vip-aurora/1.webp` | Sala VIP Aurora — lounge com poltronas de couro | Alek Olson | https://unsplash.com/photos/fpKNTEJsKns | sim (troca) |
 | 3 | `/resources/sala-vip-aurora/2.webp` | Sala VIP Aurora — poltronas junto à janela | Lumi W | https://unsplash.com/photos/fyDRxVkGM5w | sim |
 | 4 | `/resources/sala-vip-boreal/cover.webp` | Sala VIP Boreal — sala reservada | Egor Myznik | https://unsplash.com/photos/WdWmF-FOupU | sim |
 | 5 | `/resources/sala-vip-boreal/1.webp` | Sala VIP Boreal — café com balcão de mármore | eran design | https://unsplash.com/photos/vUoEVm8Oejk | sim |
@@ -21,7 +23,7 @@ Aprovada pelo autor do projeto em 2026-12-18, que delegou a escolha final ao age
 | 9 | `/resources/sala-vip-austral/2.webp` | Sala VIP Austral — ambiente reservado | Neon Wang | https://unsplash.com/photos/mnfB8xoUxkY | sim |
 | 10 | `/resources/gate-e1/cover.webp` | Gate E1 — sala de embarque | Ikaia Pal | https://unsplash.com/photos/uPQZSHsEJhE | sim |
 | 11 | `/resources/gate-e1/1.webp` | Gate E1 — janela para o pátio ao entardecer | Safwan Mahmud | https://unsplash.com/photos/6xQFm9TFwmk | sim |
-| 12 | `/resources/gate-e1/2.webp` | Gate E1 — vista do pátio | D YQ | https://unsplash.com/photos/GsVO12cQrzA | sim |
+| 12 | `/resources/gate-e1/2.webp` | Gate E1 — poltronas de frente para o pátio | Eric Prouzet | https://unsplash.com/photos/eDA-4EVPpsw | sim (troca) |
 | 13 | `/resources/gate-e2/cover.webp` | Gate E2 — acesso ao pátio | Jakob Rosen | https://unsplash.com/photos/n9nwEUd2o_Y | sim |
 | 14 | `/resources/gate-e2/1.webp` | Gate E2 — jato executivo estacionado | David Syphers | https://unsplash.com/photos/9vX30eYsBdc | sim |
 | 15 | `/resources/gate-e2/2.webp` | Gate E2 — sala de espera | Matthew Hamilton | https://unsplash.com/photos/AY5gRUbZH9I | sim |
@@ -37,9 +39,9 @@ Aprovada pelo autor do projeto em 2026-12-18, que delegou a escolha final ao age
 | 25 | `/resources/hangar-5/cover.webp` | Hangar 5 — portão aberto | Aidan Formigoni | https://unsplash.com/photos/aYy8hHdC-9o | sim |
 | 26 | `/resources/hangar-5/1.webp` | Hangar 5 — interior climatizado | Florian Olivo | https://unsplash.com/photos/zPQY5-xdsvQ | sim |
 | 27 | `/resources/hangar-5/2.webp` | Hangar 5 — fachada | Soo hong Lee | https://unsplash.com/photos/6Rp6Tvl-vUQ | sim |
-| 28 | `/resources/abastecimento-jet-a1/cover.webp` | Abastecimento Jet A-1 — caminhão-tanque no pátio | You Le | https://unsplash.com/photos/nTkzj8x27o8 | sim |
+| 28 | `/resources/abastecimento-jet-a1/cover.webp` | Abastecimento Jet A-1 — bico de abastecimento na asa | Jose Lebron | https://unsplash.com/photos/sAqXxp1l6WM | sim (troca) |
 | 29 | `/resources/catering-de-bordo/cover.webp` | Catering de bordo — cabine pronta para o serviço | Frugal Flyer | https://unsplash.com/photos/4AieABE8bgk | sim |
 | 30 | `/resources/handling/cover.webp` | Handling — jato com escada de bordo | Yuri G. | https://unsplash.com/photos/Qhy9A3NQZAE | sim |
-| 31 | `/resources/bagagens/cover.webp` | Bagagens — carregamento no porão da aeronave | Annie Spratt | https://unsplash.com/photos/ImL3sO-DFac | sim |
+| 31 | `/resources/bagagens/cover.webp` | Bagagens — malas prontas no carrinho de bagagem | American Green Travel | https://unsplash.com/photos/B0txs1X6-GM | sim (troca) |
 | 32 | `/terminal/patio.webp` | Terminal E — pátio ao entardecer, jato executivo no gate | Chris Leipelt | https://unsplash.com/photos/6w_dYdazo20 | sim |
 | 33 | `/terminal/saguao.webp` | Terminal E — saguão principal ao amanhecer | Aalo Lens | https://unsplash.com/photos/T66U5HVG81U | sim |
