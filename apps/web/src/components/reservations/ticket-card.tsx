@@ -29,30 +29,58 @@ const VERTICAL = {
   stub: 'tk-r justify-center rounded-tr-(--tk-radius) rounded-br-(--tk-radius)',
 };
 /*
- * Vertical que vira horizontal (o canhoto desce) quando o PRÓPRIO cartão tem menos de 600px, só com
- * classes. 600px = bases do Detalhe (3 1 380px + 1 1 220px): abaixo disso o canhoto não cabe. Pelo
- * viewport não dá: com a nav de 236px e os respiros, o cartão só chega a 600px num viewport ~988px.
- * Container query: o wrapper é o container, a camada de dentro troca a direção.
+ * Vertical que vira horizontal (o canhoto desce) quando o PRÓPRIO cartão é mais estreito que o
+ * breakpoint, só com classes. Container query: o wrapper é o container, a camada de dentro troca a
+ * direção. Pelo viewport não dá: com a nav de 236px e os respiros, a largura do cartão não segue a
+ * da janela.
+ * - 600px = bases do Detalhe (3 1 380px + 1 1 220px).
+ * - 744px = bases do cartão de erro (ErrorPage: 400 + 200 em content-box, com respiros 40/32 dos
+ *   lados = 480 + 264).
+ * Dois conjuntos escritos por extenso: o Tailwind só gera as classes que encontra literais no código.
  */
-const RESPONSIVE = {
-  wrapper: 'flex flex-col @min-[600px]:flex-row',
-  head: 'tk-t rounded-tl-(--tk-radius) rounded-tr-(--tk-radius) @min-[600px]:tk-l @min-[600px]:rounded-tr-none @min-[600px]:rounded-bl-(--tk-radius)',
-  stub: 'tk-b rounded-br-(--tk-radius) rounded-bl-(--tk-radius) @min-[600px]:tk-r @min-[600px]:justify-center @min-[600px]:rounded-bl-none @min-[600px]:rounded-tr-(--tk-radius)',
+export type TicketBreakpoint = 600 | 744;
+
+const RESPONSIVE: Record<
+  TicketBreakpoint,
+  {
+    wrapper: string;
+    head: string;
+    stub: string;
+    split: { head: string; stub: string };
+    hideAtWide: string;
+    showAtWide: string;
+  }
+> = {
+  600: {
+    wrapper: 'flex flex-col @min-[600px]:flex-row',
+    head: 'tk-t rounded-tl-(--tk-radius) rounded-tr-(--tk-radius) @min-[600px]:tk-l @min-[600px]:rounded-tr-none @min-[600px]:rounded-bl-(--tk-radius)',
+    stub: 'tk-b rounded-br-(--tk-radius) rounded-bl-(--tk-radius) @min-[600px]:tk-r @min-[600px]:justify-center @min-[600px]:rounded-bl-none @min-[600px]:rounded-tr-(--tk-radius)',
+    split: { head: '@min-[600px]:flex-[3_1_0%]', stub: '@min-[600px]:flex-[1_1_0%]' },
+    hideAtWide: '@min-[600px]:hidden',
+    showAtWide: 'hidden @min-[600px]:block',
+  },
+  744: {
+    wrapper: 'flex flex-col @min-[744px]:flex-row',
+    head: 'tk-t rounded-tl-(--tk-radius) rounded-tr-(--tk-radius) @min-[744px]:tk-l @min-[744px]:rounded-tr-none @min-[744px]:rounded-bl-(--tk-radius)',
+    stub: 'tk-b rounded-br-(--tk-radius) rounded-bl-(--tk-radius) @min-[744px]:tk-r @min-[744px]:justify-center @min-[744px]:rounded-bl-none @min-[744px]:rounded-tr-(--tk-radius)',
+    split: { head: '@min-[744px]:flex-[3_1_0%]', stub: '@min-[744px]:flex-[1_1_0%]' },
+    hideAtWide: '@min-[744px]:hidden',
+    showAtWide: 'hidden @min-[744px]:block',
+  },
 };
 
-const SPLIT = {
-  vertical: { head: 'flex-[3_1_0%]', stub: 'flex-[1_1_0%]' },
-  responsive: { head: '@min-[600px]:flex-[3_1_0%]', stub: '@min-[600px]:flex-[1_1_0%]' },
-};
+const VERTICAL_SPLIT = { head: 'flex-[3_1_0%]', stub: 'flex-[1_1_0%]' };
 
 type TicketCardProps = Omit<HTMLAttributes<HTMLElement>, 'children'> & {
   orientation: 'horizontal' | 'vertical';
   /**
-   * Só para `vertical`: com menos de 600px de largura do cartão (container query, não viewport)
+   * Só para `vertical`: abaixo de `breakpoint` de largura do cartão (container query, não viewport)
    * o canhoto desce e o cartão fica horizontal. O wrapper vira `@container` (inline-size): sua
    * largura passa a vir do pai, não do conteúdo.
    */
   responsive?: boolean;
+  /** Largura do cartão (px) a partir da qual o responsivo fica vertical. Detalhe 600, erro 744. */
+  breakpoint?: TicketBreakpoint;
   /** Raio dos cantos externos (px). Detalhe e Home 18, erro 20, resumo da Nova reserva 16. */
   radius?: number;
   /** Raio do vão semicircular do picote (px). */
@@ -64,8 +92,8 @@ type TicketCardProps = Omit<HTMLAttributes<HTMLElement>, 'children'> & {
   stub: ReactNode;
   /**
    * Flex e paddings das metades; substituem a proporção padrão 3:1 do vertical. No responsivo,
-   * use a mesma variante de container (ex.: ErrorPage "@min-[600px]:flex-[3_1_400px]" e
-   * "@min-[600px]:flex-[1_1_200px]").
+   * use a mesma variante de container do `breakpoint` (ex.: ErrorTicket, com 744,
+   * "@min-[744px]:flex-[3_1_480px]" e "@min-[744px]:flex-[1_1_264px]").
    */
   headClassName?: string;
   stubClassName?: string;
@@ -80,6 +108,7 @@ type TicketCardProps = Omit<HTMLAttributes<HTMLElement>, 'children'> & {
 export function TicketCard({
   orientation,
   responsive = false,
+  breakpoint = 600,
   radius = 18,
   notchRadius = 10,
   shadow,
@@ -93,12 +122,12 @@ export function TicketCard({
   style,
   ...rest
 }: TicketCardProps) {
-  const layout = orientation === 'horizontal' ? HORIZONTAL : responsive ? RESPONSIVE : VERTICAL;
+  const wide = RESPONSIVE[breakpoint];
+  const layout = orientation === 'horizontal' ? HORIZONTAL : responsive ? wide : VERTICAL;
   const showHorizontalLine = orientation === 'horizontal' || responsive;
   const showVerticalLine = orientation === 'vertical';
   // Proporção do Detalhe (3:1) quando o chamador não define o flex das metades.
-  const split =
-    orientation === 'horizontal' ? undefined : responsive ? SPLIT.responsive : SPLIT.vertical;
+  const split = orientation === 'horizontal' ? undefined : responsive ? wide.split : VERTICAL_SPLIT;
   const headFlex = headClassName ?? split?.head;
   const stubFlex = stubClassName ?? split?.stub;
 
@@ -130,7 +159,7 @@ export function TicketCard({
               data-perforation="horizontal"
               className={cx(
                 'mx-(--tk-inset) border-t-2 border-dashed border-border',
-                responsive && '@min-[600px]:hidden',
+                responsive && wide.hideAtWide,
               )}
             />
           )}
@@ -140,7 +169,7 @@ export function TicketCard({
               data-perforation="vertical"
               className={cx(
                 'absolute top-4 bottom-4 -left-px border-l-2 border-dashed border-border',
-                responsive && 'hidden @min-[600px]:block',
+                responsive && wide.showAtWide,
               )}
             />
           )}

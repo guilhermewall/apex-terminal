@@ -4,7 +4,12 @@ import { TicketCard } from '@/components/reservations/ticket-card';
 import { cx } from '@/components/ui/cx';
 import { RetryButton, RetryStatus } from './retry';
 
-export type ErrorKind = '404' | '403' | 'network';
+/**
+ * 404, 403 e rede são os do tweak `tipo` do protótipo. `error` é o erro genérico dos error
+ * boundaries: o protótipo não o desenha, então usa o mesmo cartão com texto neutro (sem afirmar
+ * que a API caiu, o que o boundary não tem como saber).
+ */
+export type ErrorKind = '404' | '403' | 'network' | 'error';
 
 /**
  * Ações da tela de erro. Viram dados (e não nós prontos) porque cada uma aparece duas vezes com
@@ -69,6 +74,14 @@ const COPY: Record<ErrorKind, Copy> = {
     icon: 'M2 8.5a15 15 0 0 1 20 0M5.5 12a10 10 0 0 1 13 0M9 15.5a5 5 0 0 1 6 0M12 19h.01M3 3l18 18',
     iconColors: 'bg-status-cancelled-bg text-status-cancelled-fg',
   },
+  error: {
+    code: '500',
+    title: 'Algo deu errado',
+    body: 'Não foi possível mostrar esta tela. Nada foi alterado nas suas reservas. Tente de novo em alguns segundos.',
+    metaLabel: 'Pedido',
+    icon: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8v5M12 16h.01',
+    iconColors: 'bg-status-cancelled-bg text-status-cancelled-fg',
+  },
 };
 
 type Layout = 'inline' | 'stacked';
@@ -128,7 +141,7 @@ function ErrorActions({ actions, layout }: { actions: ErrorAction[]; layout: Lay
  * design-tokens v3.1/v3.3): faixa navy com "‹ Reservas", cartão subindo sobre ela com ícone em
  * quadrado colorido, título, texto e ações; o canhoto traz o código grande e o que foi pedido em
  * Geist Mono. O cartão é o TicketCard vertical que vira horizontal (canhoto embaixo) quando ele
- * mesmo tem menos de 600px. No celular as ações e o aviso de nova tentativa saem do cartão e vão
+ * mesmo tem menos de 744px. No celular as ações e o aviso de nova tentativa saem do cartão e vão
  * para o pé da tela, como no MobileError.
  *
  * Fica dentro do `<main>` de quem chama (shell autenticado ou página avulsa).
@@ -150,7 +163,7 @@ export function ErrorTicket({
   backHref?: string;
 }) {
   const copy = COPY[kind];
-  const retryNote = kind === 'network';
+  const retryNote = kind === 'network' || kind === 'error';
 
   return (
     <div className="flex flex-1 flex-col">
@@ -175,17 +188,19 @@ export function ErrorTicket({
       </div>
 
       <div className="relative mx-4 -mt-[120px] md:mx-0 md:-mt-[140px] md:max-w-[1000px] md:px-12 md:pb-12">
-        {/* Bases 480/264: as 400/200 do protótipo são content-box (+ respiros 40/32 dos lados). */}
+        {/* Bases 480/264: as 400/200 do protótipo são content-box (+ respiros 40/32 dos lados);
+            somadas, 744px: abaixo disso o protótipo quebra a linha e o canhoto desce. */}
         <TicketCard
           as="section"
           role="alert"
           aria-labelledby={titleId}
           orientation="vertical"
           responsive
+          breakpoint={744}
           radius={20}
           shadow="raised"
-          headClassName="@min-[600px]:flex-[3_1_480px]"
-          stubClassName="@min-[600px]:flex-[1_1_264px]"
+          headClassName="@min-[744px]:flex-[3_1_480px]"
+          stubClassName="@min-[744px]:flex-[1_1_264px]"
           head={
             <div className="flex flex-col gap-3 px-[22px] pt-6 pb-5 md:gap-4 md:px-10 md:py-9">
               <span
@@ -226,21 +241,21 @@ export function ErrorTicket({
             </div>
           }
           stub={
-            <div className="flex justify-between gap-3 px-[22px] pt-3.5 pb-5 md:@max-[600px]:px-10 @min-[600px]:flex-col @min-[600px]:justify-center @min-[600px]:gap-[18px] @min-[600px]:px-8 @min-[600px]:py-9">
-              <div className="flex flex-col gap-0.5 @min-[600px]:gap-1">
-                <span className="text-xs/[normal] text-ink-secondary @min-[600px]:text-[13px]/[normal]">
+            <div className="flex justify-between gap-3 px-[22px] pt-3.5 pb-5 md:@max-[744px]:px-10 @min-[744px]:flex-col @min-[744px]:justify-center @min-[744px]:gap-[18px] @min-[744px]:px-8 @min-[744px]:py-9">
+              <div className="flex flex-col gap-0.5 @min-[744px]:gap-1">
+                <span className="text-xs/[normal] text-ink-secondary @min-[744px]:text-[13px]/[normal]">
                   Código
                 </span>
-                <span className="text-[30px] leading-none font-bold tracking-[-0.04em] text-navy tabular-nums @min-[600px]:text-[44px]">
+                <span className="text-[30px] leading-none font-bold tracking-[-0.04em] text-navy tabular-nums @min-[744px]:text-[44px]">
                   {copy.code}
                 </span>
               </div>
               {requested !== undefined && (
-                <div className="flex min-w-0 flex-col items-end gap-0.5 @min-[600px]:items-start @min-[600px]:gap-1">
-                  <span className="text-xs/[normal] text-ink-secondary @min-[600px]:text-[13px]/[normal]">
+                <div className="flex min-w-0 flex-col items-end gap-0.5 @min-[744px]:items-start @min-[744px]:gap-1">
+                  <span className="text-xs/[normal] text-ink-secondary @min-[744px]:text-[13px]/[normal]">
                     {copy.metaLabel}
                   </span>
-                  <span className="font-mono text-sm/[normal] [overflow-wrap:anywhere] text-right @min-[600px]:text-left @min-[600px]:text-[15px]/[normal]">
+                  <span className="font-mono text-sm/[normal] [overflow-wrap:anywhere] text-right @min-[744px]:text-left @min-[744px]:text-[15px]/[normal]">
                     {requested}
                   </span>
                 </div>

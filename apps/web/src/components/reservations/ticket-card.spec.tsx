@@ -88,6 +88,37 @@ describe('TicketCard', () => {
     }
   });
 
+  it('breakpoint 744 (cartão de erro): todas as trocas usam @min-[744px], nenhuma @min-[600px]', () => {
+    render(
+      <TicketCard
+        aria-label="Cartão"
+        orientation="vertical"
+        responsive
+        breakpoint={744}
+        shadow="raised"
+        head={<p>cabeça</p>}
+        stub={<p>canhoto</p>}
+      />,
+    );
+    const card = screen.getByLabelText('Cartão');
+    const { head, stub } = halves(card);
+    const layout = head.parentElement as HTMLElement;
+    expect(layout.classList).toContain('@min-[744px]:flex-row');
+    expect(head.classList).toContain('@min-[744px]:tk-l');
+    expect(head.classList).toContain('@min-[744px]:flex-[3_1_0%]');
+    expect(stub.classList).toContain('@min-[744px]:tk-r');
+    expect(stub.classList).toContain('@min-[744px]:flex-[1_1_0%]');
+    expect(stub.querySelector('[data-perforation="horizontal"]')?.classList).toContain(
+      '@min-[744px]:hidden',
+    );
+    expect(stub.querySelector('[data-perforation="vertical"]')?.classList).toContain(
+      '@min-[744px]:block',
+    );
+    for (const el of [layout, head, stub, ...stub.querySelectorAll('[data-perforation]')]) {
+      expect([...el.classList].some((c) => c.includes('@min-[600px]'))).toBe(false);
+    }
+  });
+
   it('sem responsive, horizontal e vertical não viram container (largura segue o conteúdo)', () => {
     render(
       <TicketCard

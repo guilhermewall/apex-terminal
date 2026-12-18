@@ -83,4 +83,26 @@ describe('ErrorTicket', () => {
     render(<ErrorTicket kind="404" actions={[back]} />);
     expect(screen.getByRole('link', { name: 'Reservas' })).toHaveAttribute('href', '/reservations');
   });
+
+  it('troca de orientação nos 744px do próprio cartão (480 + 264 do protótipo), não nos 600', () => {
+    render(<ErrorTicket kind="404" requested="APX-ZZ99" actions={[back]} />);
+    const card = screen.getByRole('alert');
+    const all = [card, ...card.querySelectorAll('*')].flatMap((el) => [...el.classList]);
+    expect(all.some((c) => c.includes('@min-[600px]') || c.includes('@max-[600px]'))).toBe(false);
+    const head = card.querySelector('[data-ticket-half="head"]') as HTMLElement;
+    const stub = card.querySelector('[data-ticket-half="stub"]') as HTMLElement;
+    expect(head.parentElement!.classList).toContain('@min-[744px]:flex-row');
+    expect(head.classList).toContain('@min-[744px]:flex-[3_1_480px]');
+    expect(stub.classList).toContain('@min-[744px]:flex-[1_1_264px]');
+    expect(all).toContain('@min-[744px]:text-[44px]');
+  });
+
+  it('erro genérico: não fala de rede; código 500, título "Algo deu errado"', () => {
+    render(<ErrorTicket kind="error" requested="GET /reservations" actions={[back]} />);
+    const card = screen.getByRole('alert');
+    expect(card).toHaveAccessibleName('Algo deu errado');
+    expect(card).not.toHaveTextContent('A API não respondeu');
+    expect(within(card).getByText('500')).toBeInTheDocument();
+    expect(within(card).getByText('Pedido')).toBeInTheDocument();
+  });
 });
