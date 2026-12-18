@@ -3,6 +3,7 @@ import {
   SlotBoardReader,
   type SlotBoardRawRow,
 } from '@/modules/slots/domain/slot/application/repositories/slot-board.reader';
+import { compareResources } from '@/modules/slots/domain/slot/enterprise/services/compare-resources';
 import type { InMemoryReservationsRepository } from './in-memory-reservations.repository';
 import type { InMemoryResourcesRepository } from './in-memory-resources.repository';
 import type { InMemorySlotsRepository } from './in-memory-slots.repository';
@@ -26,25 +27,23 @@ export class InMemorySlotBoardReader extends SlotBoardReader {
       this.resources.list(),
     ]);
 
-    return [...resources]
-      .sort((a, b) => a.type.localeCompare(b.type) || a.name.localeCompare(b.name, 'pt-BR'))
-      .map((resource) => ({
-        resource,
-        slots: slots
-          .filter(
-            (s) =>
-              !s.isRemoved &&
-              s.resourceId.equals(resource.id) &&
-              s.window.startsAt >= start &&
-              s.window.startsAt < end,
-          )
-          .sort((a, b) => a.window.startsAt.getTime() - b.window.startsAt.getTime())
-          .map((slot) => ({
-            slot,
-            reservations: reservations
-              .filter((r) => r.slotId === slot.id.toString())
-              .map((r) => ({ id: r.id.toString(), status: r.status })),
-          })),
-      }));
+    return [...resources].sort(compareResources).map((resource) => ({
+      resource,
+      slots: slots
+        .filter(
+          (s) =>
+            !s.isRemoved &&
+            s.resourceId.equals(resource.id) &&
+            s.window.startsAt >= start &&
+            s.window.startsAt < end,
+        )
+        .sort((a, b) => a.window.startsAt.getTime() - b.window.startsAt.getTime())
+        .map((slot) => ({
+          slot,
+          reservations: reservations
+            .filter((r) => r.slotId === slot.id.toString())
+            .map((r) => ({ id: r.id.toString(), status: r.status })),
+        })),
+    }));
   }
 }

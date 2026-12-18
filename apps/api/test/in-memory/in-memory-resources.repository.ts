@@ -1,5 +1,6 @@
 import type { ResourceType } from '@apex/contracts';
 import { ResourcesRepository } from '@/modules/slots/domain/slot/application/repositories/resources.repository';
+import { compareResources } from '@/modules/slots/domain/slot/enterprise/services/compare-resources';
 import type { Resource } from '@/modules/slots/domain/slot/enterprise/entities/resource';
 
 export class InMemoryResourcesRepository extends ResourcesRepository {
@@ -14,6 +15,6 @@ export class InMemoryResourcesRepository extends ResourcesRepository {
   }
 
   async list(filter?: { type?: ResourceType }): Promise<Resource[]> {
-    return this.items.filter((r) => !filter?.type || r.type === filter.type);
+    return this.items.filter((r) => !filter?.type || r.type === filter.type).sort(compareResources);
   }
 }

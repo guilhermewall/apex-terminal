@@ -1,0 +1,67 @@
+import { describe, expect, it } from 'vitest';
+import { isOccupantViolation, isSlotOverlapViolation } from './prisma-errors';
+
+const prismaUnknown = (message: string) =>
+  Object.assign(new Error(message), { name: 'PrismaClientUnknownRequestError' });
+
+describe('isSlotOverlapViolation', () => {
+  it('reconhece pelo nome da constraint na mensagem (PrismaClientUnknownRequestError)', () => {
+    const error = prismaUnknown(
+      'Error occurred during query execution: PostgresError { code: "23P01", message: "conflicting key value violates exclusion constraint \\"slot_no_overlap\\"" }',
+    );
+    expect(isSlotOverlapViolation(error)).toBe(true);
+  });
+
+  it('reconhece só pelo SQLSTATE 23P01 na mensagem', () => {
+    expect(isSlotOverlapViolation(prismaUnknown('PostgresError { code: "23P01" }'))).toBe(true);
+  });
+
+  it('reconhece SQLSTATE em meta.code ou code (outros caminhos do Prisma)', () => {
+    expect(isSlotOverlapViolation({ code: 'P2010', meta: { code: '23P01' }, message: 'x' })).toBe(
+      true,
+    );
+    expect(isSlotOverlapViolation({ code: '23P01', message: 'x' })).toBe(true);
+  });
+
+  it('reconhece a constraint pelo cause (erro embrulhado)', () => {
+    expect(isSlotOverlapViolation({ message: 'falhou', cause: new Error('slot_no_overlap') })).toBe(
+      true,
+    );
+  });
+
+  it('não confunde outros erros', () => {
+    expect(isSlotOverlapViolation(new Error('boom'))).toBe(false);
+    expect(isSlotOverlapViolation({ code: 'P2002', meta: { target: ['code'] } })).toBe(false);
+    expect(isSlotOverlapViolation(null)).toBe(false);
+    expect(isSlotOverlapViolation(undefined)).toBe(false);
+    expect(isSlotOverlapViolation('slot_no_overlap')).toBe(false);
+  });
+});
+
+describe('isOccupantViolation', () => {
+  it('reconhece P2002 com target slotId (índice parcial da R1)', () => {
+    expect(isOccupantViolation({ code: 'P2002', meta: { target: ['slotId'] } })).toBe(true);
+  });
+
+  it('reconhece P2002 pelo nome do índice, em array ou string', () => {
+    expect(
+      isOccupantViolation({ code: 'P2002', meta: { target: 'reservation_one_occupant_per_slot' } }),
+    ).toBe(true);
+    expect(
+      isOccupantViolation({
+        code: 'P2002',
+        meta: { target: ['reservation_one_occupant_per_slot'] },
+      }),
+    ).toBe(true);
+  });
+
+  it('P2002 em outra unique (código) não conta', () => {
+    expect(isOccupantViolation({ code: 'P2002', meta: { target: ['code'] } })).toBe(false);
+  });
+
+  it('exige o código P2002', () => {
+    expect(isOccupantViolation({ code: 'P2003', meta: { target: ['slotId'] } })).toBe(false);
+    expect(isOccupantViolation(new Error('slotId'))).toBe(false);
+    expect(isOccupantViolation(null)).toBe(false);
+  });
+});

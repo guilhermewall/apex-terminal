@@ -28,6 +28,14 @@ export class TimeWindow {
     return right(new TimeWindow(new Date(startsAt), new Date(endsAt)));
   }
 
+  /**
+   * Reidratação a partir da persistência: não revalida. O banco já garante `endsAt > startsAt`
+   * (CHECK slot_window_valid), então reconstruir uma linha nunca deve ser recusado.
+   */
+  static restore(startsAt: Date, endsAt: Date): TimeWindow {
+    return new TimeWindow(new Date(startsAt), new Date(endsAt));
+  }
+
   overlaps(other: TimeWindow): boolean {
     return this._startsAt < other._endsAt && other._startsAt < this._endsAt;
   }

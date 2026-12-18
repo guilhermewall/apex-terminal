@@ -1,0 +1,54 @@
+/**
+ * Detecção de violações de constraint do banco, por duck typing (não por `instanceof`):
+ * o Prisma entrega o mesmo erro com classes e campos diferentes conforme o caminho
+ * (query tipada, `$queryRaw`, dentro ou fora de `$transaction`), e assim os testes unitários
+ * usam objetos sintéticos.
+ */
+
+const OVERLAP_CONSTRAINT = 'slot_no_overlap';
+const EXCLUSION_VIOLATION = '23P01';
+const OCCUPANT_INDEX = 'reservation_one_occupant_per_slot';
+
+type ErrorLike = { code?: unknown; message?: unknown; meta?: unknown; cause?: unknown };
+
+function asErrorLike(error: unknown): ErrorLike | null {
+  return typeof error === 'object' && error !== null ? (error as ErrorLike) : null;
+}
+
+/** Textos onde o Prisma pode carregar o nome da constraint ou o SQLSTATE. */
+function evidence(error: ErrorLike): string[] {
+  const texts: string[] = [];
+  if (typeof error.message === 'string') texts.push(error.message);
+  if (typeof error.code === 'string') texts.push(error.code);
+  const meta = error.meta;
+  if (typeof meta === 'object' && meta !== null) texts.push(JSON.stringify(meta));
+  return texts;
+}
+
+/**
+ * R10: exclusion constraint `slot_no_overlap` (SQLSTATE 23P01). Não chega com um `code` do
+ * Prisma (vem como PrismaClientUnknownRequestError, com o SQLSTATE e o nome da constraint
+ * dentro da mensagem), por isso procuramos as duas coisas.
+ */
+export function isSlotOverlapViolation(error: unknown): boolean {
+  const like = asErrorLike(error);
+  if (!like) return false;
+  const texts = evidence(like);
+  const cause = asErrorLike(like.cause);
+  if (cause) texts.push(...evidence(cause));
+  return texts.some((t) => t.includes(OVERLAP_CONSTRAINT) || t.includes(EXCLUSION_VIOLATION));
+}
+
+/**
+ * R1: índice único parcial `reservation_one_occupant_per_slot`. O Prisma reporta P2002 com
+ * `meta.target = ['slotId']` (as colunas do índice, não o nome dele). Qualquer outra unique
+ * (ex.: `code`) tem outro target e não pode ser confundida com "slot já reservado".
+ */
+export function isOccupantViolation(error: unknown): boolean {
+  const like = asErrorLike(error);
+  if (!like || like.code !== 'P2002') return false;
+  const meta = typeof like.meta === 'object' && like.meta !== null ? like.meta : null;
+  const target = (meta as { target?: unknown } | null)?.target;
+  const targets = Array.isArray(target) ? target : [target];
+  return targets.some((t) => t === 'slotId' || t === OCCUPANT_INDEX);
+}

@@ -4,6 +4,7 @@ import {
   type FreeSlotsQuery,
   SlotAvailabilityReader,
 } from '@/modules/slots/domain/slot/application/repositories/slot-availability.reader';
+import { compareNamesPtBr } from '@/modules/slots/domain/slot/enterprise/services/compare-resources';
 import type { InMemoryReservationsRepository } from './in-memory-reservations.repository';
 import type { InMemoryResourcesRepository } from './in-memory-resources.repository';
 import type { InMemorySlotsRepository } from './in-memory-slots.repository';
@@ -52,7 +53,7 @@ export class InMemorySlotAvailabilityReader extends SlotAvailabilityReader {
     return items.sort(
       (a, b) =>
         a.slot.window.startsAt.getTime() - b.slot.window.startsAt.getTime() ||
-        a.resource.name.localeCompare(b.resource.name, 'pt-BR'),
+        compareNamesPtBr(a.resource.name, b.resource.name),
     );
   }
 }
