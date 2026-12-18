@@ -4,10 +4,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
  * Webhook de revalidação do cache público: quem chama é a API (http-web-cache-revalidator), e o
  * segredo no header é a autenticação. Sem checagem de mesma origem e sem cookies.
  */
-const SECRET = 'segredo-de-teste-0123456789';
+const SECRET = 's'.repeat(24);
 const { revalidateTag } = vi.hoisted(() => ({ revalidateTag: vi.fn() }));
 vi.mock('next/cache', () => ({ revalidateTag: (tag: string) => revalidateTag(tag) }));
-vi.mock('@/env', () => ({ env: { REVALIDATE_SECRET: 'segredo-de-teste-0123456789' } }));
+vi.mock('@/env', () => ({ env: { REVALIDATE_SECRET: 's'.repeat(24) } }));
 
 import { POST } from './route';
 import { config } from '@/middleware';

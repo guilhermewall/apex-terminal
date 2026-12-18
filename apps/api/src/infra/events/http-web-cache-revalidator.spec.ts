@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HttpWebCacheRevalidator } from './http-web-cache-revalidator';
 
 const WEB_URL = 'http://web.test';
-const SECRET = 'segredo-de-revalidacao-16';
+const SECRET = 's'.repeat(16);
 
 function okFetch() {
   return vi.fn<typeof fetch>(async () => new Response(null, { status: 200 }));
