@@ -51,11 +51,30 @@ function isRealCalendarDate(value: string): boolean {
   );
 }
 
-/** Dia no formato YYYY-MM-DD, interpretado em America/Sao_Paulo. Recusa datas inexistentes. */
+/**
+ * Anos aceitos num dia (`localDate`). Fora disso não há agenda real, e os extremos quebravam o
+ * banco: o dia seguinte de 9999-12-31 (fim da janela do dia em São Paulo) estoura o timestamp do
+ * Postgres e virava 500. Os parsers do web usam o mesmo `localDate`, então caem no padrão.
+ */
+export const LOCAL_DATE_YEARS = { min: 2000, max: 2099 } as const;
+
+/** true se o ano de AAAA-MM-DD está em LOCAL_DATE_YEARS. */
+export function isSupportedYear(value: string): boolean {
+  const year = Number(value.slice(0, 4));
+  return year >= LOCAL_DATE_YEARS.min && year <= LOCAL_DATE_YEARS.max;
+}
+
+/**
+ * Dia no formato YYYY-MM-DD, interpretado em America/Sao_Paulo. Recusa datas inexistentes e anos
+ * fora de LOCAL_DATE_YEARS.
+ */
 export const localDate = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/, { error: 'Use a data no formato AAAA-MM-DD.' })
-  .refine(isRealCalendarDate, { error: 'Informe uma data válida.' });
+  .refine(isRealCalendarDate, { error: 'Informe uma data válida.', abort: true })
+  .refine(isSupportedYear, {
+    error: `Informe uma data entre ${LOCAL_DATE_YEARS.min} e ${LOCAL_DATE_YEARS.max}.`,
+  });
 export type LocalDate = z.infer<typeof localDate>;
 
 export const uuid = z.uuid({ error: 'Identificador inválido.' });

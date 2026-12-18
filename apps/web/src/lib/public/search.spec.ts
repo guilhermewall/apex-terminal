@@ -40,6 +40,12 @@ describe('parsePublicSearch', () => {
     expect(parsePublicSearch({ pessoas: '30' }, NOW).people).toBe(30);
   });
 
+  it('data fora de 2000–2099 vira hoje (9999-12-31 derrubava a API com 500)', () => {
+    expect(parsePublicSearch({ data: '9999-12-31' }, NOW).date).toBe(TODAY);
+    expect(parsePublicSearch({ data: '2100-01-01' }, NOW).date).toBe(TODAY);
+    expect(parsePublicSearch({ data: '2099-12-31' }, NOW).date).toBe('2099-12-31');
+  });
+
   it('data passada vira hoje', () => {
     expect(parsePublicSearch({ data: '2020-01-01' }, NOW).date).toBe(TODAY);
     expect(parsePublicSearch({ data: '2026-12-16' }, NOW).date).toBe(TODAY);

@@ -20,9 +20,12 @@ describe('parseBoardQuery', () => {
     expect(parseBoardQuery({}, new Date('2026-12-18T02:30:00Z')).date).toBe('2026-12-17');
   });
 
-  it.each(['abc', '2026-02-30', '2026-13-01', '17/12/2026', ''])('date=%j vira hoje', (date) => {
-    expect(parseBoardQuery({ date }, now).date).toBe('2026-12-17');
-  });
+  it.each(['abc', '2026-02-30', '2026-13-01', '17/12/2026', '', '9999-12-31', '1999-12-31'])(
+    'date=%j vira hoje',
+    (date) => {
+      expect(parseBoardQuery({ date }, now).date).toBe('2026-12-17');
+    },
+  );
 
   it('date válida e slot UUID: seleção do slot', () => {
     expect(parseBoardQuery({ date: '2026-12-20', slot: SLOT }, now)).toEqual({

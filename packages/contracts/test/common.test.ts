@@ -4,6 +4,7 @@ import {
   errorResponseSchema,
   listReservationsQuery,
   listSlotsQuery,
+  LOCAL_DATE_YEARS,
   localDate,
   paginated,
   paginationQuery,
@@ -63,6 +64,23 @@ describe('localDate', () => {
   it('recusa formato fora de AAAA-MM-DD', () => {
     expect(localDate.safeParse('17/12/2026').success).toBe(false);
     expect(localDate.safeParse('2026-1-5').success).toBe(false);
+  });
+
+  it('só aceita anos de 2000 a 2099 (dia+1 de 9999-12-31 estoura o timestamp do Postgres)', () => {
+    expect(LOCAL_DATE_YEARS).toEqual({ min: 2000, max: 2099 });
+    for (const value of ['2000-01-01', '2099-12-31']) {
+      expect(localDate.safeParse(value).success, value).toBe(true);
+    }
+    for (const value of ['1999-12-31', '2100-01-01', '9999-12-31']) {
+      const result = localDate.safeParse(value);
+      expect(result.success, value).toBe(false);
+      if (!result.success) {
+        expect(result.error.issues[0]?.message).toBe('Informe uma data entre 2000 e 2099.');
+      }
+    }
+    expect(listSlotsQuery.safeParse({ date: '9999-12-31' }).success).toBe(false);
+    expect(slotBoardQuery.safeParse({ date: '9999-12-31' }).success).toBe(false);
+    expect(listReservationsQuery.safeParse({ date: '9999-12-31' }).success).toBe(false);
   });
 
   it('vale para os filtros de slots e do painel', () => {

@@ -523,11 +523,14 @@ describe('GET /reservations (lista, filtros, paginação)', () => {
     const byStatus = await http().get('/reservations?status=CONFIRMED').set('Authorization', token);
     const bySlot = await http().get(`/reservations?slotId=${late.id}`).set('Authorization', token);
     const badDate = await http().get('/reservations?date=2030-02-30').set('Authorization', token);
+    const farDate = await http().get('/reservations?date=9999-12-31').set('Authorization', token);
 
     expect(ids(byDate.body)).toEqual([inLate.id]);
     expect(ids(byStatus.body)).toEqual([inEarly.id]);
     expect(ids(bySlot.body)).toEqual([inLate.id]);
     expect(badDate.status).toBe(422);
+    expect(farDate.status).toBe(422);
+    expect(farDate.body.code).toBe('VALIDATION_ERROR');
   });
 
   it('isExpired é calculado com o relógio do servidor: PENDING com slot já iniciado', async () => {
