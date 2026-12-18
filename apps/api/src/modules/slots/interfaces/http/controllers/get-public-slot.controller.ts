@@ -9,7 +9,8 @@ import { ZodValidationPipe } from '@/infra/http/zod-validation.pipe';
 import { GetPublicSlotUseCase } from '@/modules/slots/domain/slot/application/use-cases/get-public-slot.use-case';
 import { SlotPresenter } from '../presenters/slot.presenter';
 
-// Não é validado como UUID: um id malformado é "slot não encontrado" (404), nunca 500 nem 422.
+// Não é validado como UUID: um id que não é UUID é "slot não encontrado" (404), nunca 500. Só um
+// id com mais de 100 caracteres é rejeitado antes da busca (422 VALIDATION_ERROR).
 const slotId = z.string().min(1, { error: 'Informe o slot.' }).max(100, {
   error: 'Identificador longo demais.',
 });
