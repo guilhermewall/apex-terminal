@@ -87,6 +87,8 @@ describe('Panel (card do desktop)', () => {
     const title = screen.getByRole('heading', { level: 2, name: 'Sala VIP Aurora' });
     expect(title).toHaveAttribute('id', 'panel-heading');
     expect(title).toHaveAttribute('tabindex', '-1');
+    // foco programático (R10): sem o anel padrão do navegador num título que não é controle
+    expect(title).toHaveClass('outline-none');
     expect(screen.getByText('Pendente')).toBeInTheDocument();
     expect(screen.getByText('15:00')).toBeInTheDocument();
     expect(screen.getByText('16:00')).toBeInTheDocument();
@@ -264,6 +266,7 @@ describe('Panel (card do desktop)', () => {
     const title = screen.getByRole('heading', { level: 2, name: 'Novo slot' });
     expect(title).toHaveAttribute('id', 'panel-heading');
     expect(title).toHaveAttribute('tabindex', '-1');
+    expect(title).toHaveClass('outline-none');
     expect(screen.getByText('Recurso e horário vêm do ponto clicado no mapa.')).toBeInTheDocument();
     expect(screen.getByLabelText('Recurso')).toHaveValue('Hangar 3');
     expect(screen.getByLabelText('Data')).toHaveValue('2026-12-17');

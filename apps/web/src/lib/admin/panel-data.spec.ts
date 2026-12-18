@@ -65,6 +65,36 @@ describe('loadPanel', () => {
     expect(apiFetch.mock.calls[0]![0]).toBe('/reservations/r1');
   });
 
+  it('cancelado (R12): lê a cancelada mais recente e mostra o resumo só leitura', async () => {
+    const cancelled = {
+      ...board,
+      resources: board.resources.map((entry) => ({
+        ...entry,
+        slots: entry.slots.map((s) =>
+          s.id === S_COMPLETED ? { ...s, status: 'CANCELLED' as const, reservationId: 'r7' } : s,
+        ),
+      })),
+    };
+    apiFetch.mockResolvedValue({
+      ...RESERVATION,
+      id: 'r7',
+      code: 'APX-8R6N',
+      status: 'CANCELLED',
+      partySize: 4,
+      passenger: { ...RESERVATION.passenger, fullName: 'Fernando Lobo' },
+    });
+    const model = await loadPanel({ kind: 'slot', slotId: S_COMPLETED }, cancelled, session, {
+      now,
+    });
+    expect(apiFetch.mock.calls[0]![0]).toBe('/reservations/r7');
+    expect(model).toMatchObject({
+      kind: 'readOnly',
+      header: { label: 'Cancelada', tone: 'cancelled' },
+      reservation: { passengerName: 'Fernando Lobo', pax: '4 pessoas', code: 'APX-8R6N' },
+      note: 'Reserva cancelada. O horário volta a aceitar pedidos.',
+    });
+  });
+
   it('slot com status de reserva mas sem reservationId: aviso legível, sem chamar a API', async () => {
     const odd = {
       ...board,

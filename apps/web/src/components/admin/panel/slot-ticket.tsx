@@ -26,7 +26,8 @@ export function PanelTitle({
     );
   }
   return (
-    <h2 id={PANEL_HEADING_ID.aside} tabIndex={-1} className={cx('m-0', className)}>
+    // Foco só programático (R10): sem o anel padrão do navegador (o latão global exclui -1).
+    <h2 id={PANEL_HEADING_ID.aside} tabIndex={-1} className={cx('m-0 outline-none', className)}>
       {children}
     </h2>
   );

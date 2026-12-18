@@ -225,6 +225,8 @@ describe('AdminSlotsPage', () => {
       loadPanel.mockResolvedValue(PENDING_PANEL);
       await renderPage({ slot: S_PENDING });
       const aside = screen.getByRole('complementary', { name: 'Detalhes da seleção' });
+      // o foco no título anuncia o painel (R10); a região viva leria o painel inteiro de novo
+      expect(aside).not.toHaveAttribute('aria-live');
       expect(
         within(aside).getByRole('heading', { level: 2, name: 'Sala VIP Aurora' }),
       ).toHaveAttribute('tabindex', '-1');

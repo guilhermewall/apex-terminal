@@ -119,6 +119,18 @@ describe('PanelSheet (celular)', () => {
     expect(push).toHaveBeenCalledWith(CLOSE_HREF, { scroll: false });
   });
 
+  it('toque no véu (fora da folha) fecha e faz push para o dia sem seleção', async () => {
+    const user = userEvent.setup();
+    renderSheet(PENDING);
+    const dialog = screen.getByRole('dialog');
+    const veil = dialog.parentElement!;
+    expect(veil).not.toBe(dialog);
+    await user.pointer({ keys: '[MouseLeft]', target: veil });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(push).toHaveBeenCalledTimes(1);
+    expect(push).toHaveBeenCalledWith(CLOSE_HREF, { scroll: false });
+  });
+
   it('novo slot na folha: "Novo slot" é o nome do diálogo, sem a frase do desktop', () => {
     renderSheet(NEW);
     expect(screen.getByRole('dialog', { name: 'Novo slot' })).toBeInTheDocument();

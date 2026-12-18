@@ -182,8 +182,8 @@ async function DesktopData({ view, panel, selection }: RegionProps) {
         {view.focus && <SlotList focus={view.focus} dayShort={view.dayShort} />}
       </div>
       {/* Painel contextual: novo slot, livre, pendente, reserva, só leitura (AdminSlots :126-205). */}
+      {/* Sem aria-live: a região remonta a cada resposta e o foco no título já anuncia o painel. */}
       <aside
-        aria-live="polite"
         aria-label="Detalhes da seleção"
         className="min-w-0 flex-[2_1_320px] drop-shadow-ticket"
       >
