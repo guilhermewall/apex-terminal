@@ -9,8 +9,8 @@ function Controlled({ initial, max, min }: { initial: number; max: number; min?:
   return <PeopleStepper name="peopleCount" value={value} onChange={setValue} min={min} max={max} />;
 }
 
-const dec = () => screen.getByRole('button', { name: 'Diminuir pessoas' });
-const inc = () => screen.getByRole('button', { name: 'Aumentar pessoas' });
+const dec = () => screen.getByRole('button', { name: 'Menos uma pessoa' });
+const inc = () => screen.getByRole('button', { name: 'Mais uma pessoa' });
 
 describe('PeopleStepper', () => {
   it('sobe e desce pelos botões e o input oculto carrega o valor', async () => {
@@ -25,7 +25,7 @@ describe('PeopleStepper', () => {
     expect(hidden).toHaveValue('2');
   });
 
-  it('não desce de min e desabilita "Diminuir" no limite', async () => {
+  it('não desce de min e desabilita "Menos uma pessoa" no limite', async () => {
     const user = userEvent.setup();
     render(<Controlled initial={2} min={1} max={12} />);
     await user.click(dec());
@@ -35,7 +35,7 @@ describe('PeopleStepper', () => {
     expect(inc()).toBeEnabled();
   });
 
-  it('não passa de max e desabilita "Aumentar" no limite', async () => {
+  it('não passa de max e desabilita "Mais uma pessoa" no limite', async () => {
     const user = userEvent.setup();
     render(<Controlled initial={5} max={6} />);
     await user.click(inc());

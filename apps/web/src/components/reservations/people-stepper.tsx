@@ -99,7 +99,7 @@ export function PeopleStepper({
           <button
             ref={decRef}
             type="button"
-            aria-label="Diminuir pessoas"
+            aria-label="Menos uma pessoa"
             disabled={!canDec}
             onClick={() => step(-1)}
             className={button}
@@ -125,7 +125,7 @@ export function PeopleStepper({
           <button
             ref={incRef}
             type="button"
-            aria-label="Aumentar pessoas"
+            aria-label="Mais uma pessoa"
             disabled={!canInc}
             onClick={() => step(1)}
             className={button}
