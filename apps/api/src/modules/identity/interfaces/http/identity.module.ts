@@ -83,5 +83,6 @@ const SESSION_OPTIONS = Symbol('SESSION_OPTIONS');
       useFactory: (users: UsersRepository) => new GetCurrentUserUseCase(users),
     },
   ],
+  exports: [UsersRepository, RefreshTokensRepository],
 })
 export class IdentityModule {}

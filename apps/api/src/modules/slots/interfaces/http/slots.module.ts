@@ -90,5 +90,14 @@ import { RemoveSlotController } from './controllers/remove-slot.controller';
         new RemoveSlotUseCase(...deps),
     },
   ],
+  // Portas ligadas ao Prisma uma única vez aqui; o módulo de reservas importa SlotsModule
+  // em vez de religar (e instanciar de novo) os mesmos repositórios.
+  exports: [
+    ResourcesRepository,
+    SlotsRepository,
+    SlotAvailabilityReader,
+    SlotBoardReader,
+    SlotReservationsCounter,
+  ],
 })
 export class SlotsModule {}

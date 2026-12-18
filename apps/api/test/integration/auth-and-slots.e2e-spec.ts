@@ -7,8 +7,16 @@ import {
 } from '@apex/contracts';
 import type { INestApplication } from '@nestjs/common';
 import type { Resource, User } from '@prisma/client';
+import { Injectable, Module } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { AppModule } from '@/app.module';
+import { UsersRepository } from '@/modules/identity/domain/user/application/repositories/users.repository';
+import { IdentityModule } from '@/modules/identity/interfaces/http/identity.module';
+import { ResourcesRepository } from '@/modules/slots/domain/slot/application/repositories/resources.repository';
+import { SlotsRepository } from '@/modules/slots/domain/slot/application/repositories/slots.repository';
+import { SlotsModule } from '@/modules/slots/interfaces/http/slots.module';
 import { PrismaService } from '@/infra/database/prisma.service';
 import { accessTokenFor } from './helpers/access-token';
 import { createTestApp } from './helpers/create-test-app';
@@ -152,36 +160,6 @@ describe('auth', () => {
     expect(empty.body.code).toBe('VALIDATION_ERROR');
   });
 
-  it('logout dá 200, revoga a família e o refresh seguinte dá 401', async () => {
-    const user = await seedLoginUser(prisma);
-    const session = (await login(user.email)).body;
-    const auth = `Bearer ${session.accessToken}`;
-
-    const out = await http()
-      .post('/auth/logout')
-      .set('Authorization', auth)
-      .send({ refreshToken: session.refreshToken });
-    expect(out.status).toBe(200);
-
-    const after = await http().post('/auth/refresh').send({ refreshToken: session.refreshToken });
-    expect(after.status).toBe(401);
-    expect(after.body.code).toBe('INVALID_REFRESH_TOKEN');
-  });
-
-  it('logout é idempotente: token desconhecido também dá 200; sem Bearer dá 401', async () => {
-    const user = await seedLoginUser(prisma);
-
-    const unknown = await http()
-      .post('/auth/logout')
-      .set('Authorization', await bearer(user))
-      .send({ refreshToken: 'nunca-emitido' });
-    expect(unknown.status).toBe(200);
-
-    const anonymous = await http().post('/auth/logout').send({ refreshToken: 'x' });
-    expect(anonymous.status).toBe(401);
-    expect(anonymous.body.code).toBe('UNAUTHENTICATED');
-  });
-
   it('GET /auth/me devolve o usuário atual; sem token dá 401 UNAUTHENTICATED', async () => {
     const user = await seedUser(prisma, { role: 'VIEWER', name: 'Vera Viewer' });
 
@@ -209,6 +187,57 @@ describe('auth', () => {
       .set('Authorization', await bearer(ghost as User));
     expect(res.status).toBe(401);
     expect(res.body.code).toBe('UNAUTHENTICATED');
+  });
+});
+
+describe('logout (público, credencial é o refresh token)', () => {
+  // App própria: o limite por IP de /auth/refresh e /auth/logout é por instância.
+  let own: INestApplication;
+  const api = () => request(own.getHttpServer());
+  const signIn = (email: string) =>
+    api().post('/auth/login').send({ email, password: SEED_PASSWORD });
+  beforeAll(async () => {
+    own = await createTestApp();
+  });
+  afterAll(async () => {
+    await own.close();
+  });
+
+  it('logout sem access token (só o refresh no corpo) dá 200 e revoga a família inteira', async () => {
+    const user = await seedLoginUser(prisma);
+    const first = (await signIn(user.email)).body;
+    const child = (await api().post('/auth/refresh').send({ refreshToken: first.refreshToken }))
+      .body;
+
+    const out = await api().post('/auth/logout').send({ refreshToken: child.refreshToken });
+    expect(out.status).toBe(200);
+
+    for (const refreshToken of [child.refreshToken, first.refreshToken]) {
+      const after = await api().post('/auth/refresh').send({ refreshToken });
+      expect(after.status).toBe(401);
+      expect(after.body.code).toBe('INVALID_REFRESH_TOKEN');
+    }
+  });
+
+  it('logout com access token expirado ou lixo no Authorization também funciona', async () => {
+    const user = await seedLoginUser(prisma);
+    const session = (await signIn(user.email)).body;
+    const out = await api()
+      .post('/auth/logout')
+      .set('Authorization', 'Bearer lixo.total.aqui')
+      .send({ refreshToken: session.refreshToken });
+    expect(out.status).toBe(200);
+    const after = await api().post('/auth/refresh').send({ refreshToken: session.refreshToken });
+    expect(after.status).toBe(401);
+  });
+
+  it('logout é idempotente: token inexistente ou lixo dá 200; corpo vazio dá 422', async () => {
+    for (const refreshToken of ['nunca-emitido', 'x'.repeat(500)]) {
+      const res = await api().post('/auth/logout').send({ refreshToken });
+      expect(res.status).toBe(200);
+    }
+    const empty = await api().post('/auth/logout').send({});
+    expect(empty.status).toBe(422);
   });
 });
 
@@ -247,6 +276,34 @@ describe('rate limit do login', () => {
           .post('/auth/login')
           .send({ email: 'Alvo@Apex.dev', password: 'Senha@Errada1' });
       for (let n = 1; n <= 5; n += 1) expect((await attempt()).status).toBe(401);
+      expect((await attempt()).status).toBe(429);
+    } finally {
+      await limited.close();
+    }
+  });
+});
+
+describe('rate limit do refresh', () => {
+  it('refresh acima de 10/min por IP dá 429 RATE_LIMITED', async () => {
+    const limited = await createTestApp();
+    try {
+      const attempt = () =>
+        request(limited.getHttpServer()).post('/auth/refresh').send({ refreshToken: 'nao-existe' });
+      for (let n = 1; n <= 10; n += 1) expect((await attempt()).status, `tentativa ${n}`).toBe(401);
+      const blocked = await attempt();
+      expect(blocked.status).toBe(429);
+      expect(blocked.body).toMatchObject({ statusCode: 429, code: 'RATE_LIMITED' });
+    } finally {
+      await limited.close();
+    }
+  });
+
+  it('logout compartilha o limite por IP: acima de 10/min dá 429', async () => {
+    const limited = await createTestApp();
+    try {
+      const attempt = () =>
+        request(limited.getHttpServer()).post('/auth/logout').send({ refreshToken: 'x' });
+      for (let n = 1; n <= 10; n += 1) expect((await attempt()).status, `tentativa ${n}`).toBe(200);
       expect((await attempt()).status).toBe(429);
     } finally {
       await limited.close();
@@ -305,6 +362,12 @@ describe('recursos (públicos)', () => {
     expect(byId.body.id).toBe(lounge.id);
     expect(bySlug.status).toBe(200);
     expect(bySlug.body).toEqual(byId.body);
+  });
+
+  it('GET /resources/:id com mais de 100 caracteres dá 422 antes de consultar o banco', async () => {
+    const res = await http().get(`/resources/${'a'.repeat(101)}`);
+    expect(res.status).toBe(422);
+    expect(res.body.code).toBe('VALIDATION_ERROR');
   });
 
   it('GET /resources/:id desconhecido dá 404 RESOURCE_NOT_FOUND', async () => {
@@ -422,6 +485,10 @@ describe('slots', () => {
 
       expect(res.status).toBe(200);
       expect(slotBoardResponse.safeParse(res.body).success).toBe(true);
+      for (const entry of res.body.resources) {
+        expect(keys(entry)).toEqual(['resource', 'slots']);
+        expect(keys(entry.resource)).toEqual(keys(resourceResponse.shape));
+      }
       expect(res.body.date).toBe(DAY);
       const row = res.body.resources.find(
         (r: { resource: { id: string } }) => r.resource.id === resource.id,
@@ -639,6 +706,7 @@ describe('Swagger', () => {
     const res = await http().get('/docs-json');
     expect(res.status).toBe(200);
     type Operation = {
+      responses: Record<string, { content?: Record<string, { schema?: object }> }>;
       requestBody: { content: Record<string, { schema: { properties: object } }> };
       parameters: { name: string; in: string }[];
       security?: unknown;
@@ -679,10 +747,54 @@ describe('Swagger', () => {
     expect(queryNames('/slots')).toEqual(['date', 'partySize', 'resourceId', 'resourceType']);
     expect(queryNames('/slots/board')).toEqual(['date']);
 
+    // Schemas de resposta registrados.
+    const responseSchema = (path: string, method: string, status: string) =>
+      paths[path]?.[method]?.responses[status]?.content?.['application/json']?.schema;
+    for (const [path, method, status] of [
+      ['/auth/login', 'post', '200'],
+      ['/auth/refresh', 'post', '200'],
+      ['/auth/me', 'get', '200'],
+      ['/resources', 'get', '200'],
+      ['/resources/{id}', 'get', '200'],
+      ['/slots', 'get', '200'],
+      ['/slots/board', 'get', '200'],
+      ['/slots', 'post', '201'],
+    ] as const) {
+      expect(responseSchema(path, method, status), `${method} ${path} ${status}`).toBeDefined();
+    }
+
+    // Logout é público (o refresh token no corpo é a credencial); me e slots exigem Bearer.
+    expect(paths['/auth/logout']?.post?.security).toBeUndefined();
+    expect(paths['/auth/refresh']?.post?.security).toBeUndefined();
     // Rotas protegidas declaram Bearer; públicas não.
     expect(paths['/auth/me']?.get?.security).toBeDefined();
     expect(paths['/slots']?.post?.security).toBeDefined();
     expect(paths['/resources']?.get?.security).toBeUndefined();
     expect(paths['/auth/login']?.post?.security).toBeUndefined();
+  });
+});
+
+describe('portas compartilhadas entre módulos', () => {
+  @Injectable()
+  class Probe {
+    constructor(
+      readonly slots: SlotsRepository,
+      readonly resources: ResourcesRepository,
+      readonly users: UsersRepository,
+    ) {}
+  }
+  @Module({ imports: [SlotsModule, IdentityModule], providers: [Probe] })
+  class ProbeModule {}
+
+  it('um módulo consumidor recebe a MESMA instância das portas (uma ligação só, exportada)', async () => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [AppModule, ProbeModule],
+    }).compile();
+    const probe = moduleRef.get(Probe, { strict: false });
+
+    expect(probe.slots).toBe(moduleRef.select(SlotsModule).get(SlotsRepository));
+    expect(probe.resources).toBe(moduleRef.select(SlotsModule).get(ResourcesRepository));
+    expect(probe.users).toBe(moduleRef.select(IdentityModule).get(UsersRepository));
+    await moduleRef.close();
   });
 });

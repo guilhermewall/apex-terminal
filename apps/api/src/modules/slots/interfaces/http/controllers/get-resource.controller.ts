@@ -9,7 +9,10 @@ import { ZodValidationPipe } from '@/infra/http/zod-validation.pipe';
 import { GetResourceUseCase } from '@/modules/slots/domain/slot/application/use-cases/get-resource.use-case';
 import { ResourcePresenter } from '../presenters/resource.presenter';
 
-const idOrSlug = z.string().min(1, { error: 'Informe o recurso.' });
+const idOrSlug = z
+  .string()
+  .min(1, { error: 'Informe o recurso.' })
+  .max(100, { error: 'Identificador longo demais.' });
 
 @ApiTags('resources')
 @Controller('resources')
