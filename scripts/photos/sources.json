@@ -1,0 +1,266 @@
+[
+  {
+    "dest": "resources/sala-vip-aurora/cover.webp",
+    "url": "https://images.unsplash.com/photo-1758448511322-8bfc73daf606?w=2400&q=90&fm=jpg",
+    "page": "https://unsplash.com/photos/yxO8YG082v8",
+    "author": "Aalo Lens",
+    "license": "Unsplash License",
+    "alt": "Sala VIP Aurora — salão principal"
+  },
+  {
+    "dest": "resources/sala-vip-aurora/1.webp",
+    "url": "https://images.unsplash.com/photo-1797328352168-f417400dba08?w=2400&q=90&fm=jpg",
+    "page": "https://unsplash.com/photos/p_gmKYh_fxo",
+    "author": "Andreas Andreas Conrad",
+    "license": "Unsplash License",
+    "alt": "Sala VIP Aurora — bar e café"
+  },
+  {
+    "dest": "resources/sala-vip-aurora/2.webp",
+    "url": "https://images.unsplash.com/photo-1536883845020-8fde80ddc6f0?w=2400&q=90&fm=jpg",
+    "page": "https://unsplash.com/photos/fyDRxVkGM5w",
+    "author": "Lumi W",
+    "license": "Unsplash License",
+    "alt": "Sala VIP Aurora — poltronas junto à janela"
+  },
+  {
+    "dest": "resources/sala-vip-boreal/cover.webp",
+    "url": "https://images.unsplash.com/photo-1756981168649-0e3c3c8a32f3?w=2400&q=90&fm=jpg",
+    "page": "https://unsplash.com/photos/WdWmF-FOupU",
+    "author": "Egor Myznik",
+    "license": "Unsplash License",
+    "alt": "Sala VIP Boreal — sala reservada"
+  },
+  {
+    "dest": "resources/sala-vip-boreal/1.webp",
+    "url": "https://images.unsplash.com/photo-1761971976200-24b6b2abc903?w=2400&q=90&fm=jpg",
+    "page": "https://unsplash.com/photos/vUoEVm8Oejk",
+    "author": "eran design",
+    "license": "Unsplash License",
+    "alt": "Sala VIP Boreal — café com balcão de mármore"
+  },
+  {
+    "dest": "resources/sala-vip-boreal/2.webp",
+    "url": "https://images.unsplash.com/photo-1788917253799-e59d04b6a5bc?w=2400&q=90&fm=jpg",
+    "page": "https://unsplash.com/photos/x1kFI7tT9WQ",
+    "author": "MChe Lee",
+    "license": "Unsplash License",
+    "alt": "Sala VIP Boreal — poltronas junto à janela"
+  },
+  {
+    "dest": "resources/sala-vip-austral/cover.webp",
+    "url": "https://images.unsplash.com/photo-1759038086545-a905cb519ae8?w=2400&q=90&fm=jpg",
+    "page": "https://unsplash.com/photos/oAuVG7maQ2w",
+    "author": "Neon Wang",
+    "license": "Unsplash License",
+    "alt": "Sala VIP Austral — lounge com vista da pista"
+  },
+  {
+    "dest": "resources/sala-vip-austral/1.webp",
+    "url": "https://images.unsplash.com/photo-1766832255363-c9f060ade8b0?w=2400&q=90&fm=jpg",
+    "page": "https://unsplash.com/photos/jSH-7IjJVsQ",
+    "author": "Tanja Tepavac",
+    "license": "Unsplash License",
+    "alt": "Sala VIP Austral — restaurante"
+  },
+  {
+    "dest": "resources/sala-vip-austral/2.webp",
+    "url": "https://images.unsplash.com/photo-1759038086917-7dc476207c0f?w=2400&q=90&fm=jpg",
+    "page": "https://unsplash.com/photos/mnfB8xoUxkY",
+    "author": "Neon Wang",
+    "license": "Unsplash License",
+    "alt": "Sala VIP Austral — ambiente reservado"
+  },
+  {
+    "dest": "resources/gate-e1/cover.webp",
+    "url": "https://images.unsplash.com/photo-1781989302296-805b5a8a2f2e?w=2400&q=90&fm=jpg",
+    "page": "https://unsplash.com/photos/uPQZSHsEJhE",
+    "author": "Ikaia Pal",
+    "license": "Unsplash License",
+    "alt": "Gate E1 — sala de embarque"
+  },
+  {
+    "dest": "resources/gate-e1/1.webp",
+    "url": "https://images.unsplash.com/photo-1570114581742-586696237de1?w=2400&q=90&fm=jpg",
+    "page": "https://unsplash.com/photos/6xQFm9TFwmk",
+    "author": "Safwan Mahmud",
+    "license": "Unsplash License",
+    "alt": "Gate E1 — janela para o pátio ao entardecer"
+  },
+  {
+    "dest": "resources/gate-e1/2.webp",
+    "url": "https://images.unsplash.com/photo-1758531491352-7887c1fe45b3?w=2400&q=90&fm=jpg",
+    "page": "https://unsplash.com/photos/GsVO12cQrzA",
+    "author": "D YQ",
+    "license": "Unsplash License",
+    "alt": "Gate E1 — vista do pátio"
+  },
+  {
+    "dest": "resources/gate-e2/cover.webp",
+    "url": "https://images.unsplash.com/photo-1619659085779-29fcc0e41110?w=2400&q=90&fm=jpg",
+    "page": "https://unsplash.com/photos/n9nwEUd2o_Y",
+    "author": "Jakob Rosen",
+    "license": "Unsplash License",
+    "alt": "Gate E2 — acesso ao pátio"
+  },
+  {
+    "dest": "resources/gate-e2/1.webp",
+    "url": "https://images.unsplash.com/photo-1770334618960-d246fc142297?w=2400&q=90&fm=jpg",
+    "page": "https://unsplash.com/photos/9vX30eYsBdc",
+    "author": "David Syphers",
+    "license": "Unsplash License",
+    "alt": "Gate E2 — jato executivo estacionado"
+  },
+  {
+    "dest": "resources/gate-e2/2.webp",
+    "url": "https://images.unsplash.com/photo-1652571388562-d823e6bc86c3?w=2400&q=90&fm=jpg",
+    "page": "https://unsplash.com/photos/AY5gRUbZH9I",
+    "author": "Matthew Hamilton",
+    "license": "Unsplash License",
+    "alt": "Gate E2 — sala de espera"
+  },
+  {
+    "dest": "resources/gate-e4/cover.webp",
+    "url": "https://images.unsplash.com/photo-1635672033288-0d05f2062105?w=2400&q=90&fm=jpg",
+    "page": "https://unsplash.com/photos/kEUqqARSlrw",
+    "author": "Niklas Jonasson",
+    "license": "Unsplash License",
+    "alt": "Gate E4 — saída para o pátio sul"
+  },
+  {
+    "dest": "resources/gate-e4/1.webp",
+    "url": "https://images.unsplash.com/photo-1684838200815-36eef38f353c?w=2400&q=90&fm=jpg",
+    "page": "https://unsplash.com/photos/vr7QkWk6bzM",
+    "author": "Niklas Jonasson",
+    "license": "Unsplash License",
+    "alt": "Gate E4 — jato na pista ao amanhecer"
+  },
+  {
+    "dest": "resources/gate-e4/2.webp",
+    "url": "https://images.unsplash.com/photo-1561131668-f63504fc549d?w=2400&q=90&fm=jpg",
+    "page": "https://unsplash.com/photos/KZSNMN4VxR8",
+    "author": "Artur Tumasjan",
+    "license": "Unsplash License",
+    "alt": "Gate E4 — janela do embarque"
+  },
+  {
+    "dest": "resources/hangar-1/cover.webp",
+    "url": "https://images.unsplash.com/photo-1772161166556-67d412d8ac76?w=2400&q=90&fm=jpg",
+    "page": "https://unsplash.com/photos/E1oCDZQiIZU",
+    "author": "adam roye",
+    "license": "Unsplash License",
+    "alt": "Hangar 1 — vista interna"
+  },
+  {
+    "dest": "resources/hangar-1/1.webp",
+    "url": "https://images.unsplash.com/photo-1585916788784-64aa099fec1f?w=2400&q=90&fm=jpg",
+    "page": "https://unsplash.com/photos/6CIIuaV-d58",
+    "author": "David B.",
+    "license": "Unsplash License",
+    "alt": "Hangar 1 — jato em manutenção"
+  },
+  {
+    "dest": "resources/hangar-1/2.webp",
+    "url": "https://images.unsplash.com/photo-1734864220078-c7354732aa7d?w=2400&q=90&fm=jpg",
+    "page": "https://unsplash.com/photos/mjD2lJKEBu0",
+    "author": "Yogi Permana",
+    "license": "Unsplash License",
+    "alt": "Hangar 1 — ponte rolante"
+  },
+  {
+    "dest": "resources/hangar-3/cover.webp",
+    "url": "https://images.unsplash.com/photo-1649886535045-246644def7d4?w=2400&q=90&fm=jpg",
+    "page": "https://unsplash.com/photos/tkn7-_Pc7hk",
+    "author": "Samantha Beaty",
+    "license": "Unsplash License",
+    "alt": "Hangar 3 — vista interna"
+  },
+  {
+    "dest": "resources/hangar-3/1.webp",
+    "url": "https://images.unsplash.com/photo-1692128235991-58b8b1754a6e?w=2400&q=90&fm=jpg",
+    "page": "https://unsplash.com/photos/GysCvVLcAM8",
+    "author": "Eric Prouzet",
+    "license": "Unsplash License",
+    "alt": "Hangar 3 — nariz do jato sob a luz do hangar"
+  },
+  {
+    "dest": "resources/hangar-3/2.webp",
+    "url": "https://images.unsplash.com/photo-1580145646320-9a89ed69f7fb?w=2400&q=90&fm=jpg",
+    "page": "https://unsplash.com/photos/REhKv7QJIg4",
+    "author": "Florian Olivo",
+    "license": "Unsplash License",
+    "alt": "Hangar 3 — piso com marcações de posição"
+  },
+  {
+    "dest": "resources/hangar-5/cover.webp",
+    "url": "https://images.unsplash.com/photo-1517552669214-24a03f40380b?w=2400&q=90&fm=jpg",
+    "page": "https://unsplash.com/photos/aYy8hHdC-9o",
+    "author": "Aidan Formigoni",
+    "license": "Unsplash License",
+    "alt": "Hangar 5 — portão aberto"
+  },
+  {
+    "dest": "resources/hangar-5/1.webp",
+    "url": "https://images.unsplash.com/photo-1580145642043-96100d217028?w=2400&q=90&fm=jpg",
+    "page": "https://unsplash.com/photos/zPQY5-xdsvQ",
+    "author": "Florian Olivo",
+    "license": "Unsplash License",
+    "alt": "Hangar 5 — interior climatizado"
+  },
+  {
+    "dest": "resources/hangar-5/2.webp",
+    "url": "https://images.unsplash.com/photo-1760921678729-9658c8b792bb?w=2400&q=90&fm=jpg",
+    "page": "https://unsplash.com/photos/6Rp6Tvl-vUQ",
+    "author": "Soo hong Lee",
+    "license": "Unsplash License",
+    "alt": "Hangar 5 — fachada"
+  },
+  {
+    "dest": "resources/abastecimento-jet-a1/cover.webp",
+    "url": "https://images.unsplash.com/photo-1768967646195-b2a1c54a6b3e?w=2400&q=90&fm=jpg",
+    "page": "https://unsplash.com/photos/nTkzj8x27o8",
+    "author": "You Le",
+    "license": "Unsplash License",
+    "alt": "Abastecimento Jet A-1 — caminhão-tanque no pátio"
+  },
+  {
+    "dest": "resources/catering-de-bordo/cover.webp",
+    "url": "https://images.unsplash.com/photo-1700811476970-2b42838f5f09?w=2400&q=90&fm=jpg",
+    "page": "https://unsplash.com/photos/4AieABE8bgk",
+    "author": "Frugal Flyer",
+    "license": "Unsplash License",
+    "alt": "Catering de bordo — cabine pronta para o serviço"
+  },
+  {
+    "dest": "resources/handling/cover.webp",
+    "url": "https://images.unsplash.com/photo-1540962351504-03099e0a754b?w=2400&q=90&fm=jpg",
+    "page": "https://unsplash.com/photos/Qhy9A3NQZAE",
+    "author": "Yuri G.",
+    "license": "Unsplash License",
+    "alt": "Handling — jato com escada de bordo"
+  },
+  {
+    "dest": "resources/bagagens/cover.webp",
+    "url": "https://images.unsplash.com/photo-1766224241694-ddf3b2a2ed38?w=2400&q=90&fm=jpg",
+    "page": "https://unsplash.com/photos/ImL3sO-DFac",
+    "author": "Annie Spratt",
+    "license": "Unsplash License",
+    "alt": "Bagagens — carregamento no porão da aeronave"
+  },
+  {
+    "dest": "terminal/patio.webp",
+    "url": "https://images.unsplash.com/photo-1474302770737-173ee21bab63?w=2400&q=90&fm=jpg",
+    "page": "https://unsplash.com/photos/6w_dYdazo20",
+    "author": "Chris Leipelt",
+    "license": "Unsplash License",
+    "alt": "Terminal E — pátio ao entardecer, jato executivo no gate"
+  },
+  {
+    "dest": "terminal/saguao.webp",
+    "url": "https://images.unsplash.com/photo-1758448756084-c44d73014c07?w=2400&q=90&fm=jpg",
+    "page": "https://unsplash.com/photos/T66U5HVG81U",
+    "author": "Aalo Lens",
+    "license": "Unsplash License",
+    "alt": "Terminal E — saguão principal ao amanhecer"
+  }
+]
