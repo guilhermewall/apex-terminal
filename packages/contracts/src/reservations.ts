@@ -3,7 +3,7 @@ import { isoDateTime, localDate, paginationQuery, uuid } from './common';
 import { ActorKind, ReservationStatus } from './enums';
 import { passengerInput } from './passenger';
 import { resourceResponse } from './resources';
-import { slotResponse } from './slots';
+import { slotSummary } from './slots';
 
 export const createReservationBody = z.object({
   slotId: uuid,
@@ -53,7 +53,7 @@ export const reservationResponse = z.object({
     email: z.string(),
     aircraftRegistration: z.string().nullable(),
   }),
-  slot: slotResponse,
+  slot: slotSummary,
   resource: resourceResponse,
   createdBy: z.object({ id: z.string(), name: z.string() }),
   cancellationReason: z.string().nullable(),

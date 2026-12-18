@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { emailSchema, loginBody } from '../src';
+import { emailSchema, loginBody, refreshBody } from '../src';
 
 const parse = (password: string) => loginBody.safeParse({ email: 'a@b.co', password });
 
@@ -43,5 +43,14 @@ describe('e-mail com no máximo 254 caracteres (RFC 5321)', () => {
   it('o e-mail do passageiro segue o mesmo limite', () => {
     expect(emailSchema.safeParse(at254).success).toBe(true);
     expect(emailSchema.safeParse(at255).success).toBe(false);
+  });
+});
+
+describe('refreshBody.refreshToken', () => {
+  it('aceita até 256 caracteres e recusa 257 (limite antes de ir ao banco)', () => {
+    expect(refreshBody.safeParse({ refreshToken: 'a'.repeat(256) }).success).toBe(true);
+    const result = refreshBody.safeParse({ refreshToken: 'a'.repeat(257) });
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0]?.message).toBe('O refresh token é longo demais.');
   });
 });
