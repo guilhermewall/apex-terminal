@@ -9,7 +9,7 @@ export default function NewReservationLoading() {
     <div
       aria-busy="true"
       aria-label="Carregando a nova reserva"
-      className="flex flex-1 flex-col leading-[normal] md:max-w-[1240px] md:gap-6 md:px-12 md:py-10"
+      className="flex flex-1 flex-col leading-[normal] md:mx-auto md:w-full md:max-w-[1240px] md:gap-6 md:px-12 md:py-10"
     >
       {/* Celular */}
       <div className="flex flex-col md:hidden">

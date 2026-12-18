@@ -52,7 +52,7 @@ export default async function NewReservationPage({
   }));
 
   return (
-    <div className="flex flex-1 flex-col leading-[normal] md:max-w-[1240px] md:gap-6 md:px-12 md:py-10">
+    <div className="flex flex-1 flex-col leading-[normal] md:mx-auto md:w-full md:max-w-[1240px] md:gap-6 md:px-12 md:py-10">
       {/* Desktop (NewReservation.dc.html:44-47): "‹ Reservas" e o título */}
       <header className="hidden flex-col gap-2 md:flex">
         <Link

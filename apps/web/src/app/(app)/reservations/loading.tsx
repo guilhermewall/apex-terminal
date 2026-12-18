@@ -52,20 +52,20 @@ export default function ReservationsLoading() {
       {/* Desktop */}
       <div className="hidden flex-1 flex-col md:flex">
         <div className="flex flex-col gap-6 bg-navy px-12 pt-9 pb-[104px]">
-          <div className="flex max-w-[1144px] flex-wrap items-end justify-between gap-5">
+          <div className="flex max-w-[1144px] flex-wrap items-end justify-between gap-5 md:mx-auto md:w-full">
             <div className="flex flex-col gap-2.5">
               <span className={`${ON_NAVY} h-4 w-44`} />
               <span className={`${ON_NAVY} h-10 w-[420px] max-w-full`} />
             </div>
             <span className={`${ON_NAVY} h-[50px] w-[230px] rounded-[14px]`} />
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="mx-auto flex w-full max-w-[1144px] flex-wrap gap-2">
             {TAB_WIDTHS.map((width) => (
               <span key={width} className={`${ON_NAVY} h-[42px] rounded-chip ${width}`} />
             ))}
           </div>
         </div>
-        <div className="-mt-[72px] flex max-w-[1240px] flex-col gap-5 px-12 pb-10">
+        <div className="-mt-[72px] mx-auto flex w-full max-w-[1240px] flex-col gap-5 px-12 pb-10">
           <ListTableSkeleton announce={false} />
         </div>
       </div>

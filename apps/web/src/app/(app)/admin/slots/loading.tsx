@@ -30,13 +30,15 @@ export default function AdminSlotsLoading() {
       {/* Desktop */}
       <div className="hidden flex-1 flex-col md:flex">
         <div className="flex flex-col gap-2.5 bg-navy px-12 pt-9 pb-[104px]">
-          <span className={`${ON_NAVY} h-4 w-[520px] max-w-full`} />
-          <div className="flex max-w-[1144px] flex-wrap items-end justify-between gap-4">
+          <div className="mx-auto w-full max-w-[1144px]">
+            <span className={`${ON_NAVY} h-4 w-[520px] max-w-full`} />
+          </div>
+          <div className="mx-auto flex w-full max-w-[1144px] flex-wrap items-end justify-between gap-4">
             <span className={`${ON_NAVY} h-10 w-[420px] max-w-full`} />
             <span className={`${ON_NAVY} h-[50px] w-[230px] rounded-[14px]`} />
           </div>
         </div>
-        <div className="-mt-[72px] flex max-w-[1240px] flex-wrap items-start gap-6 px-12 pb-10">
+        <div className="-mt-[72px] mx-auto flex w-full max-w-[1240px] flex-wrap items-start gap-6 px-12 pb-10">
           <BoardRegionSkeleton announce={false} />
         </div>
       </div>
