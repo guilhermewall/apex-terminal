@@ -7,10 +7,11 @@ Monorepo pnpm + Turborepo:
 | Pasta                | O que é                                                                    |
 | -------------------- | -------------------------------------------------------------------------- |
 | `apps/api`           | API NestJS (DDD), Prisma e Postgres 16, testes com Vitest                  |
+| `apps/web`           | Web Next.js 15 (App Router) e Tailwind v4, que fala com a API como BFF      |
 | `packages/contracts` | Schemas Zod 4 e catálogo de erros compartilhados entre a API e o front     |
 | `docs/`              | Design aprovado, tokens visuais e os planos de implementação               |
 
-> Este README cobre a API, que é o que existe até aqui. O front (Next.js) e o restante entram nos próximos planos.
+> Este README cobre a API e o web (listagem, detalhe e nova reserva, página pública e admin de slots). O restante entra nos próximos planos.
 
 ## Rodando localmente
 
@@ -123,7 +124,7 @@ A regra é imposta em dois lugares: `apiFetch` lança erro se receber `accessTok
 
 ### Server e Client Components
 
-Tudo é Server Component, a menos que precise de estado ou de evento do navegador. Client Components: o formulário de login e o de nova reserva (estado, validação e `useActionState`), o seletor de pessoas e o de dia (interação), os filtros da listagem (escrevem na URL), o diálogo de cancelamento e as ações do detalhe (Radix Dialog, estado pendente), o menu do usuário e o link ativo da navegação (`usePathname`), as fronteiras de erro e o botão "Tentar de novo" (exigência do Next), `FreshRegion`/`stale-data` (limites de Suspense da navegação), e as peças de apoio `components/ui/dialog.tsx` (Radix Dialog), `components/reservations/list/list-skeleton.tsx`, `components/errors/current-path.tsx` (`usePathname`) e `components/errors/error-boundary-ticket.tsx` (`useRouter`, usado pelos boundaries).
+Tudo é Server Component, a menos que precise de estado ou de evento do navegador. Client Components: o formulário de login e o de nova reserva (estado, validação e `useActionState`), o seletor de pessoas e o de dia (`components/ui/date-nav.tsx`, interação), os filtros da listagem (escrevem na URL), o diálogo de cancelamento e as ações do detalhe (Radix Dialog, estado pendente), o menu do usuário e o link ativo da navegação (`usePathname`), as fronteiras de erro e o botão "Tentar de novo" (exigência do Next), `FreshRegion`/`stale-data` (limites de Suspense da navegação), e as peças de apoio `components/ui/dialog.tsx` (Radix Dialog), `components/reservations/list/list-skeleton.tsx`, `components/errors/current-path.tsx` (`usePathname`) e `components/errors/error-boundary-ticket.tsx` (`useRouter`, usado pelos boundaries).
 
 Os da página pública e do admin de slots, todos por interação ou por API do navegador:
 
@@ -268,7 +269,7 @@ A API impõe os papéis (`403` quando falta permissão), não só a interface: c
 
 - Nas rotas de auth, por **IP do cliente**. O tráfego chega pelo BFF (o servidor do front), então o IP real viaja num header, e só é aceito quando acompanhado do `BFF_SHARED_SECRET` (comparação em tempo constante); sem o segredo, usa-se o IP da conexão. Do contrário qualquer cliente forjaria o próprio balde.
 - No login há um segundo balde **por e-mail** que conta **só as falhas** (`INVALID_CREDENTIALS`): segura quem tenta adivinhar a senha de uma conta mesmo vindo de vários IPs, sem bloquear várias pessoas entrando certo na mesma conta de demonstração. Atingido o limite, o e-mail fica bloqueado até a janela (aberta pela primeira falha) fechar, inclusive para a senha certa. Um login certo não zera o balde, para um acerto no meio não devolver tentativas a quem está adivinhando. Cada tentativa reserva a vaga antes de conferir a senha e a devolve se o resultado não for falha de credencial; assim tentativas simultâneas não passam todas pela checagem antes de alguma ser contada. O balde por IP continua contando toda requisição.
-- **Os contadores ficam em memória e valem para uma instância.** O deploy roda uma só, então isso basta e evita uma dependência a mais. Com várias instâncias, cada uma teria o seu limite: aí o throttler passa a usar storage Redis (e o balde de falhas do login, o mesmo Redis).
+- **Os contadores ficam em memória e valem para uma instância.** A API roda em uma só, então isso basta e evita uma dependência a mais. Com várias instâncias, cada uma teria o seu limite: aí o throttler passa a usar storage Redis (e o balde de falhas do login, o mesmo Redis).
 
 ### Web
 
