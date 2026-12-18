@@ -10,6 +10,13 @@ import { ACCESS_COOKIE, REFRESH_COOKIE, cookieOptions } from './tokens';
 export const ACCESS_COOKIE_MAX_AGE = 15 * 60;
 export const REFRESH_COOKIE_MAX_AGE = 7 * 24 * 60 * 60;
 
+/**
+ * Marca curta do middleware: "já tentei reler os cookies depois de um REFRESH_TOKEN_ROTATED".
+ * Todo login e todo refresh bem-sucedido a apagam, para que uma marca velha não mande um ROTATED
+ * sem relação direto para o login.
+ */
+export const ROTATION_RETRY_COOKIE = 'apex_rr';
+
 export type SessionCookie = {
   name: string;
   value: string;
@@ -32,6 +39,11 @@ export function sessionCookies(tokens: {
       options: cookieOptions(REFRESH_COOKIE_MAX_AGE),
     },
   ];
+}
+
+/** Cookie que apaga a marca de tentativa de rotação. */
+export function clearedRotationRetryCookie(): SessionCookie {
+  return { name: ROTATION_RETRY_COOKIE, value: '', options: cookieOptions(0) };
 }
 
 /** Apaga os dois cookies (mesmo path e flags, maxAge 0). */

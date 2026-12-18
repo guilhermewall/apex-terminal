@@ -2,13 +2,17 @@ import { type NextRequest, NextResponse } from 'next/server';
 import { decideMiddleware, loginRedirect } from './middleware-decision';
 import type { MiddlewareEnv } from './middleware-env';
 import { requestRefresh } from './refresh-session';
-import { clearedSessionCookies, rewriteCookieHeader, sessionCookies } from './session-cookies';
+import {
+  ROTATION_RETRY_COOKIE,
+  clearedRotationRetryCookie,
+  clearedSessionCookies,
+  rewriteCookieHeader,
+  sessionCookies,
+} from './session-cookies';
 import { ACCESS_COOKIE, REFRESH_COOKIE, cookieOptions, verifyAccessToken } from './tokens';
 
 // Edge-safe: nada de `server-only` nem `@/env` (o middleware roda no edge runtime).
 
-/** Marca curta de "já tentei reler os cookies depois de um REFRESH_TOKEN_ROTATED". */
-export const ROTATION_RETRY_COOKIE = 'apex_rr';
 /** Igual à janela de tolerância de reuso da API (REFRESH_REUSE_GRACE_SECONDS). */
 const ROTATION_RETRY_MAX_AGE = 10;
 
@@ -95,8 +99,9 @@ export async function handleMiddleware(
         }),
       );
       const res = NextResponse.next({ request: { headers } });
-      for (const c of cookies) res.cookies.set(c.name, c.value, c.options);
-      if (hadRetried) res.cookies.set(ROTATION_RETRY_COOKIE, '', cookieOptions(0));
+      for (const c of [...cookies, clearedRotationRetryCookie()]) {
+        res.cookies.set(c.name, c.value, c.options);
+      }
       return res;
     }
 
@@ -104,7 +109,8 @@ export async function handleMiddleware(
       if ((await accessStillValid()) || !isNavigation(req)) return NextResponse.next();
       if (hadRetried) {
         const res = redirectTo(req, expiredLogin());
-        res.cookies.set(ROTATION_RETRY_COOKIE, '', cookieOptions(0));
+        const marker = clearedRotationRetryCookie();
+        res.cookies.set(marker.name, marker.value, marker.options);
         return res;
       }
       const res = NextResponse.redirect(req.nextUrl.clone());

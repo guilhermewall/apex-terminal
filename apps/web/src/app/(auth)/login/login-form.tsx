@@ -99,7 +99,9 @@ export function LoginForm({
       </Button>
 
       <details className="border-t border-border pt-3 text-sm/[normal] text-ink-tertiary md:pt-3.5">
-        <summary className="flex min-h-9 cursor-pointer items-center font-medium text-ink md:min-h-8">
+        {/* Altura visual do protótipo (36/32px); o ::before estende a área de toque para 44px
+            sem mexer no layout. */}
+        <summary className="relative flex min-h-9 cursor-pointer items-center font-medium text-ink before:absolute before:inset-x-0 before:-top-1 before:-bottom-1 md:min-h-8 md:before:-top-1.5 md:before:-bottom-1.5">
           Contas de demonstração
         </summary>
         <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3.5 gap-y-2 md:mt-2.5 md:gap-x-4">

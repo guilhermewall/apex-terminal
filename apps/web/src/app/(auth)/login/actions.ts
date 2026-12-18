@@ -6,7 +6,7 @@ import { redirect, unstable_rethrow } from 'next/navigation';
 import { type ApiError, isApiError } from '@/lib/api/errors';
 import { apiFetch } from '@/lib/api/server';
 import { safeNext } from '@/lib/auth/safe-next';
-import { sessionCookies } from '@/lib/auth/session-cookies';
+import { clearedRotationRetryCookie, sessionCookies } from '@/lib/auth/session-cookies';
 
 type LoginField = 'email' | 'password';
 
@@ -85,6 +85,8 @@ export async function loginAction(_prev: LoginState, formData: FormData): Promis
   }
 
   const jar = await cookies();
-  for (const cookie of sessionCookies(tokens)) jar.set(cookie.name, cookie.value, cookie.options);
+  for (const cookie of [...sessionCookies(tokens), clearedRotationRetryCookie()]) {
+    jar.set(cookie.name, cookie.value, cookie.options);
+  }
   redirect(safeNext(typeof rawNext === 'string' ? rawNext : null));
 }
