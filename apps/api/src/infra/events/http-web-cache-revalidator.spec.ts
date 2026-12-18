@@ -87,6 +87,7 @@ describe('HttpWebCacheRevalidator', () => {
         expect(r.status).toBe('rejected');
         expect((r as PromiseRejectedResult).reason).toMatchObject({
           name: 'WebCacheRevalidationError',
+          code: 'HTTP_STATUS',
           status: 401,
         });
       }
@@ -127,7 +128,31 @@ describe('HttpWebCacheRevalidator', () => {
 
     const error = await sut.revalidate(['slots']).catch((e: unknown) => e);
 
-    expect(error).toMatchObject({ name: 'WebCacheRevalidationError', status: undefined });
+    expect(error).toMatchObject({
+      name: 'WebCacheRevalidationError',
+      code: 'TIMEOUT',
+      status: undefined,
+    });
     expect((error as Error).message).toMatch(/tempo esgotado/);
+  });
+
+  it('falha de rede vira erro com code NETWORK (sem status)', async () => {
+    const fetchFn = vi.fn<typeof fetch>(async () => {
+      throw new TypeError('fetch failed');
+    });
+    const sut = new HttpWebCacheRevalidator({
+      webUrl: WEB_URL,
+      secret: SECRET,
+      fetch: fetchFn,
+      batchWindowMs: 0,
+    });
+
+    const error = await sut.revalidate(['slots']).catch((e: unknown) => e);
+
+    expect(error).toMatchObject({
+      name: 'WebCacheRevalidationError',
+      code: 'NETWORK',
+      status: undefined,
+    });
   });
 });

@@ -12,12 +12,16 @@ export interface HttpWebCacheRevalidatorOptions {
   timeoutMs?: number;
 }
 
+/** Causa da falha, fixa e sem dado pessoal: é o `errCode` que o log de BackgroundJobs mostra. */
+export type WebCacheRevalidationErrorCode = 'TIMEOUT' | 'NETWORK' | 'HTTP_STATUS';
+
 /** Falha do webhook: `status` quando o web respondeu fora de 2xx; sem status em timeout ou rede. */
 export class WebCacheRevalidationError extends Error {
   override readonly name = 'WebCacheRevalidationError';
 
   constructor(
     message: string,
+    readonly code: WebCacheRevalidationErrorCode,
     readonly status?: number,
     options?: { cause?: unknown },
   ) {
@@ -83,6 +87,7 @@ export class HttpWebCacheRevalidator extends WebCacheRevalidator {
         timedOut
           ? `Revalidação do cache: tempo esgotado (${this.timeoutMs} ms)`
           : 'Revalidação do cache: falha de rede',
+        timedOut ? 'TIMEOUT' : 'NETWORK',
         undefined,
         { cause: error },
       );
@@ -90,6 +95,7 @@ export class HttpWebCacheRevalidator extends WebCacheRevalidator {
     if (!response.ok) {
       throw new WebCacheRevalidationError(
         `Revalidação do cache: o web respondeu ${response.status}`,
+        'HTTP_STATUS',
         response.status,
       );
     }

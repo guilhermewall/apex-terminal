@@ -77,6 +77,7 @@ describe('PublishRealtimeEventHandler', () => {
     expect(publisher.published).toEqual([
       { type: name, slotId: SLOT_ID, reservationId: null, occurredAt: AT.toISOString() },
     ]);
+    expect(realtimeEventSchema.parse(publisher.published[0])).toEqual(publisher.published[0]);
     expect(Object.keys(publisher.published[0]!).sort()).toEqual([
       'occurredAt',
       'reservationId',
