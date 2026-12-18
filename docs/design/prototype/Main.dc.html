@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Apex Terminal — Entrar</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0A2A5E}
+a{color:#0A2A5E}a:hover{color:#123E86}
+input:focus-visible,a:focus-visible,summary:focus-visible,button:focus-visible{outline:2px solid #C9A56A;outline-offset:2px}
+input{box-sizing:border-box;width:100%}
+</style>
+</helmet>
+<div style="position: relative; min-height: 860px; overflow: hidden; background: #0A2A5E; font-family: Geist, system-ui, sans-serif; color: #0F1B33">
+  <div data-picture-slot style="position: absolute; inset: 0; background: #1B3A6E; color: #9DB2D6; display: flex; align-items: flex-end; justify-content: flex-start; padding: 0 0 28px 48px; box-sizing: border-box; font-size: 14px">Terminal E — saguão principal ao amanhecer</div>
+  <div style="position: absolute; inset: 0; background: linear-gradient(90deg, rgba(6,26,61,.9) 0%, rgba(6,26,61,.55) 50%, rgba(6,26,61,.25) 100%)" aria-hidden="true"></div>
+  <div style="position: relative; max-width: 1240px; margin: 0 auto; padding: 32px 48px 56px; box-sizing: border-box; min-height: 860px; display: flex; flex-direction: column; gap: 40px">
+    <header style="display: flex; align-items: center; justify-content: space-between; gap: 16px; color: #fff">
+      <a href="Home.dc.html" aria-label="Apex Terminal, início" style="display: flex; align-items: center; gap: 10px; color: #fff; text-decoration: none">
+        <svg width="30" height="30" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M5 28 L16 5 L25 23 L8 23" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="16" cy="5" r="2.4" fill="#C9A56A"/></svg>
+        <span style="font-size: 22px; font-weight: 600; letter-spacing: -0.02em">apex</span><span style="font-size: 15px; color: #C7D3E8">terminal</span>
+      </a>
+      <a href="Home.dc.html" style="display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: #D5DEEE; text-decoration: none; font-size: 15px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Ver horários livres</a>
+    </header>
+    <div style="flex: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 48px">
+      <div style="flex: 1 1 420px; min-width: 0; max-width: 520px; display: flex; flex-direction: column; gap: 16px; color: #fff">
+        <h1 style="margin: 0; font-size: 48px; line-height: 1.05; font-weight: 600; letter-spacing: -0.03em">Reservas do terminal executivo</h1>
+        <p style="margin: 0; font-size: 17px; line-height: 1.55; color: #D5DEEE">Salas VIP, gates, hangares e serviços de solo. Cada reserva é conferida e confirmada pela equipe antes do embarque.</p>
+      </div>
+      <div style="flex: 0 1 440px; min-width: 0; display: flex; flex-direction: column">
+        <sc-if value="{{expired}}" hint-placeholder-val="{{ false }}">
+          <section role="status" style="position: relative; margin: 0 22px; padding: 16px 20px 34px; background: #FFF3DC; border-radius: 18px 18px 0 0; display: flex; gap: 12px; align-items: flex-start; color: #7A4F00">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="flex-shrink: 0; margin-top: 1px"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+            <div style="display: flex; flex-direction: column; gap: 2px; font-size: 14px; line-height: 1.45"><strong style="font-weight: 600; font-size: 15px">Sua sessão expirou. Entre novamente para continuar.</strong><span>Depois de entrar, você volta para Reservas de 17 dez.</span></div>
+          </section>
+        </sc-if>
+        <sc-if value="{{withSlot}}" hint-placeholder-val="{{ true }}">
+          <section aria-label="Horário escolhido" style="position: relative; margin: 0 22px; padding: 16px 20px 34px; background: #EAF0FA; border-radius: 18px 18px 0 0; display: flex; align-items: center; justify-content: space-between; gap: 12px">
+            <div style="display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="font-size: 13px; color: #3B4559">Depois de entrar, você continua com</span><span style="font-size: 16px; font-weight: 600">Sala VIP Aurora, 2 pessoas</span></div>
+            <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 0; flex-shrink: 0"><span style="font-size: 12px; color: #3B4559">17 dez</span><span style="font-size: 26px; line-height: 1.1; font-weight: 700; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; color: #0A2A5E">15:00</span></div>
+          </section>
+        </sc-if>
+        <form style="position: relative; margin-top: -18px; background: #fff; border-radius: 22px; padding: 32px; display: flex; flex-direction: column; gap: 20px; box-shadow: 0 24px 60px rgba(6,26,61,.35)">
+          <div style="display: flex; flex-direction: column; gap: 6px">
+            <h2 style="margin: 0; font-size: 30px; font-weight: 600; letter-spacing: -0.02em">Entrar</h2>
+            <p style="margin: 0; font-size: 15px; line-height: 1.5; color: #5A6478">Use a conta que a administração do terminal criou para você.</p>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 8px">
+            <label for="email" style="font-size: 14px; font-weight: 500">E-mail</label>
+            <input id="email" type="email" autocomplete="username" value="agent@apex.dev" style="height: 50px; padding: 0 14px; border-radius: 12px; border: 1px solid #D3DAE6; background: #F7F9FC; color: #0F1B33; font: inherit; font-size: 16px">
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 8px">
+            <label for="pw" style="font-size: 14px; font-weight: 500">Senha</label>
+            <input id="pw" type="password" autocomplete="current-password" value="senha" aria-invalid="true" aria-describedby="pw-err" style="height: 50px; padding: 0 14px; border-radius: 12px; border: 1px solid #D6483D; background: #fff; color: #0F1B33; font: inherit; font-size: 16px">
+            <span id="pw-err" style="font-size: 13px; color: #9E2B24">A senha precisa ter ao menos 8 caracteres.</span>
+          </div>
+          <sc-if value="{{withSlot}}" hint-placeholder-val="{{ true }}"><a href="NewReservation.dc.html" style="height: 52px; display: flex; align-items: center; justify-content: center; border-radius: 14px; background: #0A2A5E; color: #fff; font-weight: 600; font-size: 16px; text-decoration: none">Entrar e continuar a reserva</a></sc-if>
+          <sc-if value="{{noSlot}}" hint-placeholder-val="{{ false }}"><a href="Reservations.dc.html" style="height: 52px; display: flex; align-items: center; justify-content: center; border-radius: 14px; background: #0A2A5E; color: #fff; font-weight: 600; font-size: 16px; text-decoration: none">{{btnLabel}}</a></sc-if>
+          <details style="border-top: 1px solid #E1E6EF; padding-top: 14px; font-size: 14px; color: #3B4559">
+            <summary style="cursor: pointer; min-height: 32px; display: flex; align-items: center; font-weight: 500; color: #0F1B33">Contas de demonstração</summary>
+            <dl style="margin: 10px 0 0; display: grid; grid-template-columns: auto 1fr; gap: 8px 16px">
+              <dt style="color: #5A6478">Admin</dt><dd style="margin: 0; font-family: 'Geist Mono', monospace; font-size: 13px">admin@apex.dev</dd>
+              <dt style="color: #5A6478">Agente</dt><dd style="margin: 0; font-family: 'Geist Mono', monospace; font-size: 13px">agent@apex.dev</dd>
+              <dt style="color: #5A6478">Leitura</dt><dd style="margin: 0; font-family: 'Geist Mono', monospace; font-size: 13px">viewer@apex.dev</dd>
+            </dl>
+            <p style="margin: 10px 0 0; font-size: 13px; color: #5A6478">Senha de todas no README.</p>
+          </details>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"origem":{"editor":"enum","options":["vindo da Home","sessão expirada","direto"],"default":"vindo da Home"},"$preview":{"width":1440,"height":860}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const o = this.props.origem ?? 'vindo da Home';
+    const withSlot = o === 'vindo da Home';
+    return { withSlot, noSlot: !withSlot, expired: o === 'sessão expirada', btnLabel: o === 'sessão expirada' ? 'Entrar e voltar para Reservas' : 'Entrar' };
+  }
+}
+</script>
+</body>
+</html>

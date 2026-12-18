@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Apex Terminal — Reserva APX-9F1A</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F4F6FA}
+a{color:#0A2A5E}a:hover{color:#123E86}
+a:focus-visible,button:focus-visible,textarea:focus-visible{outline:2px solid #0A2A5E;outline-offset:2px}
+
+/* TicketCard: vão semicircular transparente no picote (raio 10px) */
+.tk-t,.tk-b,.tk-l,.tk-r{background:#fff}
+.tk-t{-webkit-mask:radial-gradient(circle at 0 100%,#0000 10px,#000 10.5px) left/51% 100% no-repeat,radial-gradient(circle at 100% 100%,#0000 10px,#000 10.5px) right/51% 100% no-repeat;mask:radial-gradient(circle at 0 100%,#0000 10px,#000 10.5px) left/51% 100% no-repeat,radial-gradient(circle at 100% 100%,#0000 10px,#000 10.5px) right/51% 100% no-repeat}
+.tk-b{-webkit-mask:radial-gradient(circle at 0 0,#0000 10px,#000 10.5px) left/51% 100% no-repeat,radial-gradient(circle at 100% 0,#0000 10px,#000 10.5px) right/51% 100% no-repeat;mask:radial-gradient(circle at 0 0,#0000 10px,#000 10.5px) left/51% 100% no-repeat,radial-gradient(circle at 100% 0,#0000 10px,#000 10.5px) right/51% 100% no-repeat}
+.tk-l{-webkit-mask:radial-gradient(circle at 100% 0,#0000 10px,#000 10.5px) top/100% 51% no-repeat,radial-gradient(circle at 100% 100%,#0000 10px,#000 10.5px) bottom/100% 51% no-repeat;mask:radial-gradient(circle at 100% 0,#0000 10px,#000 10.5px) top/100% 51% no-repeat,radial-gradient(circle at 100% 100%,#0000 10px,#000 10.5px) bottom/100% 51% no-repeat}
+.tk-r{-webkit-mask:radial-gradient(circle at 0 0,#0000 10px,#000 10.5px) top/100% 51% no-repeat,radial-gradient(circle at 0 100%,#0000 10px,#000 10.5px) bottom/100% 51% no-repeat;mask:radial-gradient(circle at 0 0,#0000 10px,#000 10.5px) top/100% 51% no-repeat,radial-gradient(circle at 0 100%,#0000 10px,#000 10.5px) bottom/100% 51% no-repeat}
+</style>
+</helmet>
+<div style="min-height: 1100px; display: flex; flex-wrap: wrap; font-family: Geist, system-ui, sans-serif; color: #0F1B33; background: #F4F6FA; position: relative">
+  <nav aria-label="Principal" style="flex: 1 1 236px; max-width: 100%; background: #fff; border-right: 1px solid #E1E6EF; padding: 28px 18px; box-sizing: border-box; display: flex; flex-direction: column; gap: 28px">
+    <div style="display: flex; align-items: center; gap: 8px; padding: 0 10px; color: #0A2A5E">
+      <svg width="26" height="26" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M5 28 L16 5 L25 23 L8 23" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="16" cy="5" r="2.4" fill="#C9A56A"/></svg>
+      <span style="font-size: 20px; font-weight: 600; letter-spacing: -0.02em">apex</span><span style="font-size: 14px; color: #5A6478">terminal</span>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 4px; flex-grow: 1">
+      <a href="Reservations.dc.html" aria-current="page" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border-radius: 10px; background: #EAF0FA; color: #0A2A5E; text-decoration: none; font-size: 14px; font-weight: 600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Reservas</a>
+      <sc-if value="{{canAct}}" hint-placeholder-val="{{ true }}"><a href="NewReservation.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border-radius: 10px; color: #3B4559; text-decoration: none; font-size: 14px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Nova reserva</a></sc-if>
+    </div>
+    <div style="display: flex; align-items: center; gap: 10px; padding: 14px 10px 0; border-top: 1px solid #E1E6EF">
+      <span style="width: 36px; height: 36px; flex-shrink: 0; border-radius: 50%; background: #0A2A5E; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 13px">{{initials}}</span>
+      <div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 500">{{userName}}</span><span style="font-size: 12px; color: #5A6478">{{roleLabel}}</span></div>
+    </div>
+  </nav>
+  <main style="flex: 999 1 560px; min-width: 0; padding: 32px 48px 48px; box-sizing: border-box; display: flex; flex-direction: column; gap: 24px; max-width: 1240px">
+    <a href="Reservations.dc.html" style="display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: #5A6478; text-decoration: none; min-height: 32px; align-self: flex-start"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Reservas</a>
+    <div style="display: flex; flex-direction: column">
+      <div data-picture-slot style="width: 100%; height: 240px; border-radius: 20px; background: #DCE5F3; color: #3B5A8F; display: flex; align-items: flex-start; justify-content: center; padding-top: 72px; box-sizing: border-box; font-size: 14px">Gate E2 — acesso ao pátio</div>
+      <section aria-label="Cartão da reserva" style="position: relative; margin: -72px 28px 0; display: flex; flex-wrap: wrap; border-radius: 18px; filter: drop-shadow(0 12px 24px rgba(10, 42, 94, .14))">
+        <div class="tk-l" style="border-radius: 18px 0 0 18px; flex: 3 1 380px; min-width: 0; padding: 26px 30px; display: flex; flex-direction: column; gap: 14px">
+          <div style="display: flex; align-items: center; gap: 10px; color: #5A6478; font-size: 14px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0A2A5E" stroke-width="1.7" aria-hidden="true"><path d="M5 21V5a2 2 0 0 1 2-2h7l4 4v14M3 21h18M14 3v4h4M10 12h2"/></svg>Gate, Terminal E</div>
+          <h1 style="margin: 0; font-size: 34px; font-weight: 600; letter-spacing: -0.025em">Gate E2</h1>
+          <div style="display: flex; align-items: center; gap: 18px; flex-wrap: wrap">
+            <div style="display: flex; flex-direction: column"><span style="font-size: 13px; color: #5A6478">Início</span><span style="font-size: 52px; line-height: 1; font-weight: 700; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; color: #0A2A5E">14:30</span></div>
+            <svg width="72" height="16" viewBox="0 0 72 16" fill="none" aria-hidden="true"><path d="M2 8h64M60 3l6 5-6 5" stroke="#C9A56A" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <div style="display: flex; flex-direction: column"><span style="font-size: 13px; color: #5A6478">Fim</span><span style="font-size: 52px; line-height: 1; font-weight: 700; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; color: #0A2A5E">15:00</span></div>
+          </div>
+          <span style="font-size: 15px; color: #3B4559">Quarta, 17 de dezembro de 2026</span>
+        </div>
+        <div class="tk-r" style="border-radius: 0 18px 18px 0; position: relative; flex: 1 1 220px; min-width: 0; padding: 26px 30px; display: flex; flex-direction: column; gap: 16px; justify-content: center">
+          <span aria-hidden="true" style="position: absolute; left: -1px; top: 16px; bottom: 16px; border-left: 2px dashed #E1E6EF"></span>
+          <div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 13px; color: #5A6478">Pessoas</span><span style="font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums">3 <span style="font-size: 14px; font-weight: 400; color: #5A6478">de até 16</span></span></div>
+          <div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 13px; color: #5A6478">Código</span><span style="font-family: 'Geist Mono', monospace; font-size: 22px; font-weight: 500">APX-9F1A</span></div>
+          <div style="display: flex; flex-direction: column; gap: 6px; align-items: flex-start"><span style="font-size: 13px; color: #5A6478">Status</span><span style="{{badge}}"><span style="{{dot}}"></span>{{statusLabel}}</span></div>
+        </div>
+      </section>
+    </div>
+    <sc-if value="{{showActions}}" hint-placeholder-val="{{ true }}">
+      <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
+        <sc-if value="{{canConfirm}}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{confirm}}" style="height: 48px; padding: 0 22px; border-radius: 12px; border: 0; background: #0A2A5E; color: #fff; font: inherit; font-weight: 600; cursor: pointer">Confirmar reserva</button></sc-if>
+        <sc-if value="{{canCheckin}}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{checkin}}" style="height: 48px; padding: 0 22px; border-radius: 12px; border: 0; background: #0A2A5E; color: #fff; font: inherit; font-weight: 600; cursor: pointer">Fazer check-in</button></sc-if>
+        <sc-if value="{{canComplete}}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{complete}}" style="height: 48px; padding: 0 22px; border-radius: 12px; border: 0; background: #0A2A5E; color: #fff; font: inherit; font-weight: 600; cursor: pointer">Concluir atendimento</button></sc-if>
+        <sc-if value="{{canCancel}}" hint-placeholder-val="{{ true }}"><button type="button" disabled="{{cancelBlocked}}" onClick="{{openDlg}}" style="{{cancelStyle}}">Cancelar reserva</button></sc-if>
+        <sc-if value="{{cancelBlocked}}" hint-placeholder-val="{{ false }}"><span style="display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: #7A4F00; background: #FFF3DC; padding: 10px 14px; border-radius: 10px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Faltam 2 h 40 min para o início. Cancelamentos fecham 4 h antes.</span></sc-if>
+      </div>
+    </sc-if>
+    <sc-if value="{{readOnlyNote}}" hint-placeholder-val="{{ false }}">
+      <p style="margin: 0; padding: 12px 16px; border-radius: 10px; background: #EAF0FA; font-size: 14px; color: #1A3F8F">{{readOnlyText}}</p>
+    </sc-if>
+    <div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+      <section style="flex: 3 1 420px; min-width: 0; background: #fff; border: 1px solid #E1E6EF; border-radius: 16px; padding: 24px 28px; display: flex; flex-direction: column; gap: 18px">
+        <div style="display: flex; flex-direction: column; gap: 4px"><h2 style="margin: 0; font-size: 20px; font-weight: 600">Passageiro principal</h2><span style="font-size: 14px; color: #5A6478">Quem responde pela reserva: passageiro, tripulante ou operador.</span></div>
+        <dl style="margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 28px">
+          <div style="display: flex; flex-direction: column; gap: 4px"><dt style="font-size: 13px; color: #5A6478">Nome</dt><dd style="margin: 0; font-size: 16px">Beatriz Nogueira</dd></div>
+          <div style="display: flex; flex-direction: column; gap: 4px"><dt style="font-size: 13px; color: #5A6478">Documento</dt><dd style="margin: 0; font-family: 'Geist Mono', monospace; font-size: 15px">***.456.789-**</dd></div>
+          <div style="display: flex; flex-direction: column; gap: 4px"><dt style="font-size: 13px; color: #5A6478">E-mail</dt><dd style="margin: 0; font-size: 16px; overflow-wrap: anywhere">beatriz@nogueira.aero</dd></div>
+          <div style="display: flex; flex-direction: column; gap: 4px"><dt style="font-size: 13px; color: #5A6478">Aeronave</dt><dd style="margin: 0; font-family: 'Geist Mono', monospace; font-size: 15px">PR-BNG</dd></div>
+          <div style="display: flex; flex-direction: column; gap: 4px"><dt style="font-size: 13px; color: #5A6478">Criada por</dt><dd style="margin: 0; font-size: 16px">Marina Alves, agente</dd></div>
+          <div style="display: flex; flex-direction: column; gap: 4px"><dt style="font-size: 13px; color: #5A6478">Observações</dt><dd style="margin: 0; font-size: 16px">Chegada prevista 14:15.</dd></div>
+        </dl>
+      </section>
+      <section style="flex: 2 1 320px; min-width: 0; background: #fff; border: 1px solid #E1E6EF; border-radius: 16px; padding: 24px 28px; display: flex; flex-direction: column; gap: 18px">
+        <h2 style="margin: 0; font-size: 20px; font-weight: 600">Histórico</h2>
+        <ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column">
+          <sc-for list="{{history}}" as="h" hint-placeholder-count="2">
+            <li style="display: flex; gap: 14px">
+              <div style="display: flex; flex-direction: column; align-items: center"><span style="{{h.dot}}"></span><span style="{{h.line}}"></span></div>
+              <div style="display: flex; flex-direction: column; gap: 3px; padding-bottom: 20px; min-width: 0"><span style="font-weight: 500">{{h.title}}</span><span style="font-size: 13px; color: #5A6478">{{h.meta}}</span><sc-if value="{{h.reason}}" hint-placeholder-val="{{ false }}"><span style="font-size: 14px; color: #3B4559">{{h.reason}}</span></sc-if></div>
+            </li>
+          </sc-for>
+        </ol>
+      </section>
+    </div>
+  </main>
+  <sc-if value="{{dlg}}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; inset: 0; background: rgba(15, 27, 51, .55); display: flex; align-items: flex-start; justify-content: center; padding: 200px 24px 24px; box-sizing: border-box">
+      <div role="dialog" aria-modal="true" aria-labelledby="dlg-t" style="width: 100%; max-width: 480px; background: #fff; border-radius: 18px; padding: 28px; display: flex; flex-direction: column; gap: 16px; box-shadow: 0 24px 60px rgba(6, 26, 61, .35)">
+        <h2 id="dlg-t" style="margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -0.02em">Cancelar a reserva APX-9F1A?</h2>
+        <p style="margin: 0; font-size: 15px; line-height: 1.5; color: #3B4559">O Gate E2 das 14:30 volta a ficar disponível e a passageira recebe um e-mail. Uma reserva cancelada não pode ser reaberta.</p>
+        <div style="display: flex; flex-direction: column; gap: 6px"><label for="why" style="font-size: 14px; font-weight: 500">Motivo <span style="font-weight: 400; color: #5A6478">(opcional, aparece no histórico)</span></label><textarea id="why" rows="3" style="box-sizing: border-box; width: 100%; padding: 10px 12px; border: 1px solid #D3DAE6; border-radius: 10px; font: inherit; font-size: 15px; resize: vertical">Voo remarcado pelo operador.</textarea></div>
+        <div style="display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px">
+          <button type="button" onClick="{{closeDlg}}" style="height: 46px; padding: 0 18px; border-radius: 12px; border: 1px solid #D3DAE6; background: #fff; font: inherit; cursor: pointer">Manter reserva</button>
+          <button type="button" onClick="{{doCancel}}" style="height: 46px; padding: 0 18px; border-radius: 12px; border: 0; background: #9E2B24; color: #fff; font: inherit; font-weight: 600; cursor: pointer">Cancelar reserva</button>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"role":{"editor":"enum","options":["AGENT","ADMIN","VIEWER"],"default":"AGENT"},"status":{"editor":"enum","options":["PENDING","CONFIRMED","CHECKED_IN","COMPLETED","CANCELLED"],"default":"PENDING"},"menosDe4h":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":1100}}'>
+const ST = {
+  PENDING:    { label: 'Pendente',   bg: '#FFF3DC', fg: '#7A4F00', dot: '#D99A1E' },
+  CONFIRMED:  { label: 'Confirmada', bg: '#E4ECFB', fg: '#1A3F8F', dot: '#2F5FCC' },
+  CHECKED_IN: { label: 'Check-in feito', bg: '#DDF3EC', fg: '#0F6B53', dot: '#13976F' },
+  COMPLETED:  { label: 'Concluída',  bg: '#ECEFF4', fg: '#3B4559', dot: '#7C869A' },
+  CANCELLED:  { label: 'Cancelada',  bg: '#FDECEA', fg: '#9E2B24', dot: '#D6483D' }
+};
+const USERS = { AGENT: ['Marina Alves', 'MA', 'Agente'], ADMIN: ['Paulo Reis', 'PR', 'Admin'], VIEWER: ['Lia Campos', 'LC', 'Leitura'] };
+const STEPS = {
+  PENDING: { title: 'Reserva criada', meta: 'Marina Alves, 16 dez às 18:02' },
+  CONFIRMED: { title: 'Confirmada', meta: 'Paulo Reis, 16 dez às 18:40' },
+  CHECKED_IN: { title: 'Check-in feito', meta: 'Marina Alves, 17 dez às 14:12' },
+  COMPLETED: { title: 'Atendimento concluído', meta: 'Marina Alves, 17 dez às 15:04' },
+  CANCELLED: { title: 'Cancelada', meta: 'Marina Alves, 16 dez às 21:15', reason: 'Motivo: voo remarcado pelo operador.' }
+};
+const ORDER = ['PENDING', 'CONFIRMED', 'CHECKED_IN', 'COMPLETED'];
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { local: null, dlg: false }; }
+  renderVals() {
+    const role = this.props.role ?? 'AGENT';
+    const status = this.state.local ?? this.props.status ?? 'PENDING';
+    const lt4 = this.props.menosDe4h ?? false;
+    const staff = role !== 'VIEWER';
+    const s = ST[status];
+    const done = status === 'COMPLETED' || status === 'CANCELLED';
+    const path = status === 'CANCELLED' ? ['PENDING', 'CANCELLED'] : ORDER.slice(0, ORDER.indexOf(status) + 1);
+    const history = path.slice().reverse().map((k, i, arr) => ({ ...STEPS[k], reason: STEPS[k].reason || false,
+      dot: 'width:12px;height:12px;border-radius:50%;flex-shrink:0;margin-top:5px;background:' + ST[k].dot + ';box-shadow:0 0 0 4px ' + ST[k].bg,
+      line: 'width:2px;flex-grow:1;margin-top:6px;background:' + (i === arr.length - 1 ? 'transparent' : '#E1E6EF') }));
+    const canCancel = staff && (status === 'PENDING' || status === 'CONFIRMED');
+    const go = (n) => () => this.setState({ local: n });
+    return {
+      userName: USERS[role][0], initials: USERS[role][1], roleLabel: USERS[role][2], canAct: staff,
+      statusLabel: s.label,
+      badge: 'display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;font-size:14px;font-weight:500;background:' + s.bg + ';color:' + s.fg,
+      dot: 'width:8px;height:8px;border-radius:50%;background:' + s.dot,
+      showActions: staff && !done,
+      canConfirm: status === 'PENDING', canCheckin: status === 'CONFIRMED', canComplete: status === 'CHECKED_IN',
+      canCancel, cancelBlocked: canCancel && lt4,
+      cancelStyle: 'height:48px;padding:0 22px;border-radius:12px;font:inherit;font-weight:500;' + (lt4 ? 'background:#F4F6FA;color:#7C869A;border:1px solid #E1E6EF;cursor:not-allowed' : 'background:#fff;color:#9E2B24;border:1px solid #EBB3AC;cursor:pointer'),
+      readOnlyNote: !staff || done,
+      readOnlyText: !staff ? 'Seu acesso é de leitura. Para confirmar, fazer check-in ou cancelar, fale com um agente do terminal.' : 'Reservas concluídas ou canceladas não podem mais ser alteradas.',
+      history,
+      confirm: go('CONFIRMED'), checkin: go('CHECKED_IN'), complete: go('COMPLETED'),
+      dlg: this.state.dlg, openDlg: () => this.setState({ dlg: true }), closeDlg: () => this.setState({ dlg: false }),
+      doCancel: () => this.setState({ dlg: false, local: 'CANCELLED' })
+    };
+  }
+}
+</script>
+</body>
+</html>
