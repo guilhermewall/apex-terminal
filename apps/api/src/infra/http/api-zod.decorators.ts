@@ -5,7 +5,8 @@ import { z } from 'zod';
 import { errorDescriptions } from './error-descriptions';
 import { errorStatusMap } from './error-status.map';
 
-// O Swagger do Nest espera um SchemaObject do OpenAPI 3; o JSON Schema do Zod é compatível na prática.
+// O documento é OpenAPI 3.0: o alvo `openapi-3.0` do Zod emite `nullable: true` em vez de
+// `type: [..., "null"]` (inválido no 3.0, o Swagger UI mostra "Unknown Type").
 // Adaptador de biblioteca: o tipo do Nest não aceita o JSON Schema genérico.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type SwaggerSchema = Record<string, any>;
@@ -13,7 +14,7 @@ type SwaggerSchema = Record<string, any>;
 function jsonSchema(schema: z.ZodType, io: 'input' | 'output'): SwaggerSchema {
   const { $schema: _ignored, ...rest } = z.toJSONSchema(schema, {
     io,
-    target: 'draft-7',
+    target: 'openapi-3.0',
     unrepresentable: 'any',
   }) as SwaggerSchema;
   return rest;

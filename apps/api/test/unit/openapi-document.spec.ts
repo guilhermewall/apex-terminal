@@ -187,6 +187,21 @@ describe('documento OpenAPI', () => {
     expect(documented).toBeGreaterThan(40);
   });
 
+  it('nenhum schema usa `type` em lista nem `type: null` (inválidos no OpenAPI 3.0; nulo é `nullable`)', () => {
+    const offenders: string[] = [];
+    const walk = (node: unknown, path: string) => {
+      if (Array.isArray(node)) return node.forEach((item, i) => walk(item, `${path}[${i}]`));
+      if (typeof node !== 'object' || node === null) return;
+      for (const [key, value] of Object.entries(node)) {
+        if (key === 'type' && (Array.isArray(value) || value === 'null')) offenders.push(path);
+        walk(value, `${path}.${key}`);
+      }
+    };
+    walk(document, '$');
+    expect(document.openapi).toMatch(/^3\.0\./);
+    expect(offenders, `${offenders.length} schemas com type inválido no 3.0`).toEqual([]);
+  });
+
   it('o envelope de erro documentado é o do filtro global', () => {
     const schema = document.components?.schemas?.ErrorResponse as {
       required?: string[];
