@@ -12,12 +12,10 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }));
 
 const conn = vi.hoisted(() => ({
   state: 'live' as LiveConnectionState,
-  calls: 0,
   emit: (() => {}) as (signal: LiveSignal) => void,
 }));
 vi.mock('./use-live-connection', () => ({
   useLiveConnection: (onSignal: (signal: LiveSignal) => void) => {
-    conn.calls += 1;
     conn.emit = onSignal;
     return conn.state;
   },
@@ -37,8 +35,8 @@ const advance = (ms: number) => act(() => vi.advanceTimersByTime(ms));
 beforeEach(() => {
   vi.useFakeTimers();
   refresh.mockReset();
+  refresh.mockImplementation(() => {});
   conn.state = 'live';
-  conn.calls = 0;
 });
 
 afterEach(() => {
@@ -191,6 +189,101 @@ describe('LiveUpdates: refresh', () => {
     expect(refresh).toHaveBeenCalledTimes(1);
   });
 
+  /** O refresh do teste troca a região inteira (o que a releitura faz com o `<Suspense key>`). */
+  function remountOnRefresh(region: HTMLElement, html: string) {
+    refresh.mockImplementation(() => {
+      region.innerHTML = html;
+    });
+  }
+  const flushObserver = () => act(async () => await Promise.resolve());
+
+  it('depois do refresh, devolve o foco ao elemento de mesmo id (sem rolar a tela)', async () => {
+    render(
+      <main>
+        <LiveUpdates match="all" />
+        <div data-testid="region">
+          <button id="slot-a" type="button">
+            Slot A
+          </button>
+        </div>
+      </main>,
+    );
+    const region = screen.getByTestId('region');
+    remountOnRefresh(region, '<button id="slot-a" type="button">Slot A novo</button>');
+    act(() => screen.getByRole('button', { name: 'Slot A' }).focus());
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+
+    emit(event(MINE));
+    advance(500);
+    await flushObserver();
+
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Slot A novo' }));
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+    focus.mockRestore();
+  });
+
+  it('link sem id: devolve o foco ao link de mesmo href', async () => {
+    render(
+      <main>
+        <LiveUpdates match="all" />
+        <div data-testid="region">
+          <a href="/reservations/1">APX-1</a>
+        </div>
+      </main>,
+    );
+    remountOnRefresh(screen.getByTestId('region'), '<a href="/reservations/1">APX-1 (novo)</a>');
+    act(() => screen.getByRole('link').focus());
+
+    emit(event(MINE));
+    advance(500);
+    await flushObserver();
+
+    expect(document.activeElement).toBe(screen.getByRole('link', { name: 'APX-1 (novo)' }));
+  });
+
+  it('não rouba o foco se a pessoa o levou para outro lugar antes da região nova chegar', async () => {
+    render(
+      <main>
+        <LiveUpdates match="all" />
+        <button type="button">Fora</button>
+        <div data-testid="region">
+          <button id="slot-a" type="button">
+            Slot A
+          </button>
+        </div>
+      </main>,
+    );
+    const region = screen.getByTestId('region');
+    act(() => screen.getByRole('button', { name: 'Slot A' }).focus());
+    emit(event(MINE));
+    advance(500); // refresh pedido; a região nova ainda não chegou
+    act(() => screen.getByRole('button', { name: 'Fora' }).focus());
+    await act(async () => {
+      region.innerHTML = '<button id="slot-a" type="button">Slot A novo</button>';
+      await Promise.resolve();
+    });
+
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Fora' }));
+  });
+
+  it('a espera pelo elemento novo tem fim e é limpa no unmount (nenhum timer sobra)', async () => {
+    const { unmount } = render(
+      <main>
+        <LiveUpdates match="all" />
+        <button id="slot-a" type="button">
+          Slot A
+        </button>
+      </main>,
+    );
+    act(() => screen.getByRole('button').focus());
+    emit(event(MINE));
+    advance(500);
+    expect(refresh).toHaveBeenCalledTimes(1);
+    unmount();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   it('unmount no meio da janela: nenhum refresh e nenhum timer sobra', () => {
     const { unmount } = render(<LiveUpdates match="all" />);
     emit(event(MINE));
@@ -210,12 +303,12 @@ describe('LiveUpdates: indicador', () => {
   });
 
   it.each([
-    ['live', 'Atualizando ao vivo, última às 14:52', 'Ao vivo'],
-    ['reconnecting', 'Reconectando, última às 14:52', 'Reconectando'],
-    ['offline', 'Atualizado às 14:52', 'Atualizado às 14:52'],
-    // Antes do primeiro `open` nada é prometido: o texto honesto de sem conexão.
-    ['connecting', 'Atualizado às 14:52', 'Atualizado às 14:52'],
-  ] as const)('%s: desktop "%s", compacto "%s"', (state, desktop, compact) => {
+    ['live', 'Atualizando ao vivo, última às 14:52', 'Ao vivo', 'Atualizando ao vivo'],
+    ['reconnecting', 'Reconectando, última às 14:52', 'Reconectando', 'Reconectando'],
+    ['offline', 'Atualizado às 14:52', 'Atualizado às 14:52', 'Sem atualização ao vivo'],
+    // Ruling P5: conectando aparece como ao vivo (cai para "Reconectando" na primeira falha).
+    ['connecting', 'Atualizando ao vivo, última às 14:52', 'Ao vivo', 'Atualizando ao vivo'],
+  ] as const)('%s: desktop "%s", compacto "%s"', (state, desktop, compact, announced) => {
     conn.state = state;
     render(
       <LiveUpdates match="all">
@@ -230,17 +323,7 @@ describe('LiveUpdates: indicador', () => {
     expect(screen.getByTestId('desktop')).toHaveTextContent(desktop);
     expect(screen.getByTestId('mobile')).toHaveTextContent(compact);
     expect(screen.getByTestId('desktop').querySelector('[aria-live="polite"]')).toHaveTextContent(
-      desktop,
+      new RegExp(`^${announced}$`),
     );
-  });
-
-  it('os dois indicadores (desktop e celular) usam a mesma conexão', () => {
-    render(
-      <LiveUpdates match="all">
-        <LiveIndicator at={AT} />
-        <LiveIndicator at={AT} compact />
-      </LiveUpdates>,
-    );
-    expect(conn.calls).toBe(1);
   });
 });

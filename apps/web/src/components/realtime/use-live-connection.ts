@@ -14,7 +14,10 @@ import { useEffect, useRef, useState } from 'react';
  *   ticket, já gasto (401 para sempre); e um EventSource não lê o status, então 401, 429
  *   (TOO_MANY_STREAMS, que também gasta o ticket) e API dormindo parecem iguais. Por isso
  *   qualquer falha espera o backoff (1, 2, 4, 8, 16, 30 s, ±20%) antes de pedir outro ticket:
- *   nunca uma rajada de pedidos. O backoff volta ao começo quando um stream abre;
+ *   nunca uma rajada de pedidos. O backoff só volta ao começo quando o stream se mostra saudável:
+ *   a primeira mensagem chegou, ou ele ficou aberto por 30 s. Só o `open` não basta: um proxy que
+ *   responde 200 e derruba em seguida faria uma tentativa por segundo para sempre (os `: ping` do
+ *   heartbeat são comentários, o EventSource não os entrega);
  * - `event: expired` (fim da vida máxima do stream): ticket novo na hora, sem sair de `live`;
  * - rota do ticket com 401 (sessão encerrada): `offline` e para;
  * - sem `EventSource` no navegador: `offline`;
@@ -31,6 +34,8 @@ export type LiveSignal = RealtimeEvent | { type: 'resync' };
 export const TICKET_PATH = '/api/realtime/ticket';
 
 const BACKOFF_MS = [1000, 2000, 4000, 8000, 16000, 30000] as const;
+/** Aberto por tanto tempo sem cair, o stream conta como saudável (zera o backoff). */
+const HEALTHY_AFTER_MS = 30_000;
 const JITTER = 0.2;
 
 /** Espera antes da tentativa `attempt` (0 = a primeira depois de uma falha), com ±20% de jitter. */
@@ -87,12 +92,20 @@ export function useLiveConnection(onEvent: (signal: LiveSignal) => void): LiveCo
     let source: EventSource | null = null;
     let controller: AbortController | null = null;
     let retryTimer: ReturnType<typeof setTimeout> | undefined;
+    let healthyTimer: ReturnType<typeof setTimeout> | undefined;
     let attempt = 0;
     let openedBefore = false;
 
     const closeSource = () => {
+      clearTimeout(healthyTimer);
+      healthyTimer = undefined;
       source?.close();
       source = null;
+    };
+    const healthy = () => {
+      clearTimeout(healthyTimer);
+      healthyTimer = undefined;
+      attempt = 0;
     };
 
     const retryLater = () => {
@@ -112,18 +125,20 @@ export function useLiveConnection(onEvent: (signal: LiveSignal) => void): LiveCo
       const current = () => !disposed && source === es;
       es.addEventListener('open', () => {
         if (!current()) return;
-        attempt = 0;
+        healthyTimer = setTimeout(healthy, HEALTHY_AFTER_MS);
         setState('live');
         if (openedBefore) onEventRef.current({ type: 'resync' });
         openedBefore = true;
       });
       es.addEventListener('message', (message) => {
         if (!current()) return;
+        healthy();
         const parsed = realtimeEventSchema.safeParse(parseJson((message as MessageEvent).data));
         if (parsed.success) onEventRef.current(parsed.data);
       });
       es.addEventListener('expired', () => {
         if (!current()) return;
+        healthy(); // viveu a vida inteira: saudável
         closeSource();
         void connect();
       });

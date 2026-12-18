@@ -1,7 +1,14 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { createContext, type ReactNode, useContext, useEffect, useRef } from 'react';
+import {
+  createContext,
+  type ReactNode,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+} from 'react';
 import { type LiveIndicatorState, LiveStatus } from '@/components/reservations/list/live-status';
 import {
   type LiveConnectionState,
@@ -18,6 +25,7 @@ import {
  *   reserva). `resync` (depois de uma reconexão) relê sempre;
  * - agrupamento: uma `router.refresh()` por janela de 500 ms (confirmar com 3 pedidos em conflito
  *   gera 4 eventos);
+ * - foco: depois de um refresh, devolve o foco ao equivalente do elemento que o tinha (P6);
  * - adiamento: com o foco num campo editável dentro de `<main>`, com um diálogo aberto
  *   (`[role="dialog"][data-state="open"]`) ou com `paused` (a página pede, ex.: uma mutação do
  *   admin no ar), o refresh espera e roda uma vez quando a pessoa sai do campo, o diálogo fecha
@@ -56,6 +64,58 @@ function isEditing(): boolean {
 
 const dialogOpen = () => document.querySelector(OPEN_DIALOG) !== null;
 
+/** Quanto tempo esperar a região nova chegar para devolver o foco. */
+const FOCUS_WATCH_MS = 10_000;
+const noop = () => {};
+
+/**
+ * Foco depois de um refresh do tempo real (Ruling P6). A releitura remonta a região com chave, e o
+ * elemento com foco (um slot do mapa, uma linha da listagem) sai do DOM: o foco cairia no <body>.
+ * Antes do refresh guarda como reencontrar o elemento (mesmo `id`; para links, mesmo `href`) e,
+ * quando ele sai do DOM com o foco no <body>, foca o equivalente novo assim que ele aparece, sem
+ * rolar a tela. Se a pessoa levou o foco para outro lugar nesse meio-tempo, não mexe. Melhor
+ * esforço: sem id nem href, ou sem equivalente em 10 s, desiste. Devolve a função que para.
+ */
+function keepFocusAcrossRefresh(): () => void {
+  const before = document.activeElement;
+  if (!(before instanceof HTMLElement) || before === document.body) return noop;
+  const id = before.id || null;
+  const href = before instanceof HTMLAnchorElement ? before.getAttribute('href') : null;
+  if (!id && href === null) return noop;
+  if (typeof MutationObserver !== 'function') return noop;
+
+  const find = (): HTMLElement | null => {
+    if (id) return document.getElementById(id);
+    return (
+      [...document.querySelectorAll<HTMLAnchorElement>('a[href]')].find(
+        (a) => a.getAttribute('href') === href,
+      ) ?? null
+    );
+  };
+
+  /** true: terminou (devolveu o foco, ou a pessoa o levou para outro lugar). */
+  const settle = (): boolean => {
+    const active = document.activeElement;
+    if (before.isConnected) return active !== before; // ainda não remontou; se o foco saiu, desiste
+    if (active && active !== document.body) return true; // a pessoa já focou outra coisa
+    const next = find();
+    if (!next) return false; // a região nova ainda não chegou
+    next.focus({ preventScroll: true });
+    return true;
+  };
+
+  const observer = new MutationObserver(() => {
+    if (settle()) stop();
+  });
+  const timer = setTimeout(() => stop(), FOCUS_WATCH_MS);
+  function stop() {
+    observer.disconnect();
+    clearTimeout(timer);
+  }
+  observer.observe(document.body, { subtree: true, childList: true });
+  return stop;
+}
+
 const LiveStateContext = createContext<LiveConnectionState>('offline');
 
 export function LiveUpdates({
@@ -72,7 +132,9 @@ export function LiveUpdates({
 
   // Tudo o que os callbacks leem fica em refs: a conexão não reabre quando a página re-renderiza.
   const live = useRef({ router, reservationId, paused });
-  live.current = { router, reservationId, paused };
+  useLayoutEffect(() => {
+    live.current = { router, reservationId, paused };
+  });
   const control = useRef<{ signal: () => void; recheck: () => void } | null>(null);
 
   useEffect(() => {
@@ -80,6 +142,13 @@ export function LiveUpdates({
     let focusTimer: ReturnType<typeof setTimeout> | undefined;
     let deferred = false;
     let observer: MutationObserver | null = null;
+    let stopFocusWatch = noop;
+
+    const refresh = () => {
+      stopFocusWatch();
+      stopFocusWatch = keepFocusAcrossRefresh();
+      live.current.router.refresh();
+    };
 
     const blocked = () => live.current.paused || isEditing() || dialogOpen();
 
@@ -95,7 +164,7 @@ export function LiveUpdates({
       if (!deferred || blocked()) return;
       deferred = false;
       stopWatching();
-      live.current.router.refresh();
+      refresh();
     };
 
     // O foco ainda não chegou ao próximo elemento durante o focusout: confere logo depois, para
@@ -121,7 +190,7 @@ export function LiveUpdates({
     const flush = () => {
       windowTimer = undefined;
       if (!blocked()) {
-        live.current.router.refresh();
+        refresh();
         return;
       }
       if (!deferred) {
@@ -142,6 +211,7 @@ export function LiveUpdates({
       control.current = null;
       clearTimeout(windowTimer);
       stopWatching();
+      stopFocusWatch();
     };
   }, []);
 
@@ -159,12 +229,13 @@ export function LiveUpdates({
   return <LiveStateContext.Provider value={state}>{children}</LiveStateContext.Provider>;
 }
 
+// Ruling P5: conectando aparece como ao vivo; a primeira falha leva a "Reconectando".
 const indicatorState = (state: LiveConnectionState): LiveIndicatorState =>
-  state === 'connecting' ? 'offline' : state;
+  state === 'connecting' ? 'live' : state;
 
 /**
- * O indicador da faixa da listagem no estado da conexão do `<LiveUpdates>` em volta. Antes do
- * primeiro `open` ele não promete nada ("Atualizado às 14:52", sem ponto).
+ * O indicador da faixa da listagem no estado da conexão do `<LiveUpdates>` em volta. Enquanto
+ * conecta, já mostra "ao vivo" (Ruling P5): sem o ponto surgindo depois do carregamento.
  */
 export function LiveIndicator({
   at,

@@ -15,6 +15,13 @@ function label(state: LiveIndicatorState, time: string, compact: boolean): strin
   }
 }
 
+/** O que o leitor de tela ouve quando o estado muda (só a troca de estado, nunca a hora). */
+const ANNOUNCED: Record<LiveIndicatorState, string> = {
+  live: 'Atualizando ao vivo',
+  reconnecting: 'Reconectando',
+  offline: 'Sem atualização ao vivo',
+};
+
 /**
  * Indicador da faixa navy (Reservations.dc.html:49, MobileList.dc.html:27): ponto com halo e
  * texto #A8E6D2. O "ao vivo" do protótipo voltou com o SSE (Plano 4); o protótipo só mostra esse
@@ -22,10 +29,12 @@ function label(state: LiveIndicatorState, time: string, compact: boolean): strin
  * - ao vivo: "Atualizando ao vivo, última às 14:52" / "Ao vivo", ponto verde com halo;
  * - reconectando: "Reconectando, última às 14:52" / "Reconectando", ponto âmbar (o do status
  *   pendente), sem o halo verde;
- * - sem conexão (sessão encerrada, navegador sem EventSource, ou antes do primeiro `open`):
- *   "Atualizado às 14:52" nas duas larguras, sem ponto.
- * A hora é a dos dados na tela (`at`), que muda a cada releitura. `aria-live` só no texto: a troca
- * de estado é anunciada com educação, o ponto é decorativo.
+ * - sem conexão (sessão encerrada, navegador sem EventSource): "Atualizado às 14:52" nas duas
+ *   larguras, sem ponto.
+ * A hora é a dos dados na tela (`at`), que muda a cada releitura. Leitor de tela (Ruling P7): a
+ * região viva é uma palavra de estado visualmente oculta ("Atualizando ao vivo", "Reconectando",
+ * "Sem atualização ao vivo"), anunciada só quando o estado muda; a linha visível com a hora não é
+ * região viva, senão cada releitura seria anunciada. O ponto é decorativo.
  */
 export function LiveStatus({
   at,
@@ -57,7 +66,10 @@ export function LiveStatus({
           )}
         />
       )}
-      <span aria-live="polite">{label(state, formatTime(at), compact)}</span>
+      <span>{label(state, formatTime(at), compact)}</span>
+      <span aria-live="polite" className="sr-only">
+        {ANNOUNCED[state]}
+      </span>
     </span>
   );
 }

@@ -160,17 +160,55 @@ describe('useLiveConnection', () => {
     expect(FakeEventSource.instances).toHaveLength(3);
   });
 
-  it('o backoff volta a 1 s depois de uma conexão que abriu', async () => {
-    fetchMock.mockImplementationOnce(async () => {
-      throw new TypeError('fetch failed');
-    });
+  /** Abre, (opcionalmente espera ou recebe algo) e cai. */
+  async function openThenDrop(before: () => unknown = () => {}) {
+    act(() => FakeEventSource.last.emitOpen());
+    await before();
+    act(() => FakeEventSource.last.emitError());
+  }
+
+  it('stream que abre e cai antes de qualquer mensagem (proxy que responde 200 e derruba): o backoff continua subindo', async () => {
     setup();
     await flush();
-    await advance(1000); // 2ª tentativa: abre
-    act(() => FakeEventSource.last.emitOpen());
-    act(() => FakeEventSource.last.emitError());
+    await openThenDrop();
     await advance(1000);
     expect(FakeEventSource.instances).toHaveLength(2);
+    await openThenDrop();
+    await advance(1999);
+    expect(FakeEventSource.instances).toHaveLength(2);
+    await advance(1);
+    expect(FakeEventSource.instances).toHaveLength(3);
+    await openThenDrop();
+    await advance(3999);
+    expect(FakeEventSource.instances).toHaveLength(3);
+    await advance(1);
+    expect(FakeEventSource.instances).toHaveLength(4);
+  });
+
+  it('o backoff volta a 1 s depois da primeira mensagem do stream', async () => {
+    setup();
+    await flush();
+    await openThenDrop();
+    await advance(1000); // 2º stream; o próximo atraso seria 2 s
+    await openThenDrop(() => act(() => FakeEventSource.last.emitMessage(EVENT)));
+    await advance(1000);
+    expect(FakeEventSource.instances).toHaveLength(3);
+  });
+
+  it('o backoff volta a 1 s depois de 30 s com o stream aberto (mesmo sem eventos)', async () => {
+    setup();
+    await flush();
+    await openThenDrop();
+    await advance(1000);
+    await openThenDrop(() => advance(29_999));
+    await advance(1000);
+    expect(FakeEventSource.instances, 'aos 29,999 s ainda não conta').toHaveLength(2);
+    await advance(1000);
+    expect(FakeEventSource.instances).toHaveLength(3);
+
+    await openThenDrop(() => advance(30_000));
+    await advance(1000);
+    expect(FakeEventSource.instances).toHaveLength(4);
   });
 
   it('o jitter muda o atraso dentro de ±20%', async () => {
@@ -276,6 +314,17 @@ describe('useLiveConnection', () => {
     expect(FakeEventSource.openCount).toBe(0);
     await advance(60_000);
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('unmount em live: fecha o stream aberto e não deixa timer', async () => {
+    const { hook } = setup();
+    await flush();
+    act(() => FakeEventSource.last.emitOpen());
+    expect(FakeEventSource.openCount).toBe(1);
+
+    hook.unmount();
+    expect(FakeEventSource.last.closed).toBe(true);
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it('unmount com o ticket a caminho: não abre o stream depois', async () => {
