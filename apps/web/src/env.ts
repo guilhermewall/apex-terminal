@@ -103,7 +103,7 @@ export function formatWebEnvError(error: z.ZodError): string {
     '',
     blocks.join('\n\n'),
     '',
-    'Rode `pnpm setup` na raiz (cria o apps/web/.env a partir do .env.example) e veja a seção "Rodando o web" do README.',
+    'Rode `pnpm setup` na raiz (cria o apps/web/.env a partir do .env.example) e veja a seção "Variáveis de ambiente" do README.',
     '',
   ].join('\n');
 }

@@ -17,8 +17,8 @@ export interface SeedResource {
 
 type Input = Omit<SeedResource, 'id' | 'coverImage' | 'gallery'> & { images?: number };
 
-/** Capa e galeria seguem /resources/<slug>/cover.webp, 1.webp… (os arquivos chegam no Plano 5). */
-const resource = ({ images = 3, ...rest }: Input): SeedResource => ({
+/** Capa e galeria seguem /resources/<slug>/cover.webp, 1.webp… (espaços: capa + 2 fotos; serviços: só a capa). */
+const resource = ({ images = 2, ...rest }: Input): SeedResource => ({
   ...rest,
   id: deterministicUuid(`resource:${rest.slug}`),
   coverImage: `/resources/${rest.slug}/cover.webp`,
@@ -130,7 +130,7 @@ export const SEED_RESOURCES: readonly SeedResource[] = [
     description:
       'Abastecimento de querosene de aviação Jet A-1 por caminhão-tanque, com certificado de qualidade.',
     amenities: ['Caminhão-tanque', 'Certificado de qualidade', 'Atendimento 24h'],
-    images: 2,
+    images: 0,
   }),
   resource({
     slug: 'catering-de-bordo',
@@ -141,7 +141,7 @@ export const SEED_RESOURCES: readonly SeedResource[] = [
     location: 'Cozinha de apoio, pátio',
     description: 'Refeições e bebidas entregues a bordo, com cardápio definido na reserva.',
     amenities: ['Cardápio sob medida', 'Entrega a bordo', 'Opções especiais de dieta'],
-    images: 2,
+    images: 0,
   }),
   resource({
     slug: 'handling',
@@ -153,7 +153,7 @@ export const SEED_RESOURCES: readonly SeedResource[] = [
     description:
       'Apoio de pista: calços, escada, energia e orientação de pátio na chegada e na partida.',
     amenities: ['Escada de bordo', 'Energia de solo', 'Orientação de pátio'],
-    images: 2,
+    images: 0,
   }),
   resource({
     slug: 'bagagens',
@@ -165,6 +165,6 @@ export const SEED_RESOURCES: readonly SeedResource[] = [
     description:
       'Recebimento, conferência e carregamento de bagagens da tripulação e dos passageiros.',
     amenities: ['Conferência', 'Carregamento a bordo', 'Entrega no veículo'],
-    images: 2,
+    images: 0,
   }),
 ];

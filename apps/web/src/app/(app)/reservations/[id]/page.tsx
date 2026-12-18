@@ -184,7 +184,7 @@ async function MobileDetail({ view, items, photo, note, user }: ContentProps) {
 /** Desktop (Detail.dc.html:40-98). */
 async function DesktopDetail({ view, items, photo, note }: ContentProps) {
   return (
-    <div className="hidden max-w-[1240px] flex-col gap-6 px-12 pt-8 pb-12 leading-[normal] md:flex">
+    <div className="hidden max-w-[1240px] flex-col gap-6 px-12 pt-8 pb-12 leading-[normal] md:mx-auto md:flex md:w-full">
       <Link
         href="/reservations"
         className="inline-flex min-h-8 items-center gap-1.5 self-start text-sm text-ink-secondary no-underline hover:text-navy-hover"

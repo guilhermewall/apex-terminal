@@ -27,7 +27,7 @@ export default function ReservationDetailLoading() {
       </div>
 
       {/* Desktop */}
-      <div className="hidden max-w-[1240px] flex-col gap-6 px-12 pt-8 pb-12 md:flex">
+      <div className="hidden max-w-[1240px] flex-col gap-6 px-12 pt-8 pb-12 md:mx-auto md:flex md:w-full">
         <span className="flex min-h-8 items-center text-sm text-ink-secondary">‹ Reservas</span>
         <div className="flex flex-col">
           <div className="h-[240px] rounded-modal bg-photo-placeholder" />

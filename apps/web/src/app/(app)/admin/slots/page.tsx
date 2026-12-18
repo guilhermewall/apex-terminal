@@ -192,10 +192,10 @@ export default async function AdminSlotsPage({
 
         {/* Desktop, faixa navy (AdminSlots.dc.html:62-73) */}
         <section className="hidden shrink-0 flex-col gap-2.5 bg-navy px-12 pt-9 pb-[104px] text-white md:flex">
-          <span className="text-sm text-link-light">
+          <span className="text-sm text-link-light md:mx-auto md:w-full md:max-w-[1144px]">
             Clique num horário vazio para abrir um slot, ou num slot para ver pedidos e reservas.
           </span>
-          <div className="flex max-w-[1144px] flex-wrap items-end justify-between gap-4">
+          <div className="flex max-w-[1144px] flex-wrap items-end justify-between gap-4 md:mx-auto md:w-full">
             <h1 className="m-0 text-[38px] leading-[1.05] font-semibold tracking-[-0.025em]">
               Slots de {listDayTitle(query.date)}
             </h1>
@@ -215,7 +215,7 @@ export default async function AdminSlotsPage({
         </div>
 
         {/* Desktop, dados (AdminSlots.dc.html:74-206) */}
-        <div className="-mt-[72px] box-border hidden max-w-[1240px] flex-wrap items-start gap-6 px-12 pb-10 md:flex">
+        <div className="-mt-[72px] box-border hidden max-w-[1240px] flex-wrap items-start gap-6 px-12 pb-10 md:mx-auto md:flex md:w-full">
           <Suspense key={regionKey} fallback={<BoardRegionSkeleton />}>
             <DesktopData
               view={view}

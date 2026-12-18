@@ -19,7 +19,9 @@
     "db:seed": "pnpm --filter @apex/api prisma db seed",
     "db:reset": "pnpm --filter @apex/api prisma migrate reset --force",
     "setup": "node scripts/setup-env.mjs",
-    "prepare": "turbo run build --filter=@apex/contracts"
+    "prepare": "turbo run build --filter=@apex/contracts",
+    "photos": "node scripts/photos/process.mjs",
+    "test:scripts": "node --test \"scripts/**/*.spec.mjs\""
   },
   "devDependencies": {
     "@eslint/js": "^9.0.0",
@@ -27,6 +29,7 @@
     "eslint-config-prettier": "^10.0.0",
     "globals": "^16.0.0",
     "prettier": "^3.0.0",
+    "sharp": "^0.35.6",
     "turbo": "^2.0.0",
     "typescript": "^5.6.0",
     "typescript-eslint": "^8.0.0"

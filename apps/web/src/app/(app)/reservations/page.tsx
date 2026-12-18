@@ -128,7 +128,7 @@ export default async function ReservationsPage({
 
         {/* Desktop, faixa navy (Reservations.dc.html:45-66) */}
         <section className="hidden shrink-0 flex-col gap-6 bg-navy px-12 pt-9 pb-[104px] leading-[normal] text-white md:flex">
-          <div className="flex max-w-[1144px] flex-wrap items-end justify-between gap-5">
+          <div className="flex max-w-[1144px] flex-wrap items-end justify-between gap-5 md:mx-auto md:w-full">
             <div className="flex flex-col gap-2.5">
               {data && <LiveIndicator at={data.fetchedAt} />}
               <h1 className="m-0 text-[38px] leading-[1.05] font-semibold tracking-[-0.025em]">
@@ -144,11 +144,13 @@ export default async function ReservationsPage({
               <NewReservationAction role={user.role} />
             </div>
           </div>
-          <ReservationsFilters
-            variant="band"
-            {...(counts && { counts })}
-            {...(state.status && { status: state.status })}
-          />
+          <div className="md:mx-auto md:w-full md:max-w-[1144px]">
+            <ReservationsFilters
+              variant="band"
+              {...(counts && { counts })}
+              {...(state.status && { status: state.status })}
+            />
+          </div>
         </section>
 
         {/* Celular, dados (MobileList.dc.html:40-56) */}
@@ -162,7 +164,7 @@ export default async function ReservationsPage({
         </div>
 
         {/* Desktop, dados (Reservations.dc.html:67-125) */}
-        <div className="-mt-[72px] hidden max-w-[1240px] flex-1 flex-col gap-5 px-12 pb-10 leading-[normal] md:flex">
+        <div className="-mt-[72px] hidden max-w-[1240px] flex-1 flex-col gap-5 px-12 pb-10 leading-[normal] md:mx-auto md:flex md:w-full">
           <Suspense key={regionKey} fallback={<ListTableSkeleton />}>
             <DesktopData data={data} state={state} />
           </Suspense>

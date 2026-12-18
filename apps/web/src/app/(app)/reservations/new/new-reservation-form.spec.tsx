@@ -1,7 +1,7 @@
 import type { ResourceResponse, SlotResponse } from '@apex/contracts';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CreateState, DaySlots } from '@/lib/reservations/new-reservation';
 
 const createMock = vi.fn();
@@ -168,6 +168,59 @@ describe('NewReservationForm: horários', () => {
     );
     expect(hidden(container, 'slotId')).toHaveValue(S2);
     expect(hidden(container, 'date')).toHaveValue(DATE);
+  });
+
+  describe('pré-seleção por ?slotId= (só falta o passageiro)', () => {
+    const mockMedia = (desktop: boolean) =>
+      vi.fn((query: string) => ({
+        matches: query.includes('min-width') ? desktop : false,
+        media: query,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      }));
+    const chip = (name: string) => within(desktopGrid()).getByRole('button', { name });
+
+    beforeEach(() => {
+      Element.prototype.scrollIntoView = vi.fn();
+      vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
+        cb(0);
+        return 0;
+      });
+    });
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('no desktop ativa o filtro do tipo e foca "Nome completo", rolando até o passageiro', () => {
+      window.matchMedia = mockMedia(true) as unknown as typeof window.matchMedia;
+      renderForm({ initialResourceId: 'r-h3', initialSlotId: S1 });
+      expect(chip('Hangar')).toHaveAttribute('aria-pressed', 'true');
+      expect(chip('Todos')).toHaveAttribute('aria-pressed', 'false');
+      expect(card('Hangar 3')).toHaveAttribute('aria-pressed', 'true');
+      expect(screen.getByLabelText('Nome completo')).toHaveFocus();
+      // Rola até o "Horário": o horário escolhido e o passageiro, logo abaixo, ficam na vista.
+      const scroll = vi.mocked(Element.prototype.scrollIntoView);
+      expect(scroll).toHaveBeenCalledWith({ block: 'start', behavior: 'smooth' });
+      const slotsPanel = document.querySelector('[id$="-slots"]');
+      expect(slotsPanel).not.toBeNull();
+      expect(scroll.mock.contexts[0]).toBe(slotsPanel);
+    });
+
+    it('no celular não move o foco (evita abrir o teclado)', () => {
+      window.matchMedia = mockMedia(false) as unknown as typeof window.matchMedia;
+      renderForm({ initialResourceId: 'r-aurora', initialSlotId: S1 });
+      expect(screen.getByLabelText('Nome completo')).not.toHaveFocus();
+      expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled();
+    });
+
+    it('sem horário no link, ou com horário que não dá mais, fica em "Todos" e sem foco', () => {
+      window.matchMedia = mockMedia(true) as unknown as typeof window.matchMedia;
+      const first = renderForm({ initialResourceId: 'r-h3' });
+      expect(chip('Todos')).toHaveAttribute('aria-pressed', 'true');
+      expect(screen.getByLabelText('Nome completo')).not.toHaveFocus();
+      first.unmount();
+      renderForm({ notice: { title: 'Esse horário não está mais disponível' } });
+      expect(chip('Todos')).toHaveAttribute('aria-pressed', 'true');
+      expect(screen.getByLabelText('Nome completo')).not.toHaveFocus();
+    });
   });
 
   it('slot do link que não dá mais: banner e nada selecionado', () => {

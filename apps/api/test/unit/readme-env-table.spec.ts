@@ -13,7 +13,7 @@ const documented = new Set(
 // Usadas pelas ferramentas (Prisma, docker compose, seed), fora do schema da API.
 const TOOLING_VARIABLES = ['DIRECT_URL', 'APEX_DB_PORT', 'SEED_CONFIRM'];
 
-// Só do web (README, "Rodando o web"); o resto da tabela dele repete chaves da API.
+// Só do web (README, "Variáveis de ambiente > Web"); o resto da tabela dele repete chaves da API.
 const WEB_ONLY_VARIABLES = ['API_URL', 'API_PUBLIC_URL'];
 
 describe('tabela de variáveis de ambiente do README', () => {

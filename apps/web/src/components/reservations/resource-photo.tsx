@@ -11,8 +11,15 @@ import { ResourceIcon, type ServiceType } from './resource-icon';
 export type ResourcePhotoData = {
   src: string | null;
   alt: string;
-  /** Legenda do placeholder (data-picture-slot do protótipo) enquanto a foto não existe. */
+  /** Legenda da foto (do manifesto) ou do placeholder (data-picture-slot do protótipo). */
   caption?: string;
+  /** Medidas do arquivo, do manifesto (a moldura usa `fill`; servem a quem precisar da proporção). */
+  width?: number;
+  height?: number;
+  /** Miniatura de 16px do manifesto: vira o `placeholder="blur"` do next/image (spec §10.6). */
+  blurDataURL?: string;
+  /** Crédito da foto (Licença Unsplash), mostrado onde ela aparece sozinha e grande. */
+  credit?: { author: string; url: string };
   /** Serviços na capa usam ícone em fundo tint, não foto (design-tokens.md, Imagens). */
   serviceIcon?: ServiceType;
 };
@@ -69,6 +76,10 @@ const PLACEHOLDER_TONE: Record<ResourcePhotoVariant, string> = {
   lightbox: 'bg-lightbox-placeholder text-photo-placeholder-dark-text',
 };
 
+/**
+ * Larguras de exibição por variante, para o next/image escolher o arquivo certo do srcset (Review
+ * Focus 5): os cards e as miniaturas nunca baixam a foto de 1600px.
+ */
 const SIZES: Record<ResourcePhotoVariant, string> = {
   cover: '(min-width: 768px) 320px, 100vw',
   card: '(min-width: 768px) 300px, 244px',
@@ -161,6 +172,7 @@ export function ResourcePhoto({
         fill
         sizes={SIZES[variant]}
         priority={priority}
+        {...(photo.blurDataURL && { placeholder: 'blur', blurDataURL: photo.blurDataURL })}
         // O lightbox mostra a foto inteira sobre o fundo escuro; o resto recorta para a moldura.
         className={variant === 'lightbox' ? 'object-contain' : 'object-cover'}
       />

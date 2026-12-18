@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { PhotoCredit } from '@/components/reservations/photo-credit';
 import { ResourcePhoto, type ResourcePhotoData } from '@/components/reservations/resource-photo';
 import type { NextFreeCardData } from '@/lib/public/next-free';
 import { NextFreeCard } from './next-free-card';
@@ -9,6 +10,8 @@ import { NextFreeCard } from './next-free-card';
  *   protótipo, por isso 1240 com os respiros de 48); texto e cartão alinhados embaixo, com 136px
  *   para o card de busca subir −84px sobre a foto (Tarefa 4);
  * - celular (MobileHome.dc.html:38-49): 540px fixos, texto a 140px do fim, sem o cartão.
+ *
+ * O crédito da foto fica embaixo, à direita, só no desktop.
  *
  * O cabeçalho entra por `header`: no protótipo ele mora dentro da faixa, sobre a foto.
  */
@@ -43,6 +46,12 @@ export function Hero({
           </div>
           {nextFree && <NextFreeCard card={nextFree} />}
         </div>
+        {/* Crédito na faixa livre entre o cartão "próximo horário" e o card de busca, que sobe
+            84px sobre a foto. No celular não há espaço livre: o crédito fica no CREDITS.md. */}
+        <PhotoCredit
+          photo={photo}
+          className="absolute right-12 bottom-[96px] hidden text-on-navy-muted md:block"
+        />
       </div>
     </section>
   );

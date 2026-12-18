@@ -137,10 +137,18 @@ export function NewReservationForm({
     slots: initialDay?.slots ?? null,
     status: initialDay ? 'ok' : 'error',
   });
-  const [desktopFilter, setDesktopFilter] = useState<Filter>('ALL');
+  // Link com horário válido: o recurso já foi escolhido, então a grade abre no tipo dele (o card
+  // fica no topo, ainda selecionado). O filtro do celular não muda: lá a etapa já resolve.
+  const [desktopFilter, setDesktopFilter] = useState<Filter>(
+    () =>
+      (initialSlotId
+        ? resources.find((r) => r.resource.id === knownResource(initialResourceId))?.resource.type
+        : undefined) ?? 'ALL',
+  );
   const [mobileFilter, setMobileFilter] = useState<Filter>('ALL');
   const [localErrors, setLocalErrors] = useState<FieldErrors | null>(null);
   const inFlight = useRef(false);
+  const landed = useRef(false);
   const dayRequest = useRef<string | null>(null);
   const ids = useId();
 
@@ -162,6 +170,25 @@ export function NewReservationForm({
   useEffect(() => {
     inFlight.current = false;
   }, [state]);
+
+  // Só falta o passageiro: no desktop o foco vai para "Nome completo" e a vista para o "Horário",
+  // uma vez, na montagem; assim o horário escolhido e o formulário logo abaixo ficam à vista. No
+  // celular não: o foco abriria o teclado, e lá a etapa do formulário já é a tela.
+  useEffect(() => {
+    if (landed.current) return;
+    landed.current = true;
+    if (!initialSlotId || !knownResource(initialResourceId)) return;
+    if (typeof window.matchMedia !== 'function') return;
+    if (!window.matchMedia('(min-width: 768px)').matches) return;
+    const input = document.getElementById(`${ids}-passenger.fullName`);
+    if (!input) return;
+    input.focus({ preventScroll: true });
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    (document.getElementById(`${ids}-slots`) ?? input).scrollIntoView({
+      block: 'start',
+      behavior: reduce ? 'auto' : 'smooth',
+    });
+  }, []);
 
   const selected = resources.find((r) => r.resource.id === resourceId) ?? null;
   const selectedResource = selected?.resource ?? null;

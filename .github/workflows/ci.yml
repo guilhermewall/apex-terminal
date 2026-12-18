@@ -1,0 +1,89 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: apex
+          POSTGRES_PASSWORD: apex
+          POSTGRES_DB: apex
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U apex -d apex"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # Valores fictícios, só para o CI: nada aqui é segredo de verdade. Os segredos são
+      # repetitivos de propósito (não parecem chave para scanners de segredo).
+      # O e2e lê o restante (e a URL do apex_test, porta 5433) do apps/api/.env.test.
+      API_URL: http://localhost:3333
+      WEB_URL: http://localhost:3000
+      JWT_SECRET: ssssssssssssssssssssssssssssssss
+      BFF_SHARED_SECRET: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+      REVALIDATE_SECRET: rrrrrrrrrrrrrrrr
+      PGPASSWORD: apex
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      # O `prepare` da raiz roda o build do @apex/contracts logo após a instalação.
+      - name: Instalar dependências
+        run: pnpm install --frozen-lockfile
+
+      - name: Formatação
+        run: pnpm format:check
+
+      - name: Lint e tipos
+        run: pnpm turbo lint typecheck
+
+      - name: Testes unitários
+        run: pnpm turbo test
+
+      - name: Testes dos scripts
+        run: pnpm test:scripts
+
+      # O service container não monta o docker/postgres-init.sql, então o apex_test sai daqui.
+      - name: Criar o banco de teste
+        run: psql -h localhost -p 5433 -U apex -d apex -c 'CREATE DATABASE apex_test;'
+
+      - name: Migrations no banco de teste
+        working-directory: apps/api
+        env:
+          DATABASE_URL: postgresql://apex:apex@localhost:5433/apex_test
+          DIRECT_URL: postgresql://apex:apex@localhost:5433/apex_test
+        run: pnpm exec prisma migrate deploy
+
+      - name: Testes de integração (e2e)
+        run: pnpm --filter @apex/api test:e2e
+
+      - name: Contrato OpenAPI sem drift
+        run: |
+          pnpm --filter @apex/api openapi:export
+          git diff --exit-code -- apps/api/openapi.json
+
+      - name: Build
+        run: pnpm turbo build
