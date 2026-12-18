@@ -1,3 +1,4 @@
+import 'server-only';
 import { z } from 'zod';
 
 /** Placeholder do `.env.example`; o `pnpm setup` troca por um segredo copiado do `apps/api/.env`. */

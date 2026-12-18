@@ -131,16 +131,50 @@ export function webGenerator(apiEnv, generate = generateSecret) {
   return (key) => (SHARED_SECRETS.includes(key) && sharedValue(apiKeys, key)) || generate(key);
 }
 
+function apiPort(apiKeys) {
+  return apiKeys.PORT || DEFAULT_API_PORT;
+}
+
 /** Conteúdo de um apps/web/.env novo: segredos copiados da API e API_URL na porta dela. */
 export function renderWebEnv(example, apiEnv, generate = generateSecret) {
   const apiKeys = readKeys(apiEnv);
-  const port = apiKeys.PORT || DEFAULT_API_PORT;
   const { content, generated } = renderEnvFromExample(example, webGenerator(apiEnv, generate));
   return {
-    content: content.replace(/^API_URL=.*$/m, `API_URL=http://localhost:${port}`),
+    content: content.replace(/^API_URL=.*$/m, `API_URL=http://localhost:${apiPort(apiKeys)}`),
     generated: generated.filter((key) => !sharedValue(apiKeys, key)),
     copied: generated.filter((key) => sharedValue(apiKeys, key)),
   };
+}
+
+/**
+ * Acrescenta ao .env do web existente as chaves novas do exemplo, com a mesma regra da criação:
+ * segredos copiados da API e API_URL na PORT dela. Valores que o usuário já tem não são tocados.
+ */
+export function mergeWebEnv(example, existing, apiEnv, generate = generateSecret) {
+  const apiKeys = readKeys(apiEnv);
+  const generated = [];
+  const track = webGenerator(apiEnv, generate);
+  const { content, added } = mergeMissingKeys(example, existing, (key) => {
+    if (SHARED_SECRETS.includes(key) && !sharedValue(apiKeys, key)) generated.push(key);
+    return track(key);
+  });
+  const apiUrl = `http://localhost:${apiPort(apiKeys)}`;
+  const fixed = added.includes('API_URL')
+    ? // Só a linha acrescentada (depois do texto original) é ajustada.
+      existing + content.slice(existing.length).replace(/^API_URL=.*$/m, `API_URL=${apiUrl}`)
+    : content;
+  return { content: fixed, added, generated };
+}
+
+/** Aviso de que segredos do web foram gerados (e não copiados), logo vão divergir dos da API. */
+export function divergenceWarning(generatedKeys, webPath = 'apps/web/.env') {
+  if (generatedKeys.length === 0) return null;
+  return (
+    `⚠ ${webPath}: ${generatedKeys.join(', ')} foi gerado, e não copiado, porque o apps/api/.env ` +
+    'ainda não tem esse valor. O web ficará com um segredo diferente do da API e a API rejeitará suas chamadas.\n' +
+    `  Como corrigir: rode \`pnpm setup\` com o apps/api/.env completo e apague o ${webPath} antes, ` +
+    `ou copie o valor de apps/api/.env para ${webPath}.`
+  );
 }
 
 /** Segredos compartilhados que o .env do web tem com valor diferente do da API. */
@@ -190,6 +224,13 @@ function run(root) {
       console.log(`✔ ${shown} criado a partir de .env.example.`);
       if (copied?.length) console.log(`  Copiados de apps/api/.env: ${copied.join(', ')}.`);
       if (generated.length) console.log(`  Segredos gerados: ${generated.join(', ')}.`);
+      if (isWeb) {
+        const warning = divergenceWarning(
+          generated.filter((key) => SHARED_SECRETS.includes(key)),
+          shown,
+        );
+        if (warning) console.warn(warning);
+      }
       if (!isWeb && dbPort !== DEFAULT_DB_PORT)
         console.log(`  Porta do banco: ${dbPort} (APEX_DB_PORT).`);
       continue;
@@ -206,11 +247,11 @@ function run(root) {
       }
     }
 
-    const { content, added } = mergeMissingKeys(
-      example,
-      existing,
-      isWeb ? webGenerator(readApiEnv()) : generateSecret,
-    );
+    const { content, added, generated } = isWeb
+      ? mergeWebEnv(example, existing, readApiEnv())
+      : { ...mergeMissingKeys(example, existing), generated: [] };
+    const warning = divergenceWarning(generated, shown);
+    if (warning) console.warn(warning);
     if (added.length === 0) {
       console.log(`• ${shown} já existe e está completo, não foi alterado.`);
       continue;

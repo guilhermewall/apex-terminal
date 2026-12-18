@@ -1,0 +1,15 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "build": {
+      "passThroughEnv": ["API_URL", "JWT_SECRET", "BFF_SHARED_SECRET", "WEB_URL"]
+    },
+    "dev": {
+      "passThroughEnv": ["API_URL", "JWT_SECRET", "BFF_SHARED_SECRET", "WEB_URL"]
+    },
+    "test": {
+      "passThroughEnv": ["API_URL", "JWT_SECRET", "BFF_SHARED_SECRET", "WEB_URL"]
+    }
+  }
+}

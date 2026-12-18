@@ -55,7 +55,7 @@
   --color-error-border: #d6483d;
   --color-error-banner-bg: #fdf0ee;
   --color-error-banner-border: #f1c2bc;
-  --color-error-action-border: #ebb3aa;
+  --color-error-action-border: #ebb3ac;
 
   /* Sessão expirada (âmbar) */
   --color-session-expired-border: #f0d49a;
@@ -99,7 +99,15 @@
   }
 
   /* Foco visível: anel latão de 2px com respiro de 2px, o mesmo do protótipo. */
-  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  :where(
+    a,
+    button,
+    input,
+    select,
+    textarea,
+    summary,
+    [tabindex]:not([tabindex='-1'])
+  ):focus-visible {
     outline: 2px solid var(--color-brass);
     outline-offset: 2px;
   }

@@ -22,6 +22,13 @@ interface SetupEnv {
   ): { content: string; generated: string[]; copied: string[] };
   webGenerator(apiEnv: string, generate?: (key: string) => string): (key: string) => string;
   findSharedSecretMismatches(webEnv: string, apiEnv: string): string[];
+  mergeWebEnv(
+    example: string,
+    existing: string,
+    apiEnv: string,
+    generate?: (key: string) => string,
+  ): { content: string; added: string[]; generated: string[] };
+  divergenceWarning(generatedKeys: string[], webPath?: string): string | null;
 }
 
 let setup: SetupEnv;
@@ -202,6 +209,54 @@ describe('setup-env', () => {
     it('não acusa diferença quando o web ou a API ainda não têm o valor', () => {
       expect(setup.findSharedSecretMismatches('WEB_URL=x\n', API_ENV)).toEqual([]);
       expect(setup.findSharedSecretMismatches('JWT_SECRET=a\n', 'PORT=3333\n')).toEqual([]);
+    });
+
+    it('numa fusão, API_URL novo usa a PORT da API (igual à criação)', () => {
+      const existing = 'JWT_SECRET=x\nBFF_SHARED_SECRET=y\nWEB_URL=http://localhost:3000\n';
+
+      const { content, added } = setup.mergeWebEnv(
+        WEB_EXAMPLE,
+        existing,
+        'PORT=4010\nJWT_SECRET=x\n',
+        fakeGenerate,
+      );
+
+      expect(added).toEqual(['API_URL']);
+      expect(content).toContain('API_URL=http://localhost:4010');
+      expect(content).not.toContain('localhost:3333');
+    });
+
+    it('numa fusão, não mexe em API_URL que o usuário já tem', () => {
+      const existing = 'API_URL=http://api.interna:9000\n';
+
+      const { content } = setup.mergeWebEnv(WEB_EXAMPLE, existing, 'PORT=4010\n', fakeGenerate);
+
+      expect(content).toContain('API_URL=http://api.interna:9000');
+      expect(content).not.toContain('localhost:4010');
+    });
+
+    it('numa fusão, informa os segredos que tiveram de ser gerados por falta na API', () => {
+      const { generated } = setup.mergeWebEnv(
+        WEB_EXAMPLE,
+        'API_URL=http://localhost:3333\n',
+        'PORT=3333\nJWT_SECRET=jwt-da-api\n',
+        fakeGenerate,
+      );
+
+      expect(generated).toEqual(['BFF_SHARED_SECRET']);
+    });
+
+    it('avisa que web e API vão divergir quando um segredo foi gerado, e como corrigir', () => {
+      const warning = setup.divergenceWarning(['BFF_SHARED_SECRET'], 'apps/web/.env');
+
+      expect(warning).toContain('BFF_SHARED_SECRET');
+      expect(warning).toContain('diferente');
+      expect(warning).toMatch(/pnpm setup/);
+      expect(warning).toContain('apps/web/.env');
+    });
+
+    it('não avisa nada quando todos os segredos vieram da API', () => {
+      expect(setup.divergenceWarning([], 'apps/web/.env')).toBeNull();
     });
   });
 });

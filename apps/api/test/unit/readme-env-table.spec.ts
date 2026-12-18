@@ -13,6 +13,9 @@ const documented = new Set(
 // Usadas pelas ferramentas (Prisma, docker compose, seed), fora do schema da API.
 const TOOLING_VARIABLES = ['DIRECT_URL', 'APEX_DB_PORT', 'SEED_CONFIRM'];
 
+// Só do web (README, "Rodando o web"); o resto da tabela dele repete chaves da API.
+const WEB_ONLY_VARIABLES = ['API_URL'];
+
 describe('tabela de variáveis de ambiente do README', () => {
   it('documenta todas as chaves do schema de env da API', () => {
     const missing = Object.keys(envShape).filter((key) => !documented.has(key));
@@ -23,7 +26,7 @@ describe('tabela de variáveis de ambiente do README', () => {
   });
 
   it('não documenta variáveis que não existem (nem no schema, nem nas ferramentas)', () => {
-    const known = new Set([...Object.keys(envShape), ...TOOLING_VARIABLES]);
+    const known = new Set([...Object.keys(envShape), ...TOOLING_VARIABLES, ...WEB_ONLY_VARIABLES]);
     const unknown = [...documented].filter((key) => !known.has(key));
 
     expect(unknown, `linhas do README sem chave real: ${unknown.join(', ')}`).toEqual([]);
