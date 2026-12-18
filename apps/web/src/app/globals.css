@@ -21,6 +21,7 @@
   --color-surface-selected: #f9f5ec; /* linha selecionada em Slots */
   --color-border: #e1e6ef;
   --color-border-input: #d3dae6;
+  --color-input-muted: #f7f9fc; /* fundo de input do login */
   --color-grid-line: #eef1f6;
   --color-grid-line-strong: #dce2ec;
 
@@ -28,6 +29,7 @@
   --color-ink: #0f1b33;
   --color-ink-secondary: #5a6478;
   --color-ink-tertiary: #3b4559;
+  --color-ink-disabled: #7c869a; /* botão bloqueado ("Cancelar reserva" a menos de 4 h) */
 
   /* Placeholder de foto */
   --color-photo-placeholder: #dce5f3;
@@ -55,10 +57,15 @@
   --color-error-border: #d6483d;
   --color-error-banner-bg: #fdf0ee;
   --color-error-banner-border: #f1c2bc;
+  --color-error-banner-fg: #7e211b; /* texto e ação do banner de erro */
   --color-error-action-border: #ebb3ac;
 
-  /* Sessão expirada (âmbar) */
-  --color-session-expired-border: #f0d49a;
+  /* Aviso âmbar (sessão expirada): fundo e texto são os de status-pending */
+  --color-warning-border: #f0d49a;
+
+  /* Skeleton (listagem, tweak estado=carregando) */
+  --color-skeleton: #e8ecf3;
+  --color-skeleton-highlight: #f3f5f9;
 
   /* Mapa de slots (admin) */
   --color-slot-free-border: #9db2d6;
@@ -76,14 +83,50 @@
   --radius-button-mobile: 14px;
   --radius-input: 10px;
   --radius-chip: 999px;
+  --radius-input-mobile: 12px;
+  --radius-banner: 14px;
+  --radius-sheet: 22px; /* folha que sobe de baixo no mobile */
 
   /* Sombras: só em elementos flutuantes (cartão de embarque, modais) */
   --shadow-floating: 0 12px 40px rgb(10 42 94 / 0.14);
-  --shadow-floating-strong: 0 24px 60px rgb(10 42 94 / 0.35);
+  --shadow-floating-strong: 0 24px 60px rgb(6 26 61 / 0.35); /* diálogo e card do login */
+  --shadow-chip: 0 2px 8px rgb(6 26 61 / 0.14); /* chip de capacidade sobre a foto */
   --shadow-selected-ring: 0 0 0 2px #fff, 0 0 0 4px #c9a56a;
   /* TicketCard (v3.3): drop-shadow segue o recorte do picote */
   --drop-shadow-ticket: 0 12px 24px rgb(10 42 94 / 0.14);
+  --drop-shadow-ticket-sm: 0 10px 18px rgb(10 42 94 / 0.14); /* MobileDetail */
   --drop-shadow-ticket-photo: 0 18px 30px rgb(6 26 61 / 0.35);
+  --drop-shadow-ticket-raised: 0 16px 28px rgb(10 42 94 / 0.16); /* ErrorPage */
+  --drop-shadow-ticket-raised-sm: 0 14px 24px rgb(10 42 94 / 0.16); /* MobileError */
+  /* Resumo da Nova reserva: troca a borda de 1px por um contorno que acompanha o vão (dois
+     drop-shadow em sequência; ver a utilidade drop-shadow-ticket-outline abaixo) */
+  --drop-shadow-ticket-outline-edge: 0 0 1px rgb(10 42 94 / 0.28);
+  --drop-shadow-ticket-outline-lift: 0 1px 2px rgb(10 42 94 / 0.08);
+
+  /* Movimento */
+  --animate-shimmer: shimmer 1.4s linear infinite;
+  --animate-sheet-in: sheet-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-dialog-in: dialog-in 160ms ease-out;
+
+  @keyframes shimmer {
+    from {
+      background-position: 200% 0;
+    }
+    to {
+      background-position: -200% 0;
+    }
+  }
+  @keyframes sheet-in {
+    from {
+      transform: translateY(100%);
+    }
+  }
+  @keyframes dialog-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
 
   /* Tipografia (as variáveis vêm do next/font no layout) */
   --font-sans: var(--font-geist), system-ui, sans-serif;
@@ -121,5 +164,107 @@
     animation-iteration-count: 1 !important;
     scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/*
+ * TicketCard (v3.3): o vão do picote é transparente de verdade. Cada metade corta um quarto de
+ * círculo nos dois cantos da borda do picote; as duas metades juntas formam o semicírculo. Duas
+ * camadas de radial-gradient, cada uma cobrindo ~metade, somadas (sem mask-composite).
+ * O raio do vão vem de --tk-notch (prop notchRadius do componente; 10px no protótipo).
+ */
+@utility tk-t {
+  background-color: var(--color-surface);
+  --tk-mask:
+    radial-gradient(
+        circle at 0 100%,
+        #0000 var(--tk-notch, 10px),
+        #000 calc(var(--tk-notch, 10px) + 0.5px)
+      )
+      left / 51% 100% no-repeat,
+    radial-gradient(
+        circle at 100% 100%,
+        #0000 var(--tk-notch, 10px),
+        #000 calc(var(--tk-notch, 10px) + 0.5px)
+      )
+      right / 51% 100% no-repeat;
+  -webkit-mask: var(--tk-mask);
+  mask: var(--tk-mask);
+}
+@utility tk-b {
+  background-color: var(--color-surface);
+  --tk-mask:
+    radial-gradient(
+        circle at 0 0,
+        #0000 var(--tk-notch, 10px),
+        #000 calc(var(--tk-notch, 10px) + 0.5px)
+      )
+      left / 51% 100% no-repeat,
+    radial-gradient(
+        circle at 100% 0,
+        #0000 var(--tk-notch, 10px),
+        #000 calc(var(--tk-notch, 10px) + 0.5px)
+      )
+      right / 51% 100% no-repeat;
+  -webkit-mask: var(--tk-mask);
+  mask: var(--tk-mask);
+}
+@utility tk-l {
+  background-color: var(--color-surface);
+  --tk-mask:
+    radial-gradient(
+        circle at 100% 0,
+        #0000 var(--tk-notch, 10px),
+        #000 calc(var(--tk-notch, 10px) + 0.5px)
+      )
+      top / 100% 51% no-repeat,
+    radial-gradient(
+        circle at 100% 100%,
+        #0000 var(--tk-notch, 10px),
+        #000 calc(var(--tk-notch, 10px) + 0.5px)
+      )
+      bottom / 100% 51% no-repeat;
+  -webkit-mask: var(--tk-mask);
+  mask: var(--tk-mask);
+}
+@utility tk-r {
+  background-color: var(--color-surface);
+  --tk-mask:
+    radial-gradient(
+        circle at 0 0,
+        #0000 var(--tk-notch, 10px),
+        #000 calc(var(--tk-notch, 10px) + 0.5px)
+      )
+      top / 100% 51% no-repeat,
+    radial-gradient(
+        circle at 0 100%,
+        #0000 var(--tk-notch, 10px),
+        #000 calc(var(--tk-notch, 10px) + 0.5px)
+      )
+      bottom / 100% 51% no-repeat;
+  -webkit-mask: var(--tk-mask);
+  mask: var(--tk-mask);
+}
+
+/* O drop-shadow-* do Tailwind aceita uma sombra só; o contorno precisa de duas. */
+@utility drop-shadow-ticket-outline {
+  filter: drop-shadow(var(--drop-shadow-ticket-outline-edge))
+    drop-shadow(var(--drop-shadow-ticket-outline-lift));
+}
+
+/* Skeleton: brilho que corre da direita para a esquerda; parado com prefers-reduced-motion. */
+@utility skeleton {
+  display: block;
+  border-radius: 6px;
+  background-image: linear-gradient(
+    90deg,
+    var(--color-skeleton),
+    var(--color-skeleton-highlight),
+    var(--color-skeleton)
+  );
+  background-size: 200% 100%;
+  animation: var(--animate-shimmer);
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
   }
 }
