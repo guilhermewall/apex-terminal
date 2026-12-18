@@ -74,9 +74,9 @@ export class EventStreamController implements BeforeApplicationShutdown {
     const write = (chunk: string) => {
       if (!closed) res.write(chunk);
     };
+    // O hub já validou o evento contra o contrato, uma vez por publicação: aqui só serializa.
     const unsubscribe = this.hub.subscribe(owner.id, (event: RealtimeEvent) => {
-      // Reparse: só os campos do contrato saem, mesmo que um publicador mande mais.
-      write(`data: ${JSON.stringify(realtimeEventSchema.parse(event))}\n\n`);
+      write(`data: ${JSON.stringify(event)}\n\n`);
     });
     if (!unsubscribe) throw new DomainErrorHttpException(new TooManyStreamsError());
 

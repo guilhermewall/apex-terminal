@@ -1,4 +1,4 @@
-import type { RealtimeEvent } from '@apex/contracts';
+import { type RealtimeEvent, realtimeEventSchema } from '@apex/contracts';
 import { RealtimePublisher } from '../domain/realtime-publisher';
 
 export type RealtimeListener = (event: RealtimeEvent) => void;
@@ -46,11 +46,16 @@ export class InMemoryRealtimeHub extends RealtimePublisher {
     return this.byUser.get(userId)?.size ?? 0;
   }
 
+  /**
+   * Valida contra o contrato uma vez por evento (não uma vez por stream): só as quatro chaves do
+   * contrato chegam aos inscritos, mesmo que um publicador mande mais. Fora do contrato, lança.
+   */
   publish(event: RealtimeEvent): void {
+    const payload = realtimeEventSchema.parse(event);
     for (const listeners of this.byUser.values()) {
       for (const listener of listeners) {
         try {
-          listener(event);
+          listener(payload);
         } catch (error) {
           this.onListenerError(error);
         }

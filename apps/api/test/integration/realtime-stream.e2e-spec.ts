@@ -1,16 +1,32 @@
 import { get, type IncomingMessage } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import type { INestApplication } from '@nestjs/common';
+import type { RealtimeEvent } from '@apex/contracts';
+import { realtimeEventSchema } from '@apex/contracts';
 import type { User } from '@prisma/client';
 import request from 'supertest';
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { BackgroundJobs } from '@/core/events/background-jobs';
+import { WebCacheRevalidator } from '@/core/events/web-cache-revalidator';
 import { PrismaService } from '@/infra/database/prisma.service';
+import { FakeWebCacheRevalidator } from '@test/fakes/fake-web-cache-revalidator';
 import { accessTokenFor } from './helpers/access-token';
 import { createTestApp } from './helpers/create-test-app';
 import { resetDatabase } from './helpers/reset-database';
-import { seedUser } from './helpers/seed';
+import { seedReservation, seedResource, seedSlot, seedUser } from './helpers/seed';
 
 const ORIGIN = process.env.CORS_ORIGIN as string;
+/** Dia bem no futuro: slots e reservas nunca "já começaram". */
+const FAR_DAY = '2030-06-15';
+const at = (hourUtc: number) => `${FAR_DAY}T${String(hourUtc).padStart(2, '0')}:00:00.000Z`;
+
+/** Os eventos `data:` recebidos até agora, já parseados (sem o `retry:` e os `: ping`). */
+function dataEvents(received: string): RealtimeEvent[] {
+  return received
+    .split('\n\n')
+    .filter((frame) => frame.startsWith('data: '))
+    .map((frame) => JSON.parse(frame.slice('data: '.length)) as RealtimeEvent);
+}
 
 interface Stream {
   res: IncomingMessage;
@@ -102,8 +118,9 @@ afterAll(async () => {
 beforeEach(async () => {
   await resetDatabase(prisma);
 });
-afterEach(() => {
+afterEach(async () => {
   for (const stream of open.splice(0)) stream.close();
+  await app.get(BackgroundJobs).drain();
 });
 
 describe('GET /events/stream', () => {
@@ -190,6 +207,105 @@ describe('GET /events/stream', () => {
       if (!closed) await other.close();
     }
   });
+});
 
-  it.todo('com o stream aberto, criar um slot como ADMIN faz chegar `data:` com slot.created');
+describe('eventos de domínio no stream', () => {
+  it('com o stream aberto, criar um slot como ADMIN faz chegar `data:` com slot.created', async () => {
+    const admin = await seedUser(prisma, { role: 'ADMIN' });
+    const resource = await seedResource(prisma);
+    const stream = await openStream(`/events/stream?ticket=${await newTicket()}`);
+    await stream.waitFor('retry:');
+
+    const res = await request(app.getHttpServer())
+      .post('/slots')
+      .set('Authorization', `Bearer ${await accessTokenFor(app, admin)}`)
+      .send({ resourceId: resource.id, startsAt: at(13), endsAt: at(14) });
+    expect(res.status).toBe(201);
+
+    const [event] = dataEvents(await stream.waitFor('data: '));
+    expect(event).toEqual({
+      type: 'slot.created',
+      slotId: res.body.id,
+      reservationId: null,
+      occurredAt: expect.any(String),
+    });
+    // Só as quatro chaves do contrato, nada de recurso, autor ou passageiro.
+    expect(Object.keys(event!).sort()).toEqual(['occurredAt', 'reservationId', 'slotId', 'type']);
+    expect(realtimeEventSchema.safeParse(event).success).toBe(true);
+  });
+
+  it('remover um slot faz chegar slot.removed', async () => {
+    const admin = await seedUser(prisma, { role: 'ADMIN' });
+    const resource = await seedResource(prisma);
+    const slot = await seedSlot(prisma, resource.id, admin.id, at(13), at(14));
+    const stream = await openStream(`/events/stream?ticket=${await newTicket()}`);
+    await stream.waitFor('retry:');
+
+    const res = await request(app.getHttpServer())
+      .delete(`/slots/${slot.id}`)
+      .set('Authorization', `Bearer ${await accessTokenFor(app, admin)}`);
+    expect(res.status).toBeLessThan(300);
+
+    expect(dataEvents(await stream.waitFor('data: '))).toEqual([
+      {
+        type: 'slot.removed',
+        slotId: slot.id,
+        reservationId: null,
+        occurredAt: expect.any(String),
+      },
+    ]);
+  });
+
+  it('confirmar uma reserva com 3 pedidos em conflito faz chegar um evento por reserva tocada', async () => {
+    const admin = await seedUser(prisma, { role: 'ADMIN' });
+    const agent = await seedUser(prisma, { role: 'AGENT' });
+    // Hangar: capacidade única, então confirmar um pedido cancela os outros (R12).
+    const resource = await seedResource(prisma, {
+      type: 'HANGAR',
+      capacity: null,
+      capacityLabel: '1 aeronave',
+    });
+    const slot = await seedSlot(prisma, resource.id, admin.id, at(13), at(14));
+    const [winner, ...losers] = await Promise.all(
+      [0, 1, 2, 3].map(() => seedReservation(prisma, slot.id, agent.id, { partySize: 1 })),
+    );
+    const stream = await openStream(`/events/stream?ticket=${await newTicket()}`);
+    await stream.waitFor('retry:');
+
+    const res = await request(app.getHttpServer())
+      .patch(`/reservations/${winner!.id}/confirm`)
+      .set('Authorization', `Bearer ${await accessTokenFor(app, agent)}`);
+    expect(res.status).toBe(200);
+
+    let events: RealtimeEvent[] = [];
+    await vi.waitFor(async () => {
+      events = dataEvents(await stream.waitFor('data: '));
+      expect(events).toHaveLength(4);
+    });
+    expect(events.map((e) => [e.type, e.reservationId]).sort()).toEqual(
+      [
+        ['reservation.confirmed', winner!.id],
+        ...losers.map((l) => ['reservation.cancelled', l.id]),
+      ].sort(),
+    );
+    expect(events.every((e) => e.slotId === slot.id)).toBe(true);
+  });
+
+  it('o webhook de revalidação é o fake no e2e (nenhum HTTP para o WEB_URL) e recebe `slots`', async () => {
+    const revalidator = app.get(WebCacheRevalidator);
+    expect(revalidator).toBeInstanceOf(FakeWebCacheRevalidator);
+    const fake = revalidator as FakeWebCacheRevalidator;
+    fake.calls.length = 0;
+    const admin = await seedUser(prisma, { role: 'ADMIN' });
+    const resource = await seedResource(prisma);
+
+    const res = await request(app.getHttpServer())
+      .post('/slots')
+      .set('Authorization', `Bearer ${await accessTokenFor(app, admin)}`)
+      .send({ resourceId: resource.id, startsAt: at(13), endsAt: at(14) });
+    expect(res.status).toBe(201);
+    await app.get(BackgroundJobs).drain();
+
+    expect(fake.calls).toEqual([['slots']]);
+  });
 });

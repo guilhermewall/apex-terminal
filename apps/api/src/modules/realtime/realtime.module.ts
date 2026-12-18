@@ -3,6 +3,7 @@ import { PinoLogger } from 'nestjs-pino';
 import { EnvService } from '@/infra/env/env.service';
 import { IdentityModule } from '@/modules/identity/interfaces/http/identity.module';
 import { RealtimePublisher } from './domain/realtime-publisher';
+import { RealtimeEventSubscribers } from './infra/events/realtime-event-subscribers';
 import { InMemoryRealtimeHub } from './infra/in-memory-realtime-hub';
 import {
   EventStreamController,
@@ -33,6 +34,8 @@ const RETRY_MS = 3_000;
       },
     },
     { provide: RealtimePublisher, useExisting: InMemoryRealtimeHub },
+    // Publica no hub os eventos `reservation.*` e `slot.*` pós-commit (onModuleInit).
+    RealtimeEventSubscribers,
     {
       provide: REALTIME_STREAM_OPTIONS,
       inject: [EnvService],

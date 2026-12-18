@@ -1,5 +1,7 @@
 import { BackgroundEventHandler, type BackgroundJobs } from '@/core/events/background-jobs';
 import type { DomainEvents } from '@/core/events/domain-events';
+import { RevalidateWebCacheHandler } from '@/core/events/revalidate-web-cache.handler';
+import type { WebCacheRevalidator } from '@/core/events/web-cache-revalidator';
 import type { Mailer } from '@/modules/notifications/domain/mailer';
 import type { ReservationDetailsReader } from '../repositories/reservation-details.reader';
 import type { ReservationHistoryRepository } from '../repositories/reservation-history.repository';
@@ -22,6 +24,7 @@ export interface ReservationHandlerDeps {
   mailer: Mailer;
   logger: EventLogger;
   jobs: BackgroundJobs;
+  revalidator: WebCacheRevalidator;
 }
 
 /** Instâncias já ligadas: registrar duas vezes no mesmo DomainEvents é inofensivo. */
@@ -30,7 +33,9 @@ const registered = new WeakSet<DomainEvents>();
 /**
  * Liga os handlers de reserva a UMA instância de DomainEvents. Pré-commit (mesma transação):
  * histórico de todo `reservation.*`. Pós-commit: log e e-mail da confirmação, e-mail do cancelamento.
- * O e-mail roda em `BackgroundJobs`: a resposta HTTP da reserva não espera o provedor.
+ * O e-mail roda em `BackgroundJobs`: a resposta HTTP da reserva não espera o provedor. Todo
+ * `reservation.*` também revalida o cache público (`slots`) no pós-commit. O SSE é ligado pelo
+ * módulo de tempo real, que não é dependência deste.
  */
 export function registerReservationHandlers(
   domainEvents: DomainEvents,
@@ -41,6 +46,11 @@ export function registerReservationHandlers(
 
   const history = new RecordStatusHistoryHandler(deps.history);
   for (const name of RESERVATION_EVENT_NAMES) domainEvents.register(name, history, 'pre-commit');
+
+  const revalidate = new RevalidateWebCacheHandler(deps.revalidator, deps.jobs);
+  for (const name of RESERVATION_EVENT_NAMES) {
+    domainEvents.register(name, revalidate, 'post-commit');
+  }
 
   const email = new BackgroundEventHandler(
     'send-reservation-email',

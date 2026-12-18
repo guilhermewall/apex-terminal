@@ -24,6 +24,39 @@ describe('InMemoryRealtimeHub', () => {
     for (const listener of [a, b, c]) expect(listener).toHaveBeenCalledExactlyOnceWith(event);
   });
 
+  it('valida contra o contrato uma vez por publicação: chaves extras saem antes de chegar aos inscritos', () => {
+    const hub = new InMemoryRealtimeHub();
+    const a = vi.fn();
+    const b = vi.fn();
+    hub.subscribe('u1', a);
+    hub.subscribe('u2', b);
+
+    hub.publish({ ...event, passengerName: 'Maria Souza', code: 'APX-K7QM' } as RealtimeEvent);
+
+    for (const listener of [a, b]) {
+      expect(listener).toHaveBeenCalledExactlyOnceWith(event);
+      expect(Object.keys(listener.mock.calls[0]![0]).sort()).toEqual([
+        'occurredAt',
+        'reservationId',
+        'slotId',
+        'type',
+      ]);
+    }
+    // Um só objeto validado para todos os streams.
+    expect(a.mock.calls[0]![0]).toBe(b.mock.calls[0]![0]);
+  });
+
+  it('evento fora do contrato lança e não chega a ninguém', () => {
+    const hub = new InMemoryRealtimeHub();
+    const listener = vi.fn();
+    hub.subscribe('u1', listener);
+
+    expect(() =>
+      hub.publish({ ...event, type: 'reservation.renamed' } as unknown as RealtimeEvent),
+    ).toThrow();
+    expect(listener).not.toHaveBeenCalled();
+  });
+
   it('a função devolvida cancela a inscrição (e chamar de novo não faz nada)', () => {
     const hub = new InMemoryRealtimeHub();
     const listener = vi.fn();
