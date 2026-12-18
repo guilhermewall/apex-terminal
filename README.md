@@ -31,7 +31,7 @@ pnpm db:seed     # limpa os dados de domínio e recria os dados de demonstraçã
 pnpm --filter @apex/api dev
 ```
 
-A API sobe em **http://localhost:3333** e a documentação interativa (Swagger) em **http://localhost:3333/docs**. O contrato em JSON fica em `/docs-json` e versionado em [`apps/api/openapi.json`](apps/api/openapi.json).
+A API sobe em **http://localhost:3333** e a documentação interativa (Swagger) em **http://localhost:3333/docs**. O contrato em JSON fica em `/docs-json` e versionado em [`apps/api/openapi.json`](apps/api/openapi.json). Cada rota documenta também os erros que pode devolver: o envelope único (`ErrorResponse`, o mesmo `errorResponseSchema` de `packages/contracts`) e os códigos do catálogo agrupados pelo status HTTP.
 
 `pnpm setup` é seguro de rodar quantas vezes quiser: nunca sobrescreve um `.env` existente. Se o `.env.example` ganhou chaves novas depois que você criou o seu, ele **acrescenta só as que faltam** (gerando os segredos) e lista quais foram adicionadas, sem tocar nos valores que você já tinha.
 
@@ -160,12 +160,15 @@ O PDF define o núcleo; o que segue foi decidido além dele ou em desacordo com 
 ### Autenticação
 
 - **`POST /auth/logout` é público.** O refresh token no corpo é a credencial. Exigir o access token faria o logout falhar justamente quando ele já expirou, e o caminho "renovar para poder sair" rotacionaria a própria família que se quer revogar. A rota é idempotente: devolve 200 mesmo com um token desconhecido, sem revelar se ele existia.
+- **O access token continua válido até expirar (15 min) depois do logout.** É o tradeoff padrão do JWT stateless: validar o token não consulta o banco. O logout revoga a família de refresh, então a sessão não se renova e morre no fim da validade do access token. Com mais tempo: uma denylist de `jti` com TTL igual ao do token.
 
 ### Reservas
 
 - **Confirmar uma reserva já cancelada por conflito devolve `409 SLOT_ALREADY_BOOKED`**, e não "transição inválida". Do ponto de vista de quem clica, o que aconteceu é que outro pedido ficou com o slot; a mensagem diz isso. A causa do cancelamento é gravada de forma explícita (`cancellationCause`: `USER` ou `SLOT_CONFLICT`), nunca deduzida de quem agiu.
 - **Transições de ciclo de vida travam a linha do slot e releem a reserva** (`SELECT ... FOR UPDATE` dentro da transação). Duas confirmações simultâneas para o mesmo slot se serializam, e a segunda enxerga a primeira em vez de agir sobre uma leitura velha.
 - **Por que travamos a linha do slot (desvio do desenho inicial, que previa só o índice único).** A revisão achou uma atualização perdida: confirmar e cancelar a mesma reserva ao mesmo tempo liam `PENDING`, uma gravava `CANCELLED` e a outra, com a leitura velha, gravava `CONFIRMED` por cima, ressuscitando uma reserva cancelada. Constraints só impedem dois ocupantes; não impedem uma atualização perdida na mesma linha. Por isso o fluxo é: trava o slot (`FOR UPDATE`, `lock_timeout` de 5 s, que vira `409 CONCURRENT_OPERATION`), relê a reserva, decide. A criação de slots serializa pela linha do recurso: sem isso, dois `POST /slots` sobrepostos se esperam na exclusion constraint e o Postgres aborta um com deadlock (500).
+- **Reserva `CONFIRMED` sem comparecimento continua `CONFIRMED` depois do fim do slot.** O PDF define exatamente cinco status; um `NO_SHOW` mudaria a máquina de estados do enunciado. Com mais tempo: um status `NO_SHOW`, ou um job que marque as reservas confirmadas cujo horário já terminou.
+- **A regra de ocupação (R1) mora em `packages/contracts`** (`OCCUPYING_STATUSES` e `occupiesSlot`, ao lado do enum `ReservationStatus`). Reservations (conflito), slots (disponibilidade e painel) e o painel web falam a mesma regra; se ela ficasse no domínio de reservations, slots teria de importar reservations, invertendo a dependência natural (reservations → slots). Um teste de arquitetura impede essa importação.
 - **`POST /slots` recusa slot que já começou** (`422 SLOT_IN_PAST`): um slot no passado nunca poderia ser reservado.
 - **Garantias também no banco**, como defesa em profundidade atrás das regras de domínio: índice único parcial (um ocupante por slot: R1), exclusion constraint em `tstzrange` (slots sem sobreposição no recurso: R10), CHECKs (`endsAt > startsAt`; a causa do cancelamento existe se, e somente se, a reserva está cancelada). Se um bug de aplicação deixasse passar, o banco recusa.
 
@@ -182,7 +185,7 @@ O PDF define o núcleo; o que segue foi decidido além dele ou em desacordo com 
 
 - Nas rotas de auth, por **IP do cliente**. O tráfego chega pelo BFF (o servidor do front), então o IP real viaja num header, e só é aceito quando acompanhado do `BFF_SHARED_SECRET` (comparação em tempo constante); sem o segredo, usa-se o IP da conexão. Do contrário qualquer cliente forjaria o próprio balde.
 - No login há um segundo balde **por e-mail** que conta **só as falhas** (`INVALID_CREDENTIALS`): segura quem tenta adivinhar a senha de uma conta mesmo vindo de vários IPs, sem bloquear várias pessoas entrando certo na mesma conta de demonstração. Atingido o limite, o e-mail fica bloqueado até a janela (aberta pela primeira falha) fechar, inclusive para a senha certa. Um login certo não zera o balde, para um acerto no meio não devolver tentativas a quem está adivinhando. O balde por IP continua contando toda requisição.
-- O contador é **em memória**: vale para uma instância só. Com várias réplicas, cada uma teria o seu limite; trocar o armazenamento por Redis resolve.
+- **Os contadores ficam em memória e valem para uma instância.** O deploy roda uma só, então isso basta e evita uma dependência a mais. Com várias instâncias, cada uma teria o seu limite: aí o throttler passa a usar storage Redis (e o balde de falhas do login, o mesmo Redis).
 
 ### Banco
 

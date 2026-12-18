@@ -231,7 +231,7 @@ O slot representa a janela reservável de um recurso. O PDF diz "Slot representa
 Várias reservas **PENDING** podem disputar o mesmo slot, porque a R1 só restringe confirmadas. A interface mostra esses pedidos em âmbar no admin.
 
 **Decisões nossas sobre bordas do ciclo de vida:**
-- **R1, leitura exata:** o índice cobre CONFIRMED, CHECKED_IN e COMPLETED, ou seja, "uma reserva ativa ou já usada por slot". Uma reserva que passou de CONFIRMED para CHECKED_IN continua ocupando o slot. O README diz isso.
+- **R1, leitura exata:** o índice cobre CONFIRMED, CHECKED_IN e COMPLETED, ou seja, "uma reserva ativa ou já usada por slot". Uma reserva que passou de CONFIRMED para CHECKED_IN continua ocupando o slot. O README diz isso. A regra (`OCCUPYING_STATUSES`/`occupiesSlot`) fica em `packages/contracts`, compartilhada por reservations, slots e o painel web, para slots não depender de reservations.
 - **"Livre":** na página pública e em `GET /slots`, um slot é livre quando não tem reserva CONFIRMED, CHECKED_IN ou COMPLETED, não foi removido e ainda não começou. Pedidos PENDING **não** ocupam o slot. Não há empilhamento de pedidos pelo público, porque o visitante não cria reservas; só AGENT e ADMIN criam.
 - **Janelas de tempo:**
   - criar ou confirmar só antes de `startsAt`, senão `SlotAlreadyStartedError` (422);
@@ -348,6 +348,7 @@ Esboço do schema. Os nomes finais ficam a critério do builder, mantendo a coer
 **Base e documentação:**
 - Sem prefixo de versão: `/`.
 - Swagger em `/docs`, gerado a partir dos schemas Zod 4 (`z.toJSONSchema` ou integração equivalente).
+- Cada rota documenta também os erros: o envelope `errorResponseSchema` e os códigos que pode devolver, agrupados pelo status do mapa de erros.
 - `openapi.json` exportado por script, para o CI checar se a documentação ficou desatualizada.
 
 **Autenticação:**
