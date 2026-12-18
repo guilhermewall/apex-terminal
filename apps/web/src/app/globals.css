@@ -14,6 +14,7 @@
   --color-lightbox: #0a1428;
   --color-link-light: #c7d3e8; /* links e "terminal" do logo sobre navy */
   --color-on-navy-muted: #d5deee; /* texto e links secundários sobre a foto do login */
+  --color-on-navy-subtle: #e3eaf6; /* chip "Acesso de leitura" e filtros sobre a faixa navy */
 
   /* Superfícies e bordas */
   --color-canvas: #f4f6fa;
