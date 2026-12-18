@@ -1,5 +1,7 @@
 # Apex Terminal
 
+[![CI](https://github.com/guilhermewall/apex-terminal/actions/workflows/ci.yml/badge.svg)](https://github.com/guilhermewall/apex-terminal/actions/workflows/ci.yml)
+
 Sistema de reservas de um terminal de aviação executiva: salas VIP, gates, hangares e serviços de solo (combustível, catering, handling e bagagens), reservados em janelas de horário (slots) e acompanhados em um ciclo de vida completo (`PENDING → CONFIRMED → CHECKED_IN → COMPLETED`, ou `CANCELLED`).
 
 Monorepo pnpm + Turborepo:
