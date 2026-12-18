@@ -11,7 +11,11 @@ import { Panel } from '@/components/admin/panel/panel';
 import { PanelFocus } from '@/components/admin/panel/panel-focus';
 import { PanelSheet } from '@/components/admin/panel/panel-sheet';
 import { feedbackId, noticeId } from '@/components/admin/panel/styles';
-import { AdminFeedbackProvider, NoteCleanup } from '@/components/admin/panel-feedback';
+import {
+  AdminFeedbackProvider,
+  NoteCleanup,
+  RegionArrived,
+} from '@/components/admin/panel-feedback';
 import type { LiveProposalProps } from '@/components/admin/live-proposal';
 import { roleLabel } from '@/components/shell/user-identity';
 import { buildBoardView, type BoardView } from '@/lib/admin/board';
@@ -200,7 +204,13 @@ export default async function AdminSlotsPage({
         {/* Celular, dados (MobileAdminSlots.dc.html:44-78) */}
         <div className="flex flex-1 flex-col md:hidden">
           <Suspense key={regionKey} fallback={<MobileRegionSkeleton />}>
-            <MobileData view={view} panel={panel} selection={selection} stateHref={stateHref} />
+            <MobileData
+              view={view}
+              panel={panel}
+              selection={selection}
+              stateHref={stateHref}
+              regionKey={regionKey}
+            />
           </Suspense>
         </div>
 
@@ -212,6 +222,7 @@ export default async function AdminSlotsPage({
               panel={panel}
               selection={selection}
               stateHref={stateHref}
+              regionKey={regionKey}
               proposal={proposal}
             />
           </Suspense>
@@ -230,6 +241,7 @@ async function DesktopData({
   panel,
   selection,
   stateHref,
+  regionKey,
   proposal,
 }: RegionProps & { proposal: LiveProposalProps }) {
   return (
@@ -254,6 +266,8 @@ async function DesktopData({
           feedbackIds={[feedbackId('aside'), noticeId('aside'), 'aside-ns-err']}
         />
       </aside>
+      {/* Depois do PanelFocus: o foco já viu esta resposta quando o provedor destrava. */}
+      <RegionArrived token={regionKey} />
     </>
   );
 }
@@ -263,6 +277,8 @@ type RegionProps = {
   panel: PanelModel;
   selection: BoardSelection;
   stateHref: string;
+  /** A chave da região: `RegionArrived` avisa o provedor que esta resposta chegou. */
+  regionKey: string;
 };
 
 /** O <aside> do painel: `PanelFocus` sabe se o foco estava dentro dele antes de remontar. */
@@ -273,9 +289,10 @@ const PANEL_CONTAINER_ID = 'selection-panel';
  * (MobileAdminSlots.dc.html:44-78). A folha do slot ou do novo slot abre por cima quando há
  * seleção (:80-161); fechar volta ao dia, com o mesmo recurso em foco.
  */
-async function MobileData({ view, panel, selection, stateHref }: RegionProps) {
+async function MobileData({ view, panel, selection, stateHref, regionKey }: RegionProps) {
   return (
     <>
+      <RegionArrived token={regionKey} />
       <PanelSheet
         open={selection.kind !== 'none'}
         closeHref={boardHref(view.date, { kind: 'none' }, view.focus?.resourceId ?? null)}

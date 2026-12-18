@@ -1,22 +1,31 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { type ReactNode, Suspense, use, useState } from 'react';
+import { type ReactNode, startTransition, Suspense, use, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AdminActionResult } from '@/lib/admin/mutations';
 
 /*
  * `usePanelAction` sem redirect nas actions (Ruling R13): o sucesso que troca de painel volta com
  * `href`, e o cliente navega com `router.replace` (o caminho de navegação que o contorno da região
- * com chave cobre). Os botões ficam travados até a navegação terminar.
+ * com chave cobre). Os botões ficam travados até uma página nova chegar (`RegionArrived` monta com
+ * outro token), com um teto de tempo para nunca ficarem presos.
  */
 let navigateTo: (href: string) => void = () => {};
-const replace = vi.fn((href: string) => navigateTo(href));
+// Como o do Next: o roteador põe a troca de estado numa transição dele mesmo.
+const replace = vi.fn((href: string) => startTransition(() => navigateTo(href)));
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ replace }),
   unstable_rethrow: () => {},
 }));
 
-import { AdminFeedbackProvider, PanelFeedback, usePanelAction } from './panel-feedback';
+import {
+  AdminFeedbackProvider,
+  NAVIGATION_TIMEOUT_MS,
+  PanelFeedback,
+  RegionArrived,
+  usePanelAction,
+} from './panel-feedback';
+import { PanelFocus } from './panel/panel-focus';
 
 const action = vi.fn<(prev: AdminActionResult, data: FormData) => Promise<AdminActionResult>>();
 
@@ -31,25 +40,35 @@ function Button({ selection }: { selection: string }) {
   );
 }
 
-/** A página que a navegação busca: fica suspensa até `land()`, como o RSC chegando. */
+/**
+ * A região da página que a navegação busca: fica suspensa até `land()`, como o RSC chegando, e
+ * avisa o provedor quando monta (o token da resposta, como o `regionKey` da página).
+ */
 let land: () => void = () => {};
 let arrival = Promise.resolve();
-function Landing() {
-  use(arrival);
-  return <p>Página nova</p>;
+function Region({ href }: { href: string | null }) {
+  if (href) use(arrival);
+  return (
+    <>
+      {href && <p>Página nova</p>}
+      <RegionArrived token={href ?? 'inicial'} />
+    </>
+  );
 }
 
-/** Um roteador mínimo: `replace` troca a URL numa transição e a página nova suspende. */
+/** Um roteador mínimo: `replace` troca a URL numa transição e a região nova suspende. */
 function Router({ children }: { children: (href: string | null) => ReactNode }) {
   const [href, setHref] = useState<string | null>(null);
   navigateTo = setHref;
-  return (
-    <Suspense fallback={<p>Carregando</p>}>
-      {children(href)}
-      {href && <Landing key={href} />}
-    </Suspense>
-  );
+  return <>{children(href)}</>;
 }
+
+/** A região com chave da página: um limite de Suspense novo a cada resposta. */
+const region = (href: string | null) => (
+  <Suspense key={href ?? 'inicial'} fallback={<p>Carregando</p>}>
+    <Region href={href} />
+  </Suspense>
+);
 
 const agir = () => screen.getByRole('button', { name: 'Agir' });
 
@@ -67,9 +86,10 @@ describe('usePanelAction (navegação no cliente, sem redirect)', () => {
     action.mockResolvedValue({ ok: true, href: '/admin/slots?date=2026-12-17&slot=b' });
     render(
       <Router>
-        {() => (
+        {(href) => (
           <AdminFeedbackProvider selectionKey="slot:a">
             <Button selection="slot:a" />
+            {region(href)}
           </AdminFeedbackProvider>
         )}
       </Router>,
@@ -115,6 +135,7 @@ describe('usePanelAction (navegação no cliente, sem redirect)', () => {
           <AdminFeedbackProvider selectionKey={href ? target : 'slot:a'}>
             <Button selection={href ? target : 'slot:a'} />
             <PanelFeedback selectionKey={href ? target : 'slot:a'} variant="aside" />
+            {region(href)}
           </AdminFeedbackProvider>
         )}
       </Router>,
@@ -144,5 +165,82 @@ describe('usePanelAction (navegação no cliente, sem redirect)', () => {
     );
     expect(replace).not.toHaveBeenCalled();
     await waitFor(() => expect(agir()).toBeEnabled());
+  });
+
+  it('a página nunca chega: os botões destravam depois do teto de tempo', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      action.mockResolvedValue({ ok: true, href: '/admin/slots?date=2026-12-17&slot=b' });
+      render(
+        <Router>
+          {(href) => (
+            <AdminFeedbackProvider selectionKey="slot:a">
+              <Button selection="slot:a" />
+              {region(href)}
+            </AdminFeedbackProvider>
+          )}
+        </Router>,
+      );
+      await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).click(agir());
+      await waitFor(() => expect(replace).toHaveBeenCalledOnce());
+      expect(agir()).toBeDisabled();
+      await act(async () => vi.advanceTimersByTime(NAVIGATION_TIMEOUT_MS));
+      expect(agir()).toBeEnabled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('remover no desktop: o foco vai para a nota verde da página que chegou, não para o título', async () => {
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn((query: string) => ({ matches: query.includes('min-width') })),
+    );
+    const target = '/admin/slots?date=2026-12-17&resource=r&start=20:00&end=21:00&note=removed';
+    action.mockResolvedValue({ ok: true, href: target });
+    /** A região com o painel: o slot antes; o novo slot com a nota depois de chegar. */
+    function Panel({ href }: { href: string | null }) {
+      if (href) use(arrival);
+      return (
+        <>
+          {/* O botão está na região: desmonta com a resposta, e o foco cai no body. */}
+          {!href && <Button selection="slot:a" />}
+          {href && (
+            <p id="aside-panel-notice" role="status" tabIndex={-1}>
+              Slot das 20:00 às 21:00 removido do Hangar 3.
+            </p>
+          )}
+          <h2 id="panel-heading" tabIndex={-1}>
+            {href ? 'Novo slot' : 'Hangar 3'}
+          </h2>
+          <PanelFocus
+            selectionKey={href ? 'new:r:20:00-21:00' : 'slot:a'}
+            stateHref={href ?? '/admin/slots?date=2026-12-17&slot=a'}
+            targetId="panel-heading"
+            feedbackIds={['aside-panel-feedback', 'aside-panel-notice']}
+          />
+          <RegionArrived token={href ?? 'inicial'} />
+        </>
+      );
+    }
+    try {
+      render(
+        <Router>
+          {(href) => (
+            <AdminFeedbackProvider selectionKey={href ? 'new:r:20:00-21:00' : 'slot:a'}>
+              <Suspense key={href ?? 'inicial'} fallback={<p>Carregando</p>}>
+                <Panel href={href} />
+              </Suspense>
+            </AdminFeedbackProvider>
+          )}
+        </Router>,
+      );
+      await userEvent.setup().click(agir());
+      await waitFor(() => expect(replace).toHaveBeenCalledOnce());
+      await act(async () => land());
+      expect(await screen.findByRole('status')).toHaveFocus();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

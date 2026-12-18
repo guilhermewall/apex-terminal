@@ -54,8 +54,11 @@ export function clearPanelMutation() {
 }
 
 /**
- * A navegação do cliente depois da action terminou (o provedor avisa). Se a página que chegou não
- * era a esperada (ex.: outra seleção no meio), a mutação não vale para remontagens futuras.
+ * A página pedida depois da action não chegou no teto de tempo (o provedor avisa): a mutação não
+ * vale para remontagens futuras. Não é chamado na chegada de uma região: a transição do roteador
+ * termina já com o esqueleto da região nova, antes de `PanelFocus` montar, e limpar ali levava o
+ * foco ao título em vez da nota (rodada 2). Uma mutação cujo destino nunca chega só valeria se o
+ * mesmo endereço voltasse; a próxima mutação a substitui.
  */
 export function endPanelNavigation() {
   mutation = null;

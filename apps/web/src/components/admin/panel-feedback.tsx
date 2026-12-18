@@ -12,7 +12,6 @@ import {
   useOptimistic,
   useRef,
   useState,
-  useTransition,
 } from 'react';
 import { cx } from '@/components/ui/cx';
 import { sameBoardHref } from '@/lib/admin/board-query';
@@ -39,7 +38,8 @@ import { feedbackId } from './panel/styles';
  * Sucesso não guarda nada aqui: as actions que trocam de painel devolvem o endereço do estado novo
  * com o aviso na URL (`?note=`), o provedor navega para ele (`navigate`) e o painel novo o desenha
  * no servidor. A navegação fica aqui, fora da região, porque o botão que a disparou desmonta com a
- * resposta; `busy` só volta a false quando ela termina (a página nova chegou).
+ * resposta; `busy` só volta a false quando uma região nova monta (`RegionArrived`), com um teto
+ * de tempo (`NAVIGATION_TIMEOUT_MS`).
  */
 
 type Feedback = { key: string; result: AdminActionResult };
@@ -52,6 +52,8 @@ type Ctx = {
   settle: (key: string, result: AdminActionResult) => void;
   /** Vai para o estado que a action pediu (`router.replace`, depois do commit da resposta dela). */
   navigate: (href: string) => void;
+  /** Uma região da página montou com este token (uma resposta do servidor chegou). */
+  regionArrived: (token: string) => void;
 };
 
 const AdminFeedbackContext = createContext<Ctx>({
@@ -60,7 +62,22 @@ const AdminFeedbackContext = createContext<Ctx>({
   begin: () => {},
   settle: () => {},
   navigate: () => {},
+  regionArrived: () => {},
 });
+
+/** Teto de espera pela página depois de uma mutação: passado isso, os botões destravam. */
+export const NAVIGATION_TIMEOUT_MS = 10_000;
+
+/**
+ * Fica dentro da região com chave da página: monta a cada resposta do servidor e avisa o provedor
+ * (`token` = a chave da região). É o sinal de que a navegação depois de uma mutação chegou, sem
+ * depender do fim de uma transição.
+ */
+export function RegionArrived({ token }: { token: string }) {
+  const { regionArrived } = useAdminFeedback();
+  useEffect(() => regionArrived(token), [regionArrived, token]);
+  return null;
+}
 
 export function AdminFeedbackProvider({
   selectionKey,
@@ -73,36 +90,50 @@ export function AdminFeedbackProvider({
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   // Otimista: a action roda numa transição, e um setState comum só apareceria no fim dela.
   const [acting, setBusy] = useOptimistic(false);
-  // O estado que a action pediu, à espera do commit da resposta dela; depois, a navegação,
-  // pendente até a página nova ser desenhada.
-  const [nextHref, setNextHref] = useState<string | null>(null);
-  const [navigating, startNavigation] = useTransition();
-  const busy = acting || nextHref !== null || navigating;
+  // A navegação que a action pediu: `href` até ser disparada; depois, o token da região que
+  // estava na tela (`from`), à espera de uma região nova.
+  const [nav, setNav] = useState<{ href: string | null; from: string | null } | null>(null);
+  // O token da última região que montou (`RegionArrived`): uma resposta do servidor chegou.
+  const [arrived, setArrived] = useState<string | null>(null);
+  const arrivedRef = useRef<string | null>(null);
+  const busy = acting || nav !== null;
 
-  // A navegação só começa DEPOIS do commit da resposta da action (efeito), quando a fila do
-  // roteador já terminou a action: é a mesma navegação de um clique no mapa, que o contorno da
-  // região com chave cobre. Disparada antes, ela descartaria a action ainda pendente na fila (e o
-  // Next faria mais uma releitura). `setNextHref(null)` e o pendente da transição saem no mesmo
-  // lote urgente: `busy` não pisca.
+  // A navegação começa num efeito, depois do commit da resposta da action (a fila do roteador já
+  // terminou a action; disparada antes, ela a descartaria). A chamada é um `router.replace` puro,
+  // sem `startTransition` nosso em volta: o mesmo formato do clique no mapa (`PushButton`), o
+  // caminho que o contorno da região com chave cobre. Uma transição nossa envolvendo o roteador
+  // prendia a navegação de "criar" no build de produção (rodada 2 do relatório da Tarefa 8).
   useEffect(() => {
-    if (!nextHref) return;
-    setNextHref(null);
-    startNavigation(() => router.replace(nextHref, { scroll: false }));
-  }, [nextHref, router]);
+    if (!nav?.href) return;
+    const href = nav.href;
+    setNav({ href: null, from: arrivedRef.current });
+    router.replace(href, { scroll: false });
+  }, [nav, router]);
+
+  // Destrava quando uma região nova monta depois do disparo (a página pedida, ou outra que o
+  // usuário abriu no meio). Teto de tempo: se nada chegar, os botões nunca ficam presos.
+  useEffect(() => {
+    if (!nav || nav.href !== null) return;
+    if (arrived !== nav.from) {
+      setNav(null);
+      return;
+    }
+    const timer = setTimeout(() => {
+      setNav(null);
+      endPanelNavigation();
+    }, NAVIGATION_TIMEOUT_MS);
+    return () => clearTimeout(timer);
+  }, [nav, arrived]);
 
   // Trocar de seleção apaga o erro; com uma navegação pedida ou em curso ainda não (a seleção de
   // destino chega no fim, e o banner pode ser dela: `feedbackKey`). Compara com a última seleção
   // assentada.
   const settled = useRef(selectionKey);
   useEffect(() => {
-    if (nextHref || navigating || settled.current === selectionKey) return;
+    if (nav || settled.current === selectionKey) return;
     settled.current = selectionKey;
     setFeedback((current) => (current && current.key !== selectionKey ? null : current));
-  }, [selectionKey, nextHref, navigating]);
-  // Roda depois dos efeitos da região (filhos): `PanelFocus` já viu a página que chegou.
-  useEffect(() => {
-    if (!navigating) endPanelNavigation();
-  }, [navigating]);
+  }, [selectionKey, nav]);
 
   const begin = useCallback(() => {
     setBusy(true);
@@ -112,11 +143,15 @@ export function AdminFeedbackProvider({
     setFeedback(result.ok ? null : { key, result });
   }, []);
 
-  const navigate = useCallback((href: string) => setNextHref(href), []);
+  const navigate = useCallback((href: string) => setNav({ href, from: null }), []);
+  const regionArrived = useCallback((token: string) => {
+    arrivedRef.current = token;
+    setArrived(token);
+  }, []);
 
   const value = useMemo(
-    () => ({ feedback, busy, begin, settle, navigate }),
-    [feedback, busy, begin, settle, navigate],
+    () => ({ feedback, busy, begin, settle, navigate, regionArrived }),
+    [feedback, busy, begin, settle, navigate, regionArrived],
   );
   return <AdminFeedbackContext.Provider value={value}>{children}</AdminFeedbackContext.Provider>;
 }
