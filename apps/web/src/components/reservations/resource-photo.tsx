@@ -33,8 +33,8 @@ const FRAME: Record<ResourcePhotoVariant, string> = {
   hero: 'relative h-[200px] w-full shrink-0',
   // Foto cheia por trás da faixa da Home (Home.dc.html:53, MobileHome.dc.html:39), sob o véu.
   backdrop: 'absolute inset-0',
-  // Galeria: peça do mosaico (enche a célula da grade, ResourceGallery.dc.html:31-36), slide do
-  // carrossel do celular (`.cs`, MobileResource.dc.html:16) e foto do lightbox (`.lbph`).
+  // Galeria: peça do mosaico (enche a célula da grade, ResourceGallery.dc.html:28-32), slide do
+  // carrossel do celular (`.cs`, MobileResource.dc.html:18) e foto do lightbox (`.lbph`, ResourceGallery.dc.html:17).
   tile: 'relative size-full',
   slide: 'relative h-full shrink-0 basis-full snap-start',
   lightbox: 'relative size-full',

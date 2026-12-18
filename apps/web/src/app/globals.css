@@ -13,7 +13,7 @@
   --color-tint: #eaf0fa; /* seleção, item ativo, chips de comodidade e de horário livre */
   --color-lightbox: #0a1428;
   --color-lightbox-placeholder: #1b2c4d; /* foto do lightbox ainda sem arquivo (`.lbph`) */
-  --color-gallery-mat: #3a4c6e; /* fundo por trás do véu da galeria (ResourceGallery.dc.html:12) */
+  --color-gallery-mat: #3a4c6e; /* fundo por trás do véu da galeria (ResourceGallery.dc.html:13) */
   --color-link-light: #c7d3e8; /* links e "terminal" do logo sobre navy */
   --color-on-navy-muted: #d5deee; /* texto e links secundários sobre a foto do login */
   --color-on-navy-subtle: #e3eaf6; /* chip "Acesso de leitura" e filtros sobre a faixa navy */
@@ -100,12 +100,13 @@
   --radius-chip: 999px;
   --radius-input-mobile: 12px;
   --radius-banner: 14px;
+  --radius-mosaic: 14px; /* mosaico de fotos da galeria (ResourceGallery.dc.html:27) */
   --radius-sheet: 22px; /* folha que sobe de baixo no mobile */
 
   /* Sombras: só em elementos flutuantes (cartão de embarque, modais) */
   --shadow-floating: 0 12px 40px rgb(10 42 94 / 0.14);
   --shadow-floating-strong: 0 24px 60px rgb(6 26 61 / 0.35); /* diálogo e card do login */
-  --shadow-gallery: 0 30px 80px rgb(6 26 61 / 0.35); /* painel da galeria (ResourceGallery.dc.html:20) */
+  --shadow-gallery: 0 30px 80px rgb(6 26 61 / 0.35); /* painel da galeria (ResourceGallery.dc.html:21) */
   --shadow-login-card-sm: 0 16px 40px rgb(6 26 61 / 0.22); /* card do login no celular */
   --shadow-chip: 0 2px 8px rgb(6 26 61 / 0.14); /* chip de capacidade sobre a foto */
   --shadow-selected-ring: 0 0 0 2px #fff, 0 0 0 4px #c9a56a;

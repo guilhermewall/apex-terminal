@@ -7,7 +7,7 @@ import { Carousel } from '@/components/public/gallery/carousel';
 import { Mosaic } from '@/components/public/gallery/mosaic';
 import { type GalleryAudience, TimePicker } from '@/components/public/gallery/time-picker';
 import { capacityText } from '@/components/reservations/capacity-chip';
-import { RESOURCE_ICON_PATHS } from '@/components/reservations/resource-icon';
+import { PEOPLE_ICON_PATH, RESOURCE_ICON_PATHS } from '@/components/reservations/resource-icon';
 import { getSession, toSessionUser } from '@/lib/auth/session';
 import { formatShortDay, noonInSaoPaulo } from '@/lib/format/datetime';
 import { bookingHref } from '@/lib/public/booking-href';
@@ -35,9 +35,6 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   }
 }
 
-const PEOPLE_PATH =
-  'M17 20v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2M10 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM21 20v-2a4 4 0 0 0-3-3.9M16 2.1a4 4 0 0 1 0 7.8';
-
 function CapacityIcon({ resource, size }: { resource: ResourceResponse; size: number }) {
   return (
     <svg
@@ -49,7 +46,7 @@ function CapacityIcon({ resource, size }: { resource: ResourceResponse; size: nu
       strokeWidth="1.9"
       aria-hidden="true"
     >
-      <path d={resource.capacity !== null ? PEOPLE_PATH : RESOURCE_ICON_PATHS.HANGAR} />
+      <path d={resource.capacity !== null ? PEOPLE_ICON_PATH : RESOURCE_ICON_PATHS.HANGAR} />
     </svg>
   );
 }
@@ -57,7 +54,9 @@ function CapacityIcon({ resource, size }: { resource: ResourceResponse; size: nu
 /**
  * Galeria do recurso (ResourceGallery.dc.html no desktop, tweak `visitante`; MobileResource.dc.html
  * no celular). Página própria, não intercepting route (Plano 3, Tarefa 5): um segundo caminho de
- * navegação RSC ficaria sujeito ao travamento de produção documentado. Sem cabeçalho nem rodapé
+ * navegação RSC ficaria sujeito ao travamento de produção documentado. Sem `loading.tsx` no
+ * segmento de propósito: com ele a resposta começa a ser transmitida (200) antes do `notFound()`,
+ * e um slug desconhecido não sairia como 404 de verdade. Sem cabeçalho nem rodapé
  * públicos (fora do grupo `(home)`): "Fechar" e "Voltar" levam à Home com a busca de origem.
  *
  * Só endpoints públicos (`loadResourcePage`); a sessão só decide o destino do CTA, resolvido aqui
@@ -65,7 +64,7 @@ function CapacityIcon({ resource, size }: { resource: ResourceResponse; size: nu
  * do cliente (`TimePicker`), sem `searchParams`: a página não navega para si mesma, então não
  * precisa do `<Suspense key>` do contorno de navegação.
  *
- * Desktop: o painel branco de 1120px, raio 20, sobre o véu rgba(15,27,51,.62). Celular: a página
+ * Desktop: o painel branco de 1120px, raio 20, sobre o véu rgba(15,27,51,.62) (RG:20-21). Celular: a página
  * inteira branca, carrossel no topo e a barra do CTA fixa no rodapé.
  */
 export default async function ResourceGalleryPage({

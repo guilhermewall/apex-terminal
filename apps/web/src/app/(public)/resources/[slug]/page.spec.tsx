@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { render, screen, within } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -161,5 +163,14 @@ describe('ResourceGalleryPage', () => {
     expect(screen.getByRole('button', { name: 'Ver todas as 8 fotos' })).toBeInTheDocument();
     const carousel = screen.getByRole('region', { name: 'Fotos da Sala VIP Aurora' });
     expect(within(carousel).getAllByText(/foto \d de 8/)).toHaveLength(8);
+  });
+
+  it('nenhum loading.tsx na cadeia do segmento: o notFound() precisa sair como HTTP 404', () => {
+    // Um loading.tsx acima da página abre um limite de Suspense, a resposta começa a ser
+    // transmitida com 200 e o notFound() só troca a interface.
+    const app = join(__dirname, '..', '..', '..');
+    for (const dir of ['', '(public)', '(public)/resources', '(public)/resources/[slug]']) {
+      expect(existsSync(join(app, dir, 'loading.tsx'))).toBe(false);
+    }
   });
 });

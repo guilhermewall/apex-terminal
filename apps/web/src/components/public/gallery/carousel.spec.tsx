@@ -50,6 +50,14 @@ describe('Carrossel do celular', () => {
     expect(dots()[0]!.parentElement).toHaveAttribute('aria-hidden', 'true');
   });
 
+  it('não pré-carrega a primeira foto (quem faz isso é o mosaico, uma vez só)', () => {
+    render(
+      <Carousel photos={[{ src: '/a/1.webp', alt: 'A — foto 1 de 1' }]} label="x" backHref="/" />,
+    );
+    // Sem priority, next/image marca loading="lazy".
+    expect(screen.getByRole('img', { name: 'A — foto 1 de 1' })).toHaveAttribute('loading', 'lazy');
+  });
+
   it('"Voltar" leva para a busca de origem', () => {
     render(
       <Carousel photos={photos(2)} label="x" backHref="/?data=2026-12-18&pessoas=2#recursos" />,

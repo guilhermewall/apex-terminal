@@ -45,7 +45,7 @@ describe('Mosaico', () => {
       'grid-cols-4',
       'grid-rows-[repeat(2,190px)]',
       'gap-2',
-      'rounded-[14px]',
+      'rounded-mosaic',
     );
   });
 
@@ -59,6 +59,21 @@ describe('Mosaico', () => {
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('dialog')).toBeNull();
     await waitFor(() => expect(third).toHaveFocus());
+  });
+
+  it('só a primeira foto é pré-carregada (priority)', () => {
+    render(
+      <Mosaic
+        photos={[
+          { src: '/a/1.webp', alt: 'A — foto 1 de 2' },
+          { src: '/a/2.webp', alt: 'A — foto 2 de 2' },
+        ]}
+        label="x"
+      />,
+    );
+    // next/image com priority não leva loading="lazy" (e entra no preload do <head>).
+    expect(screen.getByRole('img', { name: 'A — foto 1 de 2' })).not.toHaveAttribute('loading');
+    expect(screen.getByRole('img', { name: 'A — foto 2 de 2' })).toHaveAttribute('loading', 'lazy');
   });
 
   it('"Ver todas as N fotos" abre na primeira', async () => {

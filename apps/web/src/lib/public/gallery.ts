@@ -25,12 +25,12 @@ export function closeHref(date: LocalDate, people: number): string {
   return `/?${params.toString()}#recursos`;
 }
 
-/** "Sala VIP, Terminal E, piso 2" (ResourceGallery.dc.html:24): tipo e localização. */
+/** "Sala VIP, Terminal E, piso 2" (ResourceGallery.dc.html:23): tipo e localização. */
 export function locationLine(resource: Pick<ResourceResponse, 'type' | 'location'>): string {
   return `${RESOURCE_TYPE_LABEL[resource.type]}, ${resource.location}`;
 }
 
-/** Chip do título no celular (MobileResource.dc.html:44): "Até 12"; hangar "1 aeronave". */
+/** Chip do título no celular (MobileResource.dc.html:39): "Até 12"; hangar "1 aeronave". */
 export function compactCapacity(
   resource: Pick<ResourceResponse, 'capacity' | 'capacityLabel'>,
 ): string | null {
@@ -38,7 +38,7 @@ export function compactCapacity(
   return resource.capacityLabel;
 }
 
-/** Nome do diálogo e do carrossel: "Fotos da Sala VIP Aurora" (ResourceGallery.dc.html:66). */
+/** Nome do diálogo e do carrossel: "Fotos da Sala VIP Aurora" (ResourceGallery.dc.html:64). */
 export function photosLabel(resource: Pick<ResourceResponse, 'type' | 'name'>): string {
   return `Fotos ${resource.type === 'VIP_LOUNGE' ? 'da' : 'de'} ${resource.name}`;
 }
@@ -50,7 +50,7 @@ const USAGE_NOUN: Partial<Record<ResourceResponse['type'], string>> = {
 };
 
 /**
- * Linha sob "Horários em 17 dez" (ResourceGallery.dc.html:46). Sala VIP com capacidade: o texto
+ * Linha sob "Horários em 17 dez" (ResourceGallery.dc.html:51). Sala VIP com capacidade: o texto
  * literal do protótipo. Os outros tipos não têm texto no protótipo: o gate usa a mesma frase; o
  * hangar fala da capacidade em aeronaves (`capacityLabel`); serviço repete que não conta pessoas,
  * como a descrição do grupo na Home.
@@ -77,7 +77,7 @@ const WIDE: MosaicTile = { cols: 2, rows: 1 };
 const SMALL: MosaicTile = { cols: 1, rows: 1 };
 
 /**
- * Mosaico do desktop (ResourceGallery.dc.html:31-37): com 5 ou mais fotos, 1 grande e 4
+ * Mosaico do desktop (ResourceGallery.dc.html:27-34): com 5 ou mais fotos, 1 grande e 4
  * pequenas. Com menos, as peças crescem para cobrir a grade inteira, sem buraco: 4 = grande,
  * larga e 2 pequenas; 3 = grande e 2 largas; 2 = duas grandes (serviços); 1 = a grade toda.
  */
@@ -94,7 +94,7 @@ export function mosaicTiles(count: number): MosaicTile[] {
 export const MOSAIC_MAX = 5;
 
 /**
- * Pontos do carrossel do celular: no máximo 5 (`shown = 5`, MobileResource.dc.html:62), o ativo
+ * Pontos do carrossel do celular: no máximo 5 (`shown = 5`, MobileResource.dc.html:69-70), o ativo
  * alongado. Com mais de 5 fotos, a janela de 5 pontos acompanha a foto atual (o protótipo só
  * desenha os 5 primeiros e deixa nenhum ativo da 6ª em diante).
  */

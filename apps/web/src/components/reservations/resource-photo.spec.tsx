@@ -150,7 +150,7 @@ describe('ResourcePhoto', () => {
     expect(frame.querySelector('svg')).toHaveAttribute('stroke-width', '1.2');
   });
 
-  it('peça do mosaico (`.ph`, ResourceGallery.dc.html:13): enche a célula, 13px, respiro 8px', () => {
+  it('peça do mosaico (`.ph`, ResourceGallery.dc.html:16): enche a célula, 13px, respiro 8px', () => {
     render(
       <ResourcePhoto
         variant="tile"
@@ -162,7 +162,7 @@ describe('ResourcePhoto', () => {
     expect(slot).toHaveClass('bg-photo-placeholder', 'p-2', 'text-[13px]', 'text-center');
   });
 
-  it('slide do carrossel (`.cs`, MobileResource.dc.html:16): 14px, respiro 16px, encaixe no início', () => {
+  it('slide do carrossel (`.cs`, MobileResource.dc.html:18): 14px, respiro 16px, encaixe no início', () => {
     render(
       <ResourcePhoto
         variant="slide"
@@ -174,7 +174,7 @@ describe('ResourcePhoto', () => {
     expect(slot).toHaveClass('bg-photo-placeholder', 'p-4', 'text-[14px]');
   });
 
-  it('lightbox (`.lbph`, ResourceGallery.dc.html:14): placeholder escuro e foto inteira (contain)', () => {
+  it('lightbox (`.lbph`, ResourceGallery.dc.html:17): placeholder escuro e foto inteira (contain)', () => {
     const { rerender } = render(
       <ResourcePhoto
         variant="lightbox"

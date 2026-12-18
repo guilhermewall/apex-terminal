@@ -86,9 +86,29 @@ describe('loadResourcePage', () => {
     expect(page?.times.map((t) => t.slotId)).toEqual(['s-13']);
   });
 
-  it('slug com caracteres especiais vai codificado no caminho', async () => {
+  it.each(['..', '.', '%2e', 'A B', 'a/b?c', '', 'Sala-VIP', 'x'.repeat(101)])(
+    'slug fora do formato (%j) dá null sem chamar a API (404)',
+    async (slug) => {
+      mockApi([]);
+      await expect(
+        loadResourcePage(slug, { date: '2026-12-17', people: 2 }, NOW),
+      ).resolves.toBeNull();
+      expect(apiFetchMock).not.toHaveBeenCalled();
+    },
+  );
+
+  it('aceita slug minúsculo com hífens e UUID (também maiúsculo)', async () => {
     mockApi([]);
-    await loadResourcePage('a/b?c', { date: '2026-12-17', people: 2 }, NOW);
-    expect(apiFetchMock.mock.calls[0]?.[0]).toBe('/resources/a%2Fb%3Fc');
+    for (const slug of [
+      'sala-vip-aurora',
+      'gate-e1',
+      '3f1c2b4a-9d8e-4f7a-8b6c-1a2b3c4d5e6f',
+      '3F1C2B4A-9D8E-4F7A-8B6C-1A2B3C4D5E6F',
+    ]) {
+      await loadResourcePage(slug, { date: '2026-12-17', people: 2 }, NOW);
+    }
+    expect(
+      apiFetchMock.mock.calls.filter(([p]) => String(p).startsWith('/resources/')),
+    ).toHaveLength(4);
   });
 });

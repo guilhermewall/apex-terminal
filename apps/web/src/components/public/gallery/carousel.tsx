@@ -7,10 +7,11 @@ import { cx } from '@/components/ui/cx';
 import { dotWindow } from '@/lib/public/gallery';
 
 /**
- * Carrossel do topo no celular (MobileResource.dc.html:20-34): faixa de 300px com scroll-snap e
+ * Carrossel do topo no celular (MobileResource.dc.html:22-34, `.car`/`.cs` em 16-18): faixa de 300px com scroll-snap e
  * sem barra, focável (setas do teclado rolam), "Voltar" redondo no canto superior esquerdo,
  * contador "{i} / {n}" no inferior direito e até 5 pontos (o ativo alongado). A foto atual vem da
- * rolagem, como no `onScroll` do script.
+ * rolagem, como no `onScroll` do script. Sem `priority`: quem pré-carrega a primeira foto é o
+ * mosaico, cujo `sizes` (100vw abaixo de md) também serve ao carrossel, e uma só vez.
  */
 export function Carousel({
   photos,
@@ -42,12 +43,7 @@ export function Carousel({
         className="scrollbar-none flex h-[300px] snap-x snap-mandatory overflow-x-auto focus-visible:-outline-offset-2"
       >
         {photos.map((photo, i) => (
-          <ResourcePhoto
-            key={`${i}-${photo.src ?? photo.alt}`}
-            photo={photo}
-            variant="slide"
-            priority={i === 0}
-          />
+          <ResourcePhoto key={`${i}-${photo.src ?? photo.alt}`} photo={photo} variant="slide" />
         ))}
       </div>
       <Link

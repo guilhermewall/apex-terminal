@@ -13,10 +13,10 @@ const READ_ONLY = 'Seu acesso é só de leitura.';
 const NO_FREE = 'Sem horários livres neste dia.';
 
 /**
- * Horários do dia e o botão de reservar (ResourceGallery.dc.html:47-55 no desktop,
- * MobileResource.dc.html:55-69 no celular). A seleção é estado do cliente, sem URL: começa no
- * primeiro livre, e o CTA acompanha. O ocupado é um botão desabilitado e riscado ("Já
- * confirmado"), sem dizer de quem é.
+ * Horários do dia e o botão de reservar (ResourceGallery.dc.html:50-58 e o script em 98-105
+ * no desktop; MobileResource.dc.html:48-60 e 71-78 no celular). A seleção é estado do cliente,
+ * sem URL: começa no primeiro livre, e o CTA acompanha. O ocupado é um botão desabilitado e
+ * riscado ("Já confirmado"), sem dizer de quem é.
  *
  * Os filhos entram direto na coluna do chamador (o `aside` do desktop, com gap de 14px): a grade,
  * o CTA do desktop com a nota do visitante e, abaixo de md, a barra fixa no rodapé com
@@ -69,7 +69,7 @@ export function TimePicker({
               </span>
             )}
           </div>
-          {/* Barra do celular (MobileResource.dc.html:67): 14px 20px 22px, fio em cima. */}
+          {/* Barra do celular (MobileResource.dc.html:57): 14px 20px 22px, fio em cima. */}
           <div aria-hidden="true" className="h-[91px] md:hidden" />
           <div className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-surface px-5 pt-3.5 pb-[22px] md:hidden">
             <Link

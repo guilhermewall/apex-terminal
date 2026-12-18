@@ -65,8 +65,23 @@ export async function loadResourcePage(
   };
 }
 
-/** `GET /resources/:idOrSlug`; 404 → `null`. Também dá o título da página (`generateMetadata`). */
+const SLUG = /^[a-z0-9-]{1,100}$/;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * O segmento da URL tem a forma de um slug do seed (minúsculas, dígitos e hífens) ou de um UUID?
+ * Qualquer outra coisa ('..', '.', espaço, barra, maiúsculas) não chega à API: vira 404 direto.
+ */
+export function isResourceKey(value: string): boolean {
+  return SLUG.test(value) || UUID.test(value);
+}
+
+/**
+ * `GET /resources/:idOrSlug`; 404 → `null`. Também dá o título da página (`generateMetadata`).
+ * Um slug fora do formato dá `null` sem chamar a API.
+ */
 export async function fetchPublicResource(slug: string): Promise<ResourceResponse | null> {
+  if (!isResourceKey(slug)) return null;
   try {
     return await apiFetch(`/resources/${encodeURIComponent(slug)}`, {
       schema: resourceResponse,

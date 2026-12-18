@@ -24,7 +24,7 @@ const ARROW =
   'flex size-12 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/30 bg-transparent text-white';
 
 /**
- * Lightbox escuro da galeria (ResourceGallery.dc.html:65-90): tela cheia #0A1428, "Fechar fotos"
+ * Lightbox escuro da galeria (ResourceGallery.dc.html:63-87, `.lbph` em 17): tela cheia #0A1428, "Fechar fotos"
  * à esquerda, contador "{i} / {n}" ao centro (`aria-live`), setas "Foto anterior" e "Próxima
  * foto" que circulam, e a trilha de fotos que desliza (`transform .3s ease`, parada com
  * prefers-reduced-motion). As setas do teclado também navegam.
