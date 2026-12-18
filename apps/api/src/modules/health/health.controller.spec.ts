@@ -25,4 +25,24 @@ describe('HealthController', () => {
     expect(exception.getStatus()).toBe(503);
     expect(exception.getResponse()).toEqual({ status: 'error', db: 'down' });
   });
+
+  it('devolve 503 em ~2 s quando o SELECT 1 pendura', async () => {
+    vi.useFakeTimers();
+    try {
+      const never = () => new Promise<unknown>(() => undefined);
+      const pending = controllerWith(never)
+        .check()
+        .catch((e: unknown) => e);
+      await vi.advanceTimersByTimeAsync(2_000);
+      const error = await pending;
+
+      expect(error).toBeInstanceOf(ServiceUnavailableException);
+      expect((error as ServiceUnavailableException).getResponse()).toEqual({
+        status: 'error',
+        db: 'down',
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
