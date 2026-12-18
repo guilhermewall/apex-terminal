@@ -5,6 +5,7 @@ import {
   describeActionFailure,
   readCancelReason,
   readOnlyNote,
+  confirmedNotice,
   rejectedNotice,
   showActionBar,
   toDetailView,
@@ -203,6 +204,15 @@ describe('rejectedNotice', () => {
       'Reserva APX-9F1A confirmada. 1 pedido recusado por conflito de horário.',
     );
     expect(rejectedNotice('APX-9F1A', 0)).toBeNull();
+  });
+});
+
+describe('confirmedNotice (painel do admin, AdminSlots.dc.html:312)', () => {
+  it('sempre diz o código; os recusados só quando há', () => {
+    expect(confirmedNotice('APX-5K1M', 0)).toBe('Reserva APX-5K1M confirmada.');
+    expect(confirmedNotice('APX-5K1M', 2)).toBe(
+      'Reserva APX-5K1M confirmada. 2 pedidos recusados por conflito de horário.',
+    );
   });
 });
 

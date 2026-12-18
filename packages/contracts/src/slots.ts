@@ -50,6 +50,8 @@ export const slotBoardResponse = z.object({
           status: SlotBoardStatus,
           pendingCount: z.number(),
           reservationId: z.string().nullable(),
+          createdAt: isoDateTime,
+          createdBy: z.object({ id: z.string(), name: z.string() }),
         }),
       ),
     }),

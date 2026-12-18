@@ -79,4 +79,117 @@ describe('ResourcePhoto', () => {
     expect(slot.className).toContain('pb-12');
     expect(slot.className).toContain('text-sm');
   });
+
+  it('fundo da Home (Home.dc.html:53, MobileHome.dc.html:39): cobre a faixa, placeholder escuro', () => {
+    const { container } = render(
+      <ResourcePhoto
+        variant="backdrop"
+        photo={{ src: null, alt: 'Pátio', caption: 'Terminal E — pátio ao entardecer' }}
+      />,
+    );
+    const frame = container.firstChild as HTMLElement;
+    expect(frame).toHaveClass('absolute', 'inset-0');
+    expect(frame).not.toHaveClass('relative');
+    const slot = document.querySelector('[data-picture-slot]') as HTMLElement;
+    expect(slot).toHaveClass('bg-photo-placeholder-dark', 'text-photo-placeholder-dark-text');
+    expect(slot).not.toHaveClass('bg-photo-placeholder');
+    expect(slot).toHaveClass('text-[13px]', 'md:text-sm', 'px-6', 'text-center');
+  });
+
+  it('fundo da Home no celular: legenda no alto, sob o cabeçalho, longe do título (desktop igual)', () => {
+    render(
+      <ResourcePhoto
+        variant="backdrop"
+        photo={{ src: null, alt: 'Pátio', caption: 'Terminal E — pátio ao entardecer' }}
+      />,
+    );
+    const slot = document.querySelector('[data-picture-slot]') as HTMLElement;
+    // Celular: cabeçalho de 68px (py-3 + 44px) + 16px → a legenda (≈16px) termina perto de 100px;
+    // o texto da faixa (fim a 140px de 540px) nunca sobe acima de ~180px, nem a 320px de largura.
+    expect(slot).toHaveClass('items-start', 'pt-[84px]', 'justify-center');
+    // Desktop: centrado como antes (Home.dc.html:53).
+    expect(slot).toHaveClass('md:items-center', 'md:pt-0', 'md:px-0');
+  });
+
+  it('fundo da Home com foto: imagem cheia, em prioridade', () => {
+    render(
+      <ResourcePhoto
+        variant="backdrop"
+        priority
+        photo={{ src: '/terminal/patio.webp', alt: 'Pátio', caption: 'Pátio' }}
+      />,
+    );
+    expect(screen.getByRole('img', { name: 'Pátio' })).toHaveAttribute('sizes', '100vw');
+  });
+
+  it('card da Home (Home.dc.html:22, MobileHome.dc.html:18): 4:3, legenda 12px no celular e 13px no desktop', () => {
+    render(
+      <ResourcePhoto variant="card" photo={{ src: null, alt: 'Gate E1', caption: 'Gate E1' }} />,
+    );
+    const slot = document.querySelector('[data-picture-slot]') as HTMLElement;
+    expect(slot.parentElement).toHaveClass('aspect-[4/3]', 'w-full');
+    expect(slot).toHaveClass(
+      'p-2.5',
+      'text-xs',
+      'md:p-3',
+      'md:text-[13px]',
+      'bg-photo-placeholder',
+    );
+  });
+
+  it('serviço no card da Home (`.svc`): ícone de 56px traço 1.2 em 4:3', () => {
+    render(
+      <ResourcePhoto
+        variant="card"
+        photo={{ src: null, alt: 'Catering', serviceIcon: 'CATERING' }}
+      />,
+    );
+    const frame = document.querySelector('[data-service-icon="CATERING"]') as HTMLElement;
+    expect(frame).toHaveClass('aspect-[4/3]', 'bg-tint', 'text-navy');
+    expect(frame.querySelector('svg')).toHaveAttribute('width', '56');
+    expect(frame.querySelector('svg')).toHaveAttribute('stroke-width', '1.2');
+  });
+
+  it('peça do mosaico (`.ph`, ResourceGallery.dc.html:16): enche a célula, 13px, respiro 8px', () => {
+    render(
+      <ResourcePhoto
+        variant="tile"
+        photo={{ src: null, alt: 'A — foto 1 de 3', caption: 'A — foto 1 de 3' }}
+      />,
+    );
+    const slot = document.querySelector('[data-picture-slot]') as HTMLElement;
+    expect(slot.parentElement).toHaveClass('size-full');
+    expect(slot).toHaveClass('bg-photo-placeholder', 'p-2', 'text-[13px]', 'text-center');
+  });
+
+  it('slide do carrossel (`.cs`, MobileResource.dc.html:18): 14px, respiro 16px, encaixe no início', () => {
+    render(
+      <ResourcePhoto
+        variant="slide"
+        photo={{ src: null, alt: 'A — foto 1 de 3', caption: 'A — foto 1 de 3' }}
+      />,
+    );
+    const slot = document.querySelector('[data-picture-slot]') as HTMLElement;
+    expect(slot.parentElement).toHaveClass('h-full', 'shrink-0', 'basis-full', 'snap-start');
+    expect(slot).toHaveClass('bg-photo-placeholder', 'p-4', 'text-[14px]');
+  });
+
+  it('lightbox (`.lbph`, ResourceGallery.dc.html:17): placeholder escuro e foto inteira (contain)', () => {
+    const { rerender } = render(
+      <ResourcePhoto
+        variant="lightbox"
+        photo={{ src: null, alt: 'A — foto 2 de 3', caption: 'A — foto 2 de 3' }}
+      />,
+    );
+    const slot = document.querySelector('[data-picture-slot]') as HTMLElement;
+    expect(slot).toHaveClass(
+      'bg-lightbox-placeholder',
+      'text-photo-placeholder-dark-text',
+      'text-[15px]',
+    );
+    rerender(
+      <ResourcePhoto variant="lightbox" photo={{ src: '/a/2.webp', alt: 'A — foto 2 de 3' }} />,
+    );
+    expect(screen.getByRole('img', { name: 'A — foto 2 de 3' })).toHaveClass('object-contain');
+  });
 });

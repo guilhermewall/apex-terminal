@@ -17,7 +17,12 @@ export type DecideInput = {
   verify: (token: string) => Promise<{ exp: number } | null>;
 };
 
-const PROTECTED_PREFIXES = ['/reservations', '/admin', '/forbidden'];
+/**
+ * `/api/admin`: as rotas do BFF das mutações do admin (Ruling R14) passam pelo refresh proativo,
+ * como as Server Actions passavam (elas postavam em /admin). Quem decide sem sessão é a própria
+ * rota (JSON com o login), não o redirect daqui: ver `middleware-handler.ts`.
+ */
+const PROTECTED_PREFIXES = ['/reservations', '/admin', '/forbidden', '/api/admin'];
 
 export function isProtectedPath(pathname: string): boolean {
   return PROTECTED_PREFIXES.some(

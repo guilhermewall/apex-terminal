@@ -1,5 +1,9 @@
 import type { ResourceType } from '@apex/contracts';
 
+/** Ícone de pessoas (capacidade), o mesmo em todo o protótipo (chip, cards, galeria). */
+export const PEOPLE_ICON_PATH =
+  'M17 20v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2M10 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM21 20v-2a4 4 0 0 0-3-3.9M16 2.1a4 4 0 0 1 0 7.8';
+
 /** Ícones por tipo de recurso, traçados do protótipo (Reservations.dc.html, ICON). */
 export const RESOURCE_ICON_PATHS: Record<ResourceType, string> = {
   VIP_LOUNGE:

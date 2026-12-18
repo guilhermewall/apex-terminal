@@ -12,6 +12,8 @@
   --color-brass: #c9a56a; /* só acento: ponto do logo, seta entre horários, anel do horário selecionado */
   --color-tint: #eaf0fa; /* seleção, item ativo, chips de comodidade e de horário livre */
   --color-lightbox: #0a1428;
+  --color-lightbox-placeholder: #1b2c4d; /* foto do lightbox ainda sem arquivo (`.lbph`) */
+  --color-gallery-mat: #3a4c6e; /* fundo por trás do véu da galeria (ResourceGallery.dc.html:13) */
   --color-link-light: #c7d3e8; /* links e "terminal" do logo sobre navy */
   --color-on-navy-muted: #d5deee; /* texto e links secundários sobre a foto do login */
   --color-on-navy-subtle: #e3eaf6; /* chip "Acesso de leitura" e filtros sobre a faixa navy */
@@ -98,14 +100,20 @@
   --radius-chip: 999px;
   --radius-input-mobile: 12px;
   --radius-banner: 14px;
+  --radius-mosaic: 14px; /* mosaico de fotos da galeria (ResourceGallery.dc.html:27) */
   --radius-sheet: 22px; /* folha que sobe de baixo no mobile */
 
   /* Sombras: só em elementos flutuantes (cartão de embarque, modais) */
   --shadow-floating: 0 12px 40px rgb(10 42 94 / 0.14);
   --shadow-floating-strong: 0 24px 60px rgb(6 26 61 / 0.35); /* diálogo e card do login */
+  --shadow-gallery: 0 30px 80px rgb(6 26 61 / 0.35); /* painel da galeria (ResourceGallery.dc.html:21) */
   --shadow-login-card-sm: 0 16px 40px rgb(6 26 61 / 0.22); /* card do login no celular */
   --shadow-chip: 0 2px 8px rgb(6 26 61 / 0.14); /* chip de capacidade sobre a foto */
   --shadow-selected-ring: 0 0 0 2px #fff, 0 0 0 4px #c9a56a;
+  /* Mini trilha do celular: o mesmo anel, mais fino (MobileAdminSlots.dc.html:233) */
+  --shadow-selected-ring-sm: 0 0 0 2px #fff, 0 0 0 3.5px #c9a56a;
+  /* Slot que a proposta de novo slot sobrepõe (design-tokens.md, Slots) */
+  --shadow-slot-conflict: 0 0 0 2px #d6483d;
   --shadow-live-halo: 0 0 0 4px rgb(60 199 156 / 0.22);
   --shadow-day-strip: 0 10px 30px rgb(10 42 94 / 0.16); /* faixa de dias (MobileList) */
   --shadow-day-selected: 0 0 0 2px #c9a56a; /* dia escolhido: anel latão */
@@ -115,6 +123,13 @@
   --shadow-slot-selected: 0 0 0 3px #c9a56a; /* horário escolhido: anel latão (MobileNew:139) */
   --shadow-hero-card: 0 10px 30px rgb(10 42 94 / 0.14); /* card sobre a foto (MobileNew:32) */
   --shadow-photo-button: 0 2px 10px rgb(6 26 61 / 0.2); /* botão redondo sobre a foto (MobileNew:30) */
+  /* Home: card de busca sobre a foto (Home.dc.html:97, MobileHome.dc.html:47) */
+  --shadow-search: 0 20px 50px rgb(10 42 94 / 0.18);
+  --shadow-search-mobile: 0 18px 44px rgb(10 42 94 / 0.2);
+  /* Home: card de recurso sob o ponteiro (Home.dc.html:26, `.rc:hover`) */
+  --shadow-resource-hover: 0 10px 30px rgb(10 42 94 / 0.1);
+  /* Home: halo do ponto "Atualizado às" sobre fundo claro (Home.dc.html:134) */
+  --shadow-updated-halo: 0 0 0 4px #d3f0e6;
   /* TicketCard (v3.3): drop-shadow segue o recorte do picote */
   --drop-shadow-ticket: 0 12px 24px rgb(10 42 94 / 0.14);
   --drop-shadow-ticket-sm: 0 10px 18px rgb(10 42 94 / 0.14); /* MobileDetail */
@@ -162,6 +177,10 @@
     color: var(--color-ink);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
+    /* Âncoras da Home (#recursos, #duvidas) param 24px abaixo do topo (Home.dc.html:16). */
+    @media (width >= 48rem) {
+      scroll-padding-top: 24px;
+    }
   }
 
   /* Foco visível: anel latão de 2px com respiro de 2px, o mesmo do protótipo. */
@@ -285,6 +304,44 @@
     rgb(6 26 61 / 0.7) 0%,
     rgb(6 26 61 / 0.35) 45%,
     rgb(6 26 61 / 0.9) 100%
+  );
+}
+
+/* Véu navy sobre a foto da Home: Home.dc.html:54 (desktop) e MobileHome.dc.html:40 (celular),
+   em sRGB como no protótipo. */
+@utility hero-veil {
+  background: linear-gradient(
+    180deg,
+    rgb(6 26 61 / 0.72) 0%,
+    rgb(6 26 61 / 0.2) 38%,
+    rgb(6 26 61 / 0.82) 100%
+  );
+}
+@utility hero-veil-mobile {
+  background: linear-gradient(
+    180deg,
+    rgb(6 26 61 / 0.75) 0%,
+    rgb(6 26 61 / 0.15) 40%,
+    rgb(6 26 61 / 0.85) 100%
+  );
+}
+
+/* Bloco "cancelado" do mapa de slots: listras a 135° de 4px (AdminSlots.dc.html:253); a amostra
+   da legenda as afina para 3px com --stripe (:85). */
+@utility slot-stripes {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--color-status-cancelled-bg) 0 var(--stripe, 4px),
+    var(--color-slot-cancelled-stripe) var(--stripe, 4px) calc(var(--stripe, 4px) * 2)
+  );
+}
+
+/* Mini trilha 06–24 do celular: fio a cada 3 h sobre o fundo (MobileAdminSlots.dc.html:52). */
+@utility mini-track-grid {
+  background: repeating-linear-gradient(
+    90deg,
+    var(--color-canvas) 0 calc(16.666% - 1px),
+    var(--color-grid-line-strong) calc(16.666% - 1px) 16.666%
   );
 }
 

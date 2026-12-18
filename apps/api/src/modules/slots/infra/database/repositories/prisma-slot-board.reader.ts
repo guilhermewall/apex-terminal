@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { saoPauloDayRange } from '@/core/time/sao-paulo-day';
 import { PrismaService } from '@/infra/database/prisma.service';
 import {
+  REMOVED_USER_NAME,
   type SlotBoardRawRow,
   SlotBoardReader,
 } from '@/modules/slots/domain/slot/application/repositories/slot-board.reader';
@@ -20,7 +21,7 @@ export class PrismaSlotBoardReader extends SlotBoardReader {
     const { start, end } = saoPauloDayRange(date);
 
     // Uma consulta: recursos com seus slots do dia (sem removidos) e, de cada slot, só id e status
-    // das reservas (nada de passageiro).
+    // das reservas, com `cancelledAt` para achar a cancelada mais recente (nada de passageiro).
     const resources = await this.prisma.client.resource.findMany({
       include: {
         slots: {
@@ -28,7 +29,7 @@ export class PrismaSlotBoardReader extends SlotBoardReader {
           orderBy: { startsAt: 'asc' },
           include: {
             reservations: {
-              select: { id: true, status: true },
+              select: { id: true, status: true, cancelledAt: true },
               orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
             },
           },
@@ -36,12 +37,23 @@ export class PrismaSlotBoardReader extends SlotBoardReader {
       },
     });
 
+    // Segunda consulta: só id e nome dos criadores (modelo de leitura; sem importar o módulo identity).
+    const creatorIds = [...new Set(resources.flatMap((r) => r.slots.map((s) => s.createdById)))];
+    const creators = creatorIds.length
+      ? await this.prisma.client.user.findMany({
+          where: { id: { in: creatorIds } },
+          select: { id: true, name: true },
+        })
+      : [];
+    const nameById = new Map(creators.map((u) => [u.id, u.name]));
+
     return resources
       .map(({ slots, ...resource }) => ({
         resource: PrismaResourceMapper.toDomain(resource),
         slots: slots.map(({ reservations, ...slot }) => ({
           slot: PrismaSlotMapper.toDomain(slot),
           reservations,
+          createdByName: nameById.get(slot.createdById) ?? REMOVED_USER_NAME,
         })),
       }))
       .sort((a, b) => compareResources(a.resource, b.resource));

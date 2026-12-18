@@ -3,17 +3,25 @@ import type { Resource } from '@/modules/slots/domain/slot/enterprise/entities/r
 import type { Slot } from '@/modules/slots/domain/slot/enterprise/entities/slot';
 import type { SlotBoardReservation } from '@/modules/slots/domain/slot/enterprise/services/resolve-slot-board-status';
 
+/** Nome exibido quando o criador do slot não existe mais. */
+export const REMOVED_USER_NAME = 'Usuário removido';
+
 export interface SlotBoardRawRow {
   resource: Resource;
-  slots: { slot: Slot; reservations: SlotBoardReservation[] }[];
+  slots: { slot: Slot; reservations: SlotBoardReservation[]; createdByName: string }[];
 }
 
 export interface SlotBoardEntry {
   slot: Slot;
   status: SlotBoardStatus;
   pendingCount: number;
-  /** Id do ocupante (CONFIRMED, CHECKED_IN, COMPLETED); null nos demais estados. */
+  /**
+   * Id do ocupante (CONFIRMED, CHECKED_IN, COMPLETED) ou, em CANCELLED, da cancelada mais
+   * recente; null em PENDING e FREE.
+   */
   reservationId: string | null;
+  /** Nome de quem criou o slot; `Usuário removido` quando o usuário não existe mais. */
+  createdByName: string;
 }
 
 export interface SlotBoardRow {

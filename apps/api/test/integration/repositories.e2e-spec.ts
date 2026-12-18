@@ -516,6 +516,21 @@ describe('repositórios Prisma e read models', () => {
         status: 'CONFIRMED',
       });
       await seedReservation(prisma, bookedSlot.id, adminId, { status: 'PENDING' });
+      const cancelledSlot = await seedSlot(
+        prisma,
+        resource.id,
+        adminId,
+        '2030-01-15T18:00:00Z',
+        '2030-01-15T19:00:00Z',
+      );
+      const latestCancelled = await seedReservation(prisma, cancelledSlot.id, adminId, {
+        status: 'CANCELLED',
+        cancelledAt: new Date('2030-01-14T20:00:00Z'),
+      });
+      await seedReservation(prisma, cancelledSlot.id, adminId, {
+        status: 'CANCELLED',
+        cancelledAt: new Date('2030-01-14T10:00:00Z'),
+      });
 
       const rows = await board.board('2030-01-15');
 
@@ -528,6 +543,41 @@ describe('repositórios Prisma e read models', () => {
         { id: pendingSlot.id, status: 'PENDING', pendingCount: 2, reservationId: null },
         { id: bookedSlot.id, status: 'CONFIRMED', pendingCount: 1, reservationId: occupant.id },
         { id: freeSlot.id, status: 'FREE', pendingCount: 0, reservationId: null },
+        {
+          id: cancelledSlot.id,
+          status: 'CANCELLED',
+          pendingCount: 0,
+          reservationId: latestCancelled.id,
+        },
+      ]);
+    });
+
+    it('traz o nome do criador do slot e cai em "Usuário removido" quando ele não existe mais', async () => {
+      const resource = await seedResource(prisma, { name: 'Sala Aurora' });
+      const author = await seedUser(prisma, { name: 'Paulo Reis' });
+      await seedSlot(
+        prisma,
+        resource.id,
+        author.id,
+        '2030-01-15T14:00:00Z',
+        '2030-01-15T15:00:00Z',
+      );
+      const removed = await seedUser(prisma, { name: 'Ex-criador' });
+      await seedSlot(
+        prisma,
+        resource.id,
+        removed.id,
+        '2030-01-15T15:00:00Z',
+        '2030-01-15T16:00:00Z',
+      );
+      // Slot.createdById não tem FK: apagar o usuário (sem outras dependências) deixa o slot órfão.
+      await prisma.user.delete({ where: { id: removed.id } });
+
+      const rows = await board.board('2030-01-15');
+
+      expect(rows[0]!.slots.map((s) => s.createdByName)).toEqual([
+        'Paulo Reis',
+        'Usuário removido',
       ]);
     });
 
@@ -550,7 +600,12 @@ describe('repositórios Prisma e read models', () => {
       expect(rows.map((r) => r.resource.name)).toEqual(['Alfa', 'Beta']);
       expect(rows[0]!.slots).toEqual([]);
       expect(rows[1]!.slots).toHaveLength(1);
-      expect(Object.keys(rows[1]!.slots[0]!).sort()).toEqual(['reservations', 'slot']);
+      expect(Object.keys(rows[1]!.slots[0]!).sort()).toEqual([
+        'createdByName',
+        'reservations',
+        'slot',
+      ]);
+      expect(rows[1]!.slots[0]!.createdByName).toBe('Admin Apex');
     });
 
     it('ordena recursos por tipo e nome (pt-BR) e slots por início', async () => {

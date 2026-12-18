@@ -20,8 +20,9 @@ export class GetSlotBoardUseCase {
     const raw = await this.boardReader.board(input.date);
     const board = raw.map(({ resource, slots }) => ({
       resource,
-      slots: slots.map(({ slot, reservations }) => ({
+      slots: slots.map(({ slot, reservations, createdByName }) => ({
         slot,
+        createdByName,
         ...resolveSlotBoardStatus(reservations),
       })),
     }));

@@ -15,5 +15,13 @@ export const config = {
   // Áreas autenticadas e o login (que devolve quem já tem sessão para o `next`). A Home e os
   // assets nunca passam por aqui: não há o que proteger nem motivo para gastar uma rotação.
   // /network-error passa por aqui só para perder um `x-apex-requested` vindo de fora.
-  matcher: ['/reservations/:path*', '/admin/:path*', '/forbidden', '/login', '/network-error'],
+  // /api/admin: as rotas do BFF das mutações do admin (refresh proativo, sem redirect).
+  matcher: [
+    '/reservations/:path*',
+    '/admin/:path*',
+    '/api/admin/:path*',
+    '/forbidden',
+    '/login',
+    '/network-error',
+  ],
 };

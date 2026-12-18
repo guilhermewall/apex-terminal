@@ -3,6 +3,85 @@
 import { useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { cx } from '@/components/ui/cx';
 
+/** Ícones do stepper (14px, traço 2.4), os mesmos na Nova reserva e na busca da Home. */
+export function MinusIcon() {
+  return (
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.4"
+      aria-hidden="true"
+    >
+      <path d="M5 12h14" />
+    </svg>
+  );
+}
+
+export function PlusIcon() {
+  return (
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.4"
+      aria-hidden="true"
+    >
+      <path d="M12 5v14M5 12h14" />
+    </svg>
+  );
+}
+
+/**
+ * Comportamento do "− número +", separado da marcação para a busca da Home (outro desenho, mesmas
+ * regras): um passo por vez dentro de min e max, setas do teclado, e o foco passa para o outro
+ * botão quando o usado fica desabilitado no limite.
+ */
+export function usePeopleStep({
+  value,
+  onChange,
+  min,
+  max,
+}: {
+  value: number;
+  onChange: (value: number) => void;
+  min: number;
+  max: number;
+}) {
+  const decRef = useRef<HTMLButtonElement>(null);
+  const incRef = useRef<HTMLButtonElement>(null);
+
+  const canDec = value > min;
+  const canInc = value < max;
+
+  function step(delta: 1 | -1) {
+    // Um passo por vez, mesmo fora dos limites (ex.: 18 pessoas num recurso de 16 → 17, 16, …):
+    // nunca salta para max ou min pulando valores.
+    if (delta < 0 ? value <= min : value >= max) return;
+    const next = delta < 0 ? Math.max(min, value - 1) : Math.min(max, value + 1);
+    onChange(next);
+    // O botão usado vai ficar desabilitado: leva o foco para o outro antes do re-render.
+    if (delta < 0 && next === min) incRef.current?.focus();
+    if (delta > 0 && next === max) decRef.current?.focus();
+  }
+
+  function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.key === 'ArrowUp' || event.key === 'ArrowRight') {
+      event.preventDefault();
+      step(1);
+    } else if (event.key === 'ArrowDown' || event.key === 'ArrowLeft') {
+      event.preventDefault();
+      step(-1);
+    }
+  }
+
+  return { decRef, incRef, canDec, canInc, step, onKeyDown };
+}
+
 /**
  * Campo "Pessoas" (v3): − número +, com input oculto para o formulário.
  *
@@ -41,32 +120,12 @@ export function PeopleStepper({
   const id = useId();
   const labelId = `${id}-label`;
   const errorId = `${id}-error`;
-  const decRef = useRef<HTMLButtonElement>(null);
-  const incRef = useRef<HTMLButtonElement>(null);
-
-  const canDec = value > min;
-  const canInc = value < max;
-
-  function step(delta: 1 | -1) {
-    // Um passo por vez, mesmo fora dos limites (ex.: 18 pessoas num recurso de 16 → 17, 16, …):
-    // nunca salta para max ou min pulando valores.
-    if (delta < 0 ? value <= min : value >= max) return;
-    const next = delta < 0 ? Math.max(min, value - 1) : Math.min(max, value + 1);
-    onChange(next);
-    // O botão usado vai ficar desabilitado: leva o foco para o outro antes do re-render.
-    if (delta < 0 && next === min) incRef.current?.focus();
-    if (delta > 0 && next === max) decRef.current?.focus();
-  }
-
-  function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    if (event.key === 'ArrowUp' || event.key === 'ArrowRight') {
-      event.preventDefault();
-      step(1);
-    } else if (event.key === 'ArrowDown' || event.key === 'ArrowLeft') {
-      event.preventDefault();
-      step(-1);
-    }
-  }
+  const { decRef, incRef, canDec, canInc, step, onKeyDown } = usePeopleStep({
+    value,
+    onChange,
+    min,
+    max,
+  });
 
   const button =
     'flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-border-input bg-surface text-navy enabled:hover:bg-tint disabled:cursor-not-allowed disabled:opacity-40 md:rounded-input';
@@ -107,17 +166,7 @@ export function PeopleStepper({
             onClick={() => step(-1)}
             className={button}
           >
-            <svg
-              width="14"
-              height="14"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.4"
-              aria-hidden="true"
-            >
-              <path d="M5 12h14" />
-            </svg>
+            <MinusIcon />
           </button>
           <output
             aria-live="polite"
@@ -133,17 +182,7 @@ export function PeopleStepper({
             onClick={() => step(1)}
             className={button}
           >
-            <svg
-              width="14"
-              height="14"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.4"
-              aria-hidden="true"
-            >
-              <path d="M12 5v14M5 12h14" />
-            </svg>
+            <PlusIcon />
           </button>
         </div>
       </div>

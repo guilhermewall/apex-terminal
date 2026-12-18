@@ -64,7 +64,7 @@ export function KeepLastData({
 }
 
 /** Ícone de wi-fi cortado do banner (Reservations.dc.html:78). */
-function OfflineIcon() {
+export function OfflineIcon() {
   return (
     <svg
       width="22"

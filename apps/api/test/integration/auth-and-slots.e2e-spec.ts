@@ -578,7 +578,15 @@ describe('slots', () => {
     });
 
     it('date inexistente (2026-02-30), formato errado ou ausente dá 422 VALIDATION_ERROR', async () => {
-      for (const query of ['date=2026-02-30', 'date=15/06/2030', '', `date=${DAY}&partySize=0`]) {
+      // 9999-12-31: o fim da janela do dia (dia seguinte) estourava o timestamp do Postgres (500).
+      for (const query of [
+        'date=2026-02-30',
+        'date=15/06/2030',
+        'date=9999-12-31',
+        'date=1999-12-31',
+        '',
+        `date=${DAY}&partySize=0`,
+      ]) {
         const res = await http().get(`/slots?${query}`);
         expect(res.status, query).toBe(422);
         expect(res.body.code, query).toBe('VALIDATION_ERROR');
@@ -690,6 +698,8 @@ describe('slots', () => {
           status: 'PENDING',
           pendingCount: 2,
           reservationId: null,
+          createdAt: pendingSlot.createdAt.toISOString(),
+          createdBy: { id: admin.id, name: admin.name },
         },
         {
           id: confirmedSlot.id,
@@ -698,6 +708,8 @@ describe('slots', () => {
           status: 'CONFIRMED',
           pendingCount: 1,
           reservationId: occupant.id,
+          createdAt: confirmedSlot.createdAt.toISOString(),
+          createdBy: { id: admin.id, name: admin.name },
         },
         {
           id: freeSlot.id,
@@ -706,6 +718,8 @@ describe('slots', () => {
           status: 'FREE',
           pendingCount: 0,
           reservationId: null,
+          createdAt: freeSlot.createdAt.toISOString(),
+          createdBy: { id: admin.id, name: admin.name },
         },
       ]);
     });
@@ -720,11 +734,13 @@ describe('slots', () => {
       }
       expect((await http().get(`/slots/board?date=${DAY}`)).status).toBe(401);
 
-      const impossible = await http()
-        .get('/slots/board?date=2026-02-30')
-        .set('Authorization', await bearer(admin));
-      expect(impossible.status).toBe(422);
-      expect(impossible.body.code).toBe('VALIDATION_ERROR');
+      for (const date of ['2026-02-30', '9999-12-31']) {
+        const rejected = await http()
+          .get(`/slots/board?date=${date}`)
+          .set('Authorization', await bearer(admin));
+        expect(rejected.status, date).toBe(422);
+        expect(rejected.body.code, date).toBe('VALIDATION_ERROR');
+      }
     });
   });
 
