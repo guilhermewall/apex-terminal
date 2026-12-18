@@ -174,6 +174,50 @@ describe('usePanelMutation (rota do BFF, sem Server Action)', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Slot não encontrado.');
   });
 
+  it('sucesso que navega: os outros botões ficam travados até a página de destino chegar', async () => {
+    const target = '/admin/slots?date=2026-12-17&slot=a&note=confirmed&rejected=1';
+    respond({ ok: true, href: target });
+    function Other() {
+      const { disabled } = usePanelMutation('slot:a', ENDPOINT);
+      return (
+        <button type="button" disabled={disabled}>
+          Outro
+        </button>
+      );
+    }
+    const tree = (stateHref: string) => (
+      <AdminFeedbackProvider selectionKey="slot:a" stateHref={stateHref}>
+        <Button />
+        <Other />
+      </AdminFeedbackProvider>
+    );
+    const view = render(tree(ORIGIN));
+    await userEvent.setup().click(agir());
+    await waitFor(() => expect(replace).toHaveBeenCalledOnce());
+    // A mesma seleção (confirmar fica no slot): só o endereço novo destrava.
+    expect(screen.getByRole('button', { name: 'Outro' })).toBeDisabled();
+    view.rerender(tree(target));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Outro' })).toBeEnabled());
+  });
+
+  it('o usuário foi para outro slot enquanto o pedido estava no ar: não navega nem relê', async () => {
+    let finish: (res: Response) => void = () => {};
+    fetchMock.mockImplementationOnce(() => new Promise<Response>((r) => (finish = r)));
+    render(
+      <AdminFeedbackProvider selectionKey="slot:a">
+        <Button />
+      </AdminFeedbackProvider>,
+    );
+    await userEvent.setup().click(agir());
+    window.history.replaceState(null, '', '/admin/slots?date=2026-12-17&slot=outro');
+    await act(async () =>
+      finish(Response.json({ ok: true, href: '/admin/slots?date=2026-12-17&slot=b' })),
+    );
+    expect(replace).not.toHaveBeenCalled();
+    expect(refresh).not.toHaveBeenCalled();
+    expect(takeSheetMutation('/admin/slots?date=2026-12-17&slot=b')).toBe(false);
+  });
+
   it('sessão acabou (login no JSON): vai para o login, sem banner', async () => {
     const login = `/login?reason=expired&next=${encodeURIComponent(ORIGIN)}`;
     respond({
@@ -196,8 +240,18 @@ describe('usePanelMutation (rota do BFF, sem Server Action)', () => {
   it.each([
     ['rede fora', () => fetchMock.mockRejectedValueOnce(new TypeError('fetch failed'))],
     [
-      'resposta que não é JSON',
+      'resposta que não é JSON (502)',
       () => fetchMock.mockResolvedValueOnce(new Response('<html>502</html>', { status: 502 })),
+    ],
+    [
+      '500 que não é JSON',
+      () =>
+        fetchMock.mockResolvedValueOnce(
+          new Response('Internal Server Error', {
+            status: 500,
+            headers: { 'content-type': 'text/plain' },
+          }),
+        ),
     ],
   ])('%s: o banner de rede e o botão volta', async (_name, arrange) => {
     arrange();

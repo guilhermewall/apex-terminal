@@ -21,11 +21,14 @@ const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
 export function ScrollToPanel({
   selectionKey,
   panelId,
+  aboveId,
   headingId,
   label,
 }: {
   selectionKey: string;
   panelId: string;
+  /** O bloco acima do painel quando ele quebra de linha (a coluna do mapa e da lista). */
+  aboveId: string;
   headingId: string;
   /** "Ver detalhes do slot", ou "Ver novo slot" quando o painel é o formulário de novo slot. */
   label: string;
@@ -34,23 +37,33 @@ export function ScrollToPanel({
 
   useEffect(() => {
     if (selectionKey === 'none') return;
-    if (typeof window.matchMedia !== 'function' || !window.matchMedia(DESKTOP_QUERY).matches) {
+    if (typeof window.matchMedia !== 'function' || typeof IntersectionObserver !== 'function') {
       return;
     }
-    if (typeof IntersectionObserver !== 'function') return;
     const panel = document.getElementById(panelId);
-    const above = panel?.previousElementSibling;
+    const above = document.getElementById(aboveId);
     if (!panel || !above) return;
-    const stacked = () => panel.getBoundingClientRect().top >= above.getBoundingClientRect().bottom;
     let seen = false;
+    let visible = false;
+    // Desktop e empilhado: refeito a cada mudança de largura (a quebra de linha depende dela).
+    const update = () => {
+      const stacked =
+        window.matchMedia(DESKTOP_QUERY).matches &&
+        panel.getBoundingClientRect().top >= above.getBoundingClientRect().bottom;
+      setShow(!seen && !visible && stacked);
+    };
     const observer = new IntersectionObserver((entries) => {
-      const visible = entries.some((entry) => entry.isIntersecting);
+      visible = entries.some((entry) => entry.isIntersecting);
       if (visible) seen = true;
-      setShow(!seen && !visible && stacked());
+      update();
     });
     observer.observe(panel);
-    return () => observer.disconnect();
-  }, [selectionKey, panelId]);
+    window.addEventListener('resize', update);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', update);
+    };
+  }, [selectionKey, panelId, aboveId]);
 
   // Portal no <body>: o <aside> tem `filter` (drop-shadow-ticket), e um filtro faz do elemento o
   // bloco de contenção dos descendentes `position: fixed`. Dentro dele a seta ficaria presa ao

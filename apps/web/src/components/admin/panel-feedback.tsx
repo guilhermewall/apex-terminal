@@ -39,7 +39,8 @@ type Ctx = {
   /** Algum pedido de mutação no ar: os outros botões do painel ficam desabilitados. */
   busy: boolean;
   begin: () => void;
-  settle: (key: string, result: AdminActionResult) => void;
+  /** `hold`: o sucesso navegou; `busy` fica ligado até a página de destino chegar. */
+  settle: (key: string, result: AdminActionResult, hold?: boolean) => void;
 };
 
 const AdminFeedbackContext = createContext<Ctx>({
@@ -51,9 +52,12 @@ const AdminFeedbackContext = createContext<Ctx>({
 
 export function AdminFeedbackProvider({
   selectionKey,
+  stateHref,
   children,
 }: {
   selectionKey: string;
+  /** O endereço do estado que a página desenhou: quando muda, a navegação de uma mutação chegou. */
+  stateHref?: string;
   children: ReactNode;
 }) {
   const [feedback, setFeedback] = useState<Feedback | null>(null);
@@ -65,12 +69,18 @@ export function AdminFeedbackProvider({
     setFeedback((current) => (current && current.key !== selectionKey ? null : current));
   }, [selectionKey]);
 
+  // Uma página nova chegou (outra seleção ou outro estado, ex.: o aviso de confirmar no mesmo
+  // slot): solta a trava que o sucesso com navegação deixou ligada.
+  useEffect(() => {
+    setBusy(false);
+  }, [selectionKey, stateHref]);
+
   const begin = useCallback(() => {
     setBusy(true);
     setFeedback(null);
   }, []);
-  const settle = useCallback((key: string, result: AdminActionResult) => {
-    setBusy(false);
+  const settle = useCallback((key: string, result: AdminActionResult, hold = false) => {
+    if (!hold) setBusy(false);
     setFeedback(!result.ok && result.banner ? { key, result } : null);
   }, []);
 
@@ -120,9 +130,10 @@ async function send(endpoint: PanelEndpoint, data: FormData): Promise<AdminActio
  *   `refresh`): `router.refresh()`, porque a rota já revalidou e a tela precisa da situação de
  *   agora (antes, a resposta da Server Action trazia a página relida);
  * - recusa sem releitura (rede, 403, campo inválido): só o banner, o foco fica onde está.
- * O botão fica desabilitado com `pending || busy` até a resposta chegar. Só o sucesso que troca de
- * painel continua travado (a página que chega traz botões novos), para um segundo clique não
- * repetir a mutação já feita; nada espera a navegação nem tem prazo.
+ * O botão fica desabilitado com `pending || busy` até a resposta chegar. O sucesso que troca de
+ * painel continua travado até a página de destino chegar (o provedor solta quando `stateHref`
+ * muda), para nenhum botão repetir ou atropelar a mutação já feita. Se o usuário abriu outro slot
+ * enquanto o pedido estava no ar, a resposta não navega nem relê.
  * O painel do admin precisa de JavaScript (sem envio nativo do formulário).
  */
 export function usePanelMutation(key: string, endpoint: PanelEndpoint) {
@@ -134,7 +145,16 @@ export function usePanelMutation(key: string, endpoint: PanelEndpoint) {
     setPending(true);
     begin();
     markPanelMutation();
+    const origin = here();
     const result = await send(endpoint, data);
+    if (!sameBoardHref(origin, here())) {
+      // O usuário abriu outro slot enquanto o pedido estava no ar: a resposta não manda mais na
+      // tela (nem navega, nem relê, nem leva o foco).
+      clearPanelMutation();
+      settle(result.feedbackKey ?? key, result);
+      setPending(false);
+      return;
+    }
     if (result.login) {
       clearPanelMutation();
       settle(key, { ok: true });
@@ -142,7 +162,7 @@ export function usePanelMutation(key: string, endpoint: PanelEndpoint) {
       return;
     }
     const target = result.href && !sameBoardHref(result.href, here()) ? result.href : null;
-    settle(result.feedbackKey ?? key, result);
+    settle(result.feedbackKey ?? key, result, result.ok && !!target);
     if (target) {
       expectPanelAt(target);
       router.replace(target, { scroll: false });

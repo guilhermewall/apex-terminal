@@ -26,7 +26,7 @@ import {
  * o `AdminActionResult` que a rota responde em JSON. Todas passam pelo núcleo comum com o Detalhe
  * (`apiMutation`: sessão, token, sem cache compartilhado, um mapeamento de erro só), no modo
  * `report`: sem sessão ou com 401, o login "expirado" vai no resultado (`login`) e o cliente
- * navega. A action só exige uma sessão; quem decide o papel é a API (403 vira banner). Os campos
+ * navega. A mutação só exige uma sessão; quem decide o papel é a API (403 vira banner). Os campos
  * são conferidos antes da chamada.
  *
  * Depois do sucesso:

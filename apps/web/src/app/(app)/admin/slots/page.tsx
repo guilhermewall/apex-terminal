@@ -142,7 +142,7 @@ export default async function AdminSlotsPage({
   };
 
   return (
-    <AdminFeedbackProvider selectionKey={selectionKey(selection)}>
+    <AdminFeedbackProvider selectionKey={selectionKey(selection)} stateHref={stateHref}>
       <NoteCleanup token={regionKey} />
       <div className="flex flex-1 flex-col leading-[normal]">
         {/* Ordem no DOM: as duas faixas primeiro, os dados depois (cada par só aparece no seu
@@ -235,7 +235,7 @@ async function DesktopData({
 }: RegionProps & { proposal: LiveProposalProps }) {
   return (
     <>
-      <div className="flex min-w-0 flex-[3_1_520px] flex-col gap-5">
+      <div id={BOARD_COLUMN_ID} className="flex min-w-0 flex-[3_1_520px] flex-col gap-5">
         <SlotBoard view={view} proposal={proposal} />
         {view.focus && <SlotList focus={view.focus} dayShort={view.dayShort} />}
       </div>
@@ -258,6 +258,7 @@ async function DesktopData({
         <ScrollToPanel
           selectionKey={selectionKey(selection)}
           panelId={PANEL_CONTAINER_ID}
+          aboveId={BOARD_COLUMN_ID}
           headingId={PANEL_HEADING_ID.aside}
           label={panel.kind === 'new' ? 'Ver novo slot' : 'Ver detalhes do slot'}
         />
@@ -275,6 +276,8 @@ type RegionProps = {
 
 /** O <aside> do painel: `PanelFocus` sabe se o foco estava dentro dele antes de remontar. */
 const PANEL_CONTAINER_ID = 'selection-panel';
+/** A coluna do mapa e da lista: a seta sabe por ela se o painel quebrou para baixo. */
+const BOARD_COLUMN_ID = 'board-column';
 
 /**
  * Celular: chips de recurso, resumo com a mini trilha, cartões e o "Novo slot" fixo

@@ -36,7 +36,7 @@ const scrollIntoView = vi.fn();
 function Layout({ stacked = true, selectionKey = 'slot:a', label = 'Ver detalhes do slot' }) {
   return (
     <div>
-      <div data-testid="board" />
+      <div id="board-column" />
       <aside id="selection-panel" data-stacked={stacked}>
         <h2 id="panel-heading" tabIndex={-1}>
           Hangar 3
@@ -44,6 +44,7 @@ function Layout({ stacked = true, selectionKey = 'slot:a', label = 'Ver detalhes
         <ScrollToPanel
           selectionKey={selectionKey}
           panelId="selection-panel"
+          aboveId="board-column"
           headingId="panel-heading"
           label={label}
         />
@@ -125,6 +126,18 @@ describe('ScrollToPanel', () => {
     render(<Layout stacked={false} />);
     if (observed) intersect(false);
     expect(arrow()).toBeNull();
+  });
+
+  it('a janela muda de largura: some quando o painel vai para o lado, volta quando empilha', () => {
+    render(<Layout />);
+    intersect(false);
+    expect(arrow()).not.toBeNull();
+    document.getElementById('selection-panel')!.dataset.stacked = 'false';
+    act(() => void window.dispatchEvent(new Event('resize')));
+    expect(arrow()).toBeNull();
+    document.getElementById('selection-panel')!.dataset.stacked = 'true';
+    act(() => void window.dispatchEvent(new Event('resize')));
+    expect(arrow()).not.toBeNull();
   });
 
   it('celular (a folha cuida do slot): não aparece', () => {
