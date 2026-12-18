@@ -40,7 +40,7 @@ describe('Hero', () => {
     expect(screen.getByText('topo')).toBeInTheDocument();
   });
 
-  it('foto em placeholder com a legenda do protótipo (Plano 5 traz o arquivo)', () => {
+  it('sem arquivo (src null), mostra o placeholder com a legenda do protótipo', () => {
     render(<Hero header={null} photo={PHOTO} nextFree={null} />);
     const slot = document.querySelector('[data-picture-slot]') as HTMLElement;
     expect(slot).toHaveTextContent('Terminal E — pátio ao entardecer, jato executivo no gate');
