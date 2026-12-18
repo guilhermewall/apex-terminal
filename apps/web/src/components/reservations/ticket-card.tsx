@@ -28,21 +28,30 @@ const VERTICAL = {
   head: 'tk-l rounded-tl-(--tk-radius) rounded-bl-(--tk-radius)',
   stub: 'tk-r justify-center rounded-tr-(--tk-radius) rounded-br-(--tk-radius)',
 };
-// Vertical que vira horizontal abaixo de 768px (o canhoto desce), só com classes.
+/*
+ * Vertical que vira horizontal (o canhoto desce) quando o PRÓPRIO cartão tem menos de 600px, só com
+ * classes. 600px = bases do Detalhe (3 1 380px + 1 1 220px): abaixo disso o canhoto não cabe. Pelo
+ * viewport não dá: com a nav de 236px e os respiros, o cartão só chega a 600px num viewport ~988px.
+ * Container query: o wrapper é o container, a camada de dentro troca a direção.
+ */
 const RESPONSIVE = {
-  wrapper: 'flex flex-col md:flex-row',
-  head: 'tk-t rounded-tl-(--tk-radius) rounded-tr-(--tk-radius) md:tk-l md:rounded-tr-none md:rounded-bl-(--tk-radius)',
-  stub: 'tk-b rounded-br-(--tk-radius) rounded-bl-(--tk-radius) md:tk-r md:justify-center md:rounded-bl-none md:rounded-tr-(--tk-radius)',
+  wrapper: 'flex flex-col @min-[600px]:flex-row',
+  head: 'tk-t rounded-tl-(--tk-radius) rounded-tr-(--tk-radius) @min-[600px]:tk-l @min-[600px]:rounded-tr-none @min-[600px]:rounded-bl-(--tk-radius)',
+  stub: 'tk-b rounded-br-(--tk-radius) rounded-bl-(--tk-radius) @min-[600px]:tk-r @min-[600px]:justify-center @min-[600px]:rounded-bl-none @min-[600px]:rounded-tr-(--tk-radius)',
 };
 
 const SPLIT = {
   vertical: { head: 'flex-[3_1_0%]', stub: 'flex-[1_1_0%]' },
-  responsive: { head: 'md:flex-[3_1_0%]', stub: 'md:flex-[1_1_0%]' },
+  responsive: { head: '@min-[600px]:flex-[3_1_0%]', stub: '@min-[600px]:flex-[1_1_0%]' },
 };
 
 type TicketCardProps = Omit<HTMLAttributes<HTMLElement>, 'children'> & {
   orientation: 'horizontal' | 'vertical';
-  /** Só para `vertical`: abaixo de md o canhoto desce e o cartão fica horizontal. */
+  /**
+   * Só para `vertical`: com menos de 600px de largura do cartão (container query, não viewport)
+   * o canhoto desce e o cartão fica horizontal. O wrapper vira `@container` (inline-size): sua
+   * largura passa a vir do pai, não do conteúdo.
+   */
   responsive?: boolean;
   /** Raio dos cantos externos (px). Detalhe e Home 18, erro 20, resumo da Nova reserva 16. */
   radius?: number;
@@ -54,8 +63,9 @@ type TicketCardProps = Omit<HTMLAttributes<HTMLElement>, 'children'> & {
   head: ReactNode;
   stub: ReactNode;
   /**
-   * Flex e paddings das metades; substituem a proporção padrão 3:1 do vertical (ex.: ErrorPage
-   * "md:flex-[3_1_400px]" e "md:flex-[1_1_200px]").
+   * Flex e paddings das metades; substituem a proporção padrão 3:1 do vertical. No responsivo,
+   * use a mesma variante de container (ex.: ErrorPage "@min-[600px]:flex-[3_1_400px]" e
+   * "@min-[600px]:flex-[1_1_200px]").
    */
   headClassName?: string;
   stubClassName?: string;
@@ -103,36 +113,39 @@ export function TicketCard({
     <Tag
       {...rest}
       style={vars}
-      className={cx('relative', layout.wrapper, SHADOWS[shadow], className)}
+      className={cx('relative', responsive && '@container', SHADOWS[shadow], className)}
     >
-      <div data-ticket-half="head" className={cx('flex min-w-0 flex-col', layout.head, headFlex)}>
-        {head}
-      </div>
-      <div
-        data-ticket-half="stub"
-        className={cx('relative flex min-w-0 flex-col', layout.stub, stubFlex)}
-      >
-        {showHorizontalLine && (
-          <div
-            aria-hidden="true"
-            data-perforation="horizontal"
-            className={cx(
-              'mx-(--tk-inset) border-t-2 border-dashed border-border',
-              responsive && 'md:hidden',
-            )}
-          />
-        )}
-        {showVerticalLine && (
-          <span
-            aria-hidden="true"
-            data-perforation="vertical"
-            className={cx(
-              'absolute top-4 bottom-4 -left-px border-l-2 border-dashed border-border',
-              responsive && 'hidden md:block',
-            )}
-          />
-        )}
-        {stub}
+      {/* Camada de layout: filha do container, então pode reagir à largura do cartão. */}
+      <div className={layout.wrapper}>
+        <div data-ticket-half="head" className={cx('flex min-w-0 flex-col', layout.head, headFlex)}>
+          {head}
+        </div>
+        <div
+          data-ticket-half="stub"
+          className={cx('relative flex min-w-0 flex-col', layout.stub, stubFlex)}
+        >
+          {showHorizontalLine && (
+            <div
+              aria-hidden="true"
+              data-perforation="horizontal"
+              className={cx(
+                'mx-(--tk-inset) border-t-2 border-dashed border-border',
+                responsive && '@min-[600px]:hidden',
+              )}
+            />
+          )}
+          {showVerticalLine && (
+            <span
+              aria-hidden="true"
+              data-perforation="vertical"
+              className={cx(
+                'absolute top-4 bottom-4 -left-px border-l-2 border-dashed border-border',
+                responsive && 'hidden @min-[600px]:block',
+              )}
+            />
+          )}
+          {stub}
+        </div>
       </div>
     </Tag>
   );

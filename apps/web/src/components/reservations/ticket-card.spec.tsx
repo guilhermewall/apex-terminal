@@ -53,7 +53,7 @@ describe('TicketCard', () => {
     expect(stub.querySelector('[data-perforation="horizontal"]')).toBeNull();
   });
 
-  it('vertical responsivo: horizontal abaixo de 768px e vertical a partir de md, só com classes', () => {
+  it('vertical responsivo: decide pela largura do próprio cartão (container query de 600px), não do viewport', () => {
     render(
       <TicketCard
         aria-label="Cartão"
@@ -66,14 +66,39 @@ describe('TicketCard', () => {
     );
     const card = screen.getByLabelText('Cartão');
     const { head, stub } = halves(card);
-    expect(card.classList).toContain('flex-col');
-    expect(card.classList).toContain('md:flex-row');
+    // As metades do Detalhe precisam de 380 + 220 = 600px do cartão para caber lado a lado.
+    expect(card.classList).toContain('@container');
+    const layout = head.parentElement as HTMLElement;
+    expect(layout).toBe(stub.parentElement);
+    expect(layout.classList).toContain('flex-col');
+    expect(layout.classList).toContain('@min-[600px]:flex-row');
     expect(head.classList).toContain('tk-t');
-    expect(head.classList).toContain('md:tk-l');
+    expect(head.classList).toContain('@min-[600px]:tk-l');
     expect(stub.classList).toContain('tk-b');
-    expect(stub.classList).toContain('md:tk-r');
-    expect(stub.querySelector('[data-perforation="horizontal"]')?.classList).toContain('md:hidden');
-    expect(stub.querySelector('[data-perforation="vertical"]')?.classList).toContain('md:block');
+    expect(stub.classList).toContain('@min-[600px]:tk-r');
+    expect(stub.querySelector('[data-perforation="horizontal"]')?.classList).toContain(
+      '@min-[600px]:hidden',
+    );
+    expect(stub.querySelector('[data-perforation="vertical"]')?.classList).toContain(
+      '@min-[600px]:block',
+    );
+    // Nenhuma decisão de orientação pelo viewport.
+    for (const el of [layout, head, stub]) {
+      expect([...el.classList].some((c) => c.startsWith('md:'))).toBe(false);
+    }
+  });
+
+  it('sem responsive, horizontal e vertical não viram container (largura segue o conteúdo)', () => {
+    render(
+      <TicketCard
+        aria-label="Cartão"
+        orientation="vertical"
+        shadow="float"
+        head={<p>cabeça</p>}
+        stub={<p>canhoto</p>}
+      />,
+    );
+    expect(screen.getByLabelText('Cartão').classList).not.toContain('@container');
   });
 
   it('a sombra segue o recorte (filter drop-shadow no wrapper) e o raio do vão é configurável', () => {
