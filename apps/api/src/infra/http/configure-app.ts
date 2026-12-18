@@ -1,5 +1,5 @@
 import type { INestApplication } from '@nestjs/common';
-import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { DocumentBuilder, type OpenAPIObject, SwaggerModule } from '@nestjs/swagger';
 import type { Express } from 'express';
 import helmet from 'helmet';
 import { Logger } from 'nestjs-pino';
@@ -11,7 +11,7 @@ import { EnvService } from '@/infra/env/env.service';
  * pipeline HTTP testado ser o de produção. Guards e filtro globais entram pelo HttpModule
  * (APP_GUARD/APP_FILTER); aqui ficam logger, helmet, CORS e Swagger.
  */
-export function configureApp(app: INestApplication): void {
+export function configureApp(app: INestApplication): OpenAPIObject {
   // Mensagens do Zod sem texto próprio saem em português, nunca no inglês padrão.
   z.config(z.locales.pt());
 
@@ -33,7 +33,8 @@ export function configureApp(app: INestApplication): void {
     .setVersion('1.0')
     .addBearerAuth()
     .build();
-  SwaggerModule.setup('docs', app, SwaggerModule.createDocument(app, config), {
-    jsonDocumentUrl: 'docs-json',
-  });
+  const document = SwaggerModule.createDocument(app, config);
+  SwaggerModule.setup('docs', app, document, { jsonDocumentUrl: 'docs-json' });
+  // O script `openapi:export` grava este mesmo documento em apps/api/openapi.json.
+  return document;
 }

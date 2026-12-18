@@ -3,3 +3,4 @@ pnpm-lock.yaml
 docs
 README.md
 CLAUDE.md
+apps/api/openapi.json

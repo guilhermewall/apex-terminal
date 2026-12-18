@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "lint": "eslint .",
     "test": "vitest run",
-    "test:e2e": "vitest run --config vitest.config.e2e.ts"
+    "test:e2e": "vitest run --config vitest.config.e2e.ts",
+    "openapi:export": "node -r @swc-node/register scripts/export-openapi.ts"
   },
   "dependencies": {
     "@apex/contracts": "workspace:*",
