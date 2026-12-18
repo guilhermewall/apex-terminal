@@ -387,7 +387,7 @@ Mensagens em pt-BR. O `code` vem do catálogo em `packages/contracts`.
 |---|---|---|---|
 | POST | `/auth/login` | público (rate limit) | E-mail e senha. Responde `{ accessToken, refreshToken, user }` |
 | POST | `/auth/refresh` | público (rate limit) | Rotaciona os tokens |
-| POST | `/auth/logout` | autenticado | Revoga a família do refresh token |
+| POST | `/auth/logout` | público (refresh token no corpo) | Revoga a família do refresh token. O refresh token é a credencial: o logout precisa funcionar com o access token já expirado. Idempotente (200 mesmo com token desconhecido) |
 | GET | `/auth/me` | autenticado | Usuário atual |
 | GET | `/auth/google` · `/auth/google/callback` · POST `/auth/google/exchange` | público | Google OAuth. O callback redireciona ao web com um código de uso único, e o web troca esse código no servidor. **Último extra** |
 | GET | `/resources` | **público** | Recursos com capacidade, capa e galeria (sem dado de reserva) |

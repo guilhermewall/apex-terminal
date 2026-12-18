@@ -1,1 +1,185 @@
-# apex-terminal
+# Apex Terminal
+
+Sistema de reservas de um terminal de aviação executiva: salas VIP, gates, hangares e serviços de solo (combustível, catering, handling e bagagens), reservados em janelas de horário (slots) e acompanhados em um ciclo de vida completo (`PENDING → CONFIRMED → CHECKED_IN → COMPLETED`, ou `CANCELLED`).
+
+Monorepo pnpm + Turborepo:
+
+| Pasta                | O que é                                                                    |
+| -------------------- | -------------------------------------------------------------------------- |
+| `apps/api`           | API NestJS (DDD), Prisma e Postgres 16, testes com Vitest                  |
+| `packages/contracts` | Schemas Zod 4 e catálogo de erros compartilhados entre a API e o front     |
+| `docs/`              | Design aprovado, tokens visuais e os planos de implementação               |
+
+> Este README cobre a API, que é o que existe até aqui. O front (Next.js) e o restante entram nos próximos planos.
+
+## Rodando localmente
+
+### Pré-requisitos
+
+- **Node 22** (a versão está no `.nvmrc`: `nvm use`).
+- **pnpm 12**: `corepack enable`. A versão exata vem do campo `packageManager` do `package.json`.
+- **Docker** em execução (o Postgres 16 sobe em container).
+
+### Passo a passo
+
+```bash
+pnpm install     # dependências de todos os pacotes
+pnpm setup       # cria apps/api/.env a partir do .env.example e gera os segredos
+pnpm db:up       # sobe o Postgres (container, porta 5433 do host) e espera ficar saudável
+pnpm db:migrate  # aplica as migrations
+pnpm db:seed     # limpa os dados de domínio e recria os dados de demonstração
+pnpm --filter @apex/api dev
+```
+
+A API sobe em **http://localhost:3333** e a documentação interativa (Swagger) em **http://localhost:3333/docs**. O contrato em JSON fica em `/docs-json` e versionado em [`apps/api/openapi.json`](apps/api/openapi.json).
+
+`pnpm setup` é seguro de rodar quantas vezes quiser: nunca sobrescreve um `.env` existente. Se o `.env.example` ganhou chaves novas depois que você criou o seu, ele **acrescenta só as que faltam** (gerando os segredos) e lista quais foram adicionadas, sem tocar nos valores que você já tinha.
+
+### Credenciais do seed
+
+Todos os usuários usam a senha **`Apex@2026!`**.
+
+| E-mail             | Papel  | Nome           |
+| ------------------ | ------ | -------------- |
+| `admin@apex.dev`   | ADMIN  | Helena Duarte  |
+| `agent@apex.dev`   | AGENT  | Marina Alves   |
+| `agent2@apex.dev`  | AGENT  | Rafael Costa   |
+| `viewer@apex.dev`  | VIEWER | Lucas Prado    |
+
+Para experimentar pelo Swagger: `POST /auth/login`, copie o `accessToken` e use em **Authorize**.
+
+### O que o seed cria
+
+O seed é de **reset**: apaga os dados de domínio (usuários, recursos, slots, reservas, histórico, refresh tokens e chaves de idempotência) e recria tudo relativo ao momento em que roda. Rodar de novo sempre deixa o banco demonstrável, com os mesmos ids.
+
+- 4 usuários e os 13 recursos (3 salas VIP, 3 gates, 3 hangares, combustível Jet A-1, catering de bordo, handling e bagagens).
+- Slots de **D−2 a D+7** (D é hoje em Brasília), entre 06:00 e 23:00: de 1 em 1 h para salas e gates, blocos de 2 h para hangares e de 30 min para serviços (uma amostra por recurso por dia, uns 8).
+- Reservas nos 5 status, incluindo:
+  - **3 PENDING disputando a Sala VIP Aurora em D+1 às 15:00** (confirmar uma cancela as outras duas por conflito);
+  - uma **CONFIRMED que começa em agora + 2h40** (o cancelamento já está bloqueado pela regra das 4 h);
+  - uma **CHECKED_IN em andamento**;
+  - **COMPLETED** e **CANCELLED** (por usuário e por conflito) no passado, com o histórico completo;
+  - uma **PENDING expirada** (o slot passou sem ninguém confirmar).
+
+As reservas do seed são criadas pelo mesmo agregado da API, então as regras de negócio valem para elas, e o histórico (`ReservationStatusChange`) sai dos mesmos eventos de domínio.
+
+**Trava de produção:** como o seed trunca tabelas, ele **recusa rodar com `NODE_ENV=production`** a menos que você passe `SEED_CONFIRM=apex-reset` (reset deliberado do banco de demonstração).
+
+### Comandos úteis
+
+```bash
+pnpm db:reset                          # recria o schema do zero (migrations + seed)
+pnpm --filter @apex/api openapi:export # regera apps/api/openapi.json (não abre porta nem precisa do banco)
+pnpm turbo lint typecheck test         # lint, tipos e testes unitários
+pnpm --filter @apex/api test:e2e       # testes de integração (usam o banco apex_test do Postgres local)
+pnpm db:up && pnpm test:e2e            # os e2e precisam do Postgres no ar
+```
+
+## Variáveis de ambiente
+
+Ficam em `apps/api/.env` (criado pelo `pnpm setup`; o modelo é `apps/api/.env.example`). A API valida tudo ao subir e **não sobe com a configuração inválida**. Esta tabela é conferida por um teste contra o schema em `apps/api/src/infra/env/env.schema.ts`: uma variável nova no schema sem linha aqui quebra o build.
+
+| Variável                      | Obrigatória / padrão                                  | O que é                                                                                                            |
+| ----------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `NODE_ENV`                    | `development`                                         | Ambiente: `development`, `test` ou `production`.                                                                   |
+| `PORT`                        | `3333`                                                | Porta HTTP da API.                                                                                                 |
+| `DATABASE_URL`                | padrão local (`localhost:5433`); **obrigatória em produção** | URL do Postgres usada pela API em execução. Em produção pode ser a URL com pooler.                         |
+| `DIRECT_URL`                  | **obrigatória** para o Prisma (migrations e seed)     | Conexão direta com o Postgres, sem pooler, usada pelas migrations. Local é igual à `DATABASE_URL`.                  |
+| `JWT_SECRET`                  | **obrigatória** (gerada pelo `pnpm setup`)            | Segredo que assina os access tokens (mínimo 32 caracteres).                                                        |
+| `ACCESS_TOKEN_TTL_SECONDS`    | `900`                                                 | Validade do access token, em segundos (15 min).                                                                    |
+| `REFRESH_TOKEN_TTL_DAYS`      | `7`                                                   | Validade do refresh token, em dias.                                                                                |
+| `REFRESH_REUSE_GRACE_SECONDS` | `10`                                                  | Janela em que um refresh recém-rotacionado ainda é aceito (corrida entre abas), em segundos.                       |
+| `WEB_URL`                     | `http://localhost:3000`                               | URL pública do front (Next.js).                                                                                    |
+| `CORS_ORIGIN`                 | o valor de `WEB_URL`                                  | Origem liberada no CORS.                                                                                           |
+| `MAIL_PROVIDER`               | `console`                                             | `console` só registra o e-mail no log; `brevo` envia de verdade (exige `BREVO_API_KEY`).                           |
+| `BREVO_API_KEY`               | obrigatória só com `MAIL_PROVIDER=brevo`              | Chave da API do provedor de e-mail.                                                                                |
+| `MAIL_FROM`                   | `nao-responda@apex.dev`                               | Remetente dos e-mails.                                                                                             |
+| `REVALIDATE_SECRET`           | **obrigatória** (gerada pelo `pnpm setup`)            | Segredo compartilhado com o front para revalidar o cache (mínimo 16 caracteres).                                   |
+| `BFF_SHARED_SECRET`           | **obrigatória** (gerada pelo `pnpm setup`)            | Segredo que o BFF envia à API para ela confiar no IP do cliente no rate limit (mínimo 32). O front usa o mesmo.    |
+| `AUTH_RATE_LIMIT`             | `10`                                                  | Requisições por janela, por IP, nas rotas de auth.                                                                 |
+| `AUTH_RATE_TTL_SECONDS`       | `60`                                                  | Duração da janela do rate limit, em segundos.                                                                      |
+| `LOGIN_EMAIL_RATE_LIMIT`      | `5`                                                   | Tentativas de login por janela para o mesmo e-mail.                                                                |
+| `LOG_LEVEL`                   | `info`                                                | Nível de log: `fatal`, `error`, `warn`, `info`, `debug`, `trace` ou `silent`.                                      |
+
+Fora do schema da API (usadas pelas ferramentas):
+
+| Variável       | Padrão | O que é                                                                                          |
+| -------------- | ------ | ------------------------------------------------------------------------------------------------ |
+| `APEX_DB_PORT` | `5433` | Porta do host para o Postgres do `docker compose` (o container sempre usa 5432).                  |
+| `SEED_CONFIRM` | -      | `apex-reset` libera o seed com `NODE_ENV=production`. Sem isso o seed recusa rodar em produção. |
+
+## Problemas comuns
+
+**A porta 5433 já está em uso** (`port is already allocated` no `pnpm db:up`). Suba o banco em outra porta e aponte as URLs para ela:
+
+```bash
+APEX_DB_PORT=5434 pnpm db:up
+# em apps/api/.env, troque 5433 por 5434 em DATABASE_URL e DIRECT_URL
+```
+
+Se você usa os testes e2e, ajuste também as duas URLs em `apps/api/.env.test`.
+
+**O Docker está parado** (`Cannot connect to the Docker daemon`, ou a API acusa `Can't reach database server`). Abra o Docker Desktop (ou inicie o daemon) e rode `pnpm db:up` de novo; ele espera o Postgres ficar saudável antes de voltar.
+
+**A API não sobe e mostra "Configuração inválida da API".** É a validação de ambiente: ela lista todas as chaves com problema, o que são e como resolver. Exemplo real, com `JWT_SECRET` ainda no placeholder e `BFF_SHARED_SECRET` ausente:
+
+```text
+✖ Configuração inválida da API (apps/api/.env)
+
+  • JWT_SECRET: ainda é o placeholder __GENERATE__ do .env.example.
+    O que é: segredo para assinar os access tokens (mín. 32 caracteres).
+    Como resolver: gere com `openssl rand -base64 48` ou rode `pnpm setup`.
+
+  • BFF_SHARED_SECRET: obrigatória e não foi definida.
+    O que é: segredo que o BFF (Next.js) envia no header x-apex-bff-secret para a API confiar no IP do cliente no rate limit (mín. 32 caracteres).
+    Como resolver: gere com `openssl rand -base64 48` ou rode `pnpm setup`; use o mesmo valor no front.
+
+Veja apps/api/.env.example e a seção "Rodando localmente" do README.
+```
+
+**O `.env` é antigo e falta uma chave nova** (o caso acima, `BFF_SHARED_SECRET`). Rode `pnpm setup` de novo: ele acrescenta as chaves que faltam sem alterar o que você já tem.
+
+**Quero zerar o banco local.** `docker compose down -v` apaga o container e o volume; depois `pnpm db:up && pnpm db:migrate && pnpm db:seed`. Para só refazer os dados, `pnpm db:seed` basta.
+
+## Decisões e desvios do PDF
+
+O PDF define o núcleo; o que segue foi decidido além dele ou em desacordo com ele, sempre com o motivo.
+
+### Endpoints além do PDF
+
+- **`GET /resources/:idOrSlug`**: o detalhe do recurso aceita o id ou o slug, porque a página pública do recurso usa o slug na URL e o restante da API trabalha com o id; assim o front não precisa de uma consulta extra de tradução.
+- **`DELETE /slots/:id`**: o PDF cria slots mas não os remove; sem isso o ADMIN não corrige um slot criado errado. É remoção lógica (`deletedAt`) e só vale enquanto o slot não tem reservas ativas (R11, `SLOT_HAS_RESERVATIONS`).
+- **`GET /slots/board`**: o mapa do dia do ADMIN (slots por recurso com status agregado e quantos pedidos pendentes). Montá-lo no cliente a partir de `/slots` e `/reservations` custaria uma consulta por recurso.
+- **`GET /reservations/:id/history`**: a linha do tempo de uma reserva (quem fez o quê e quando, incluindo ações do sistema). É o que torna o cancelamento por conflito explicável.
+- **`Idempotency-Key` em `POST /reservations`**: um clique duplo ou um retry de rede não pode criar duas reservas. Detalhes abaixo.
+- **`POST /auth/refresh` com rotação e detecção de reuso**: cada refresh devolve um token novo e invalida o anterior; se um token já usado reaparece, a **família inteira** é revogada (indício de roubo). Uma janela curta (`REFRESH_REUSE_GRACE_SECONDS`) tolera duas abas renovando ao mesmo tempo.
+
+### Autenticação
+
+- **`POST /auth/logout` é público.** O refresh token no corpo é a credencial. Exigir o access token faria o logout falhar justamente quando ele já expirou, e o caminho "renovar para poder sair" rotacionaria a própria família que se quer revogar. A rota é idempotente: devolve 200 mesmo com um token desconhecido, sem revelar se ele existia.
+
+### Reservas
+
+- **Confirmar uma reserva já cancelada por conflito devolve `409 SLOT_ALREADY_BOOKED`**, e não "transição inválida". Do ponto de vista de quem clica, o que aconteceu é que outro pedido ficou com o slot; a mensagem diz isso. A causa do cancelamento é gravada de forma explícita (`cancellationCause`: `USER` ou `SLOT_CONFLICT`), nunca deduzida de quem agiu.
+- **Transições de ciclo de vida travam a linha do slot e releem a reserva** (`SELECT ... FOR UPDATE` dentro da transação). Duas confirmações simultâneas para o mesmo slot se serializam, e a segunda enxerga a primeira em vez de agir sobre uma leitura velha.
+- **Garantias também no banco**, como defesa em profundidade atrás das regras de domínio: índice único parcial (um ocupante por slot: R1), exclusion constraint em `tstzrange` (slots sem sobreposição no recurso: R10), CHECKs (`endsAt > startsAt`; a causa do cancelamento existe se, e somente se, a reserva está cancelada). Se um bug de aplicação deixasse passar, o banco recusa.
+
+### Idempotência de `POST /reservations`
+
+- A chave vale **24 h** por usuário. Mesma chave e mesmo corpo devolve a resposta guardada (header `Idempotent-Replayed: true`); mesma chave com corpo diferente, `422 IDEMPOTENCY_KEY_REUSED`.
+- Guarda **sucessos (2xx) e erros de domínio 4xx**. Um erro dependente do tempo, como `SLOT_NOT_AVAILABLE`, também é repetido na resposta (como faz a Stripe): o retry com a mesma chave deve dar a mesma resposta; para tentar de novo, o front gera uma chave nova.
+- **5xx libera a chave** (nada é guardado): o cliente pode tentar de novo.
+- Uma chave `in_progress` abandonada (processo que caiu) pode ser retomada **após 60 s**. Uma requisição paralela com a mesma chave espera até 3 s pelo resultado da primeira e depois recebe `409 CONCURRENT_OPERATION`.
+- **Ainda não há job de limpeza** das chaves vencidas; elas são reaproveitadas quando a mesma chave volta, e a tabela é pequena.
+- **Janela conhecida:** se o processo cair entre o commit da reserva e o registro da resposta, uma nova tentativa dentro dos 60 s pode duplicar a reserva. Fechar isso exige gravar a chave na mesma transação da reserva, o que pede uma fila `afterCommit`, savepoints e `lock_timeout` no insert da chave. Fica como "com mais tempo".
+
+### Rate limit
+
+- Nas rotas de auth, por **IP do cliente**. O tráfego chega pelo BFF (o servidor do front), então o IP real viaja num header, e só é aceito quando acompanhado do `BFF_SHARED_SECRET` (comparação em tempo constante); sem o segredo, usa-se o IP da conexão. Do contrário qualquer cliente forjaria o próprio balde.
+- No login há um segundo balde **por e-mail**, que segura tentativa de adivinhar a senha de uma conta mesmo vinda de vários IPs.
+- O contador é **em memória**: vale para uma instância só. Com várias réplicas, cada uma teria o seu limite; trocar o armazenamento por Redis resolve.
+
+### Banco
+
+- **`DIRECT_URL` vs `DATABASE_URL`**: a API usa a `DATABASE_URL` (em produção, normalmente a URL com pooler) e o Prisma usa a `DIRECT_URL` (conexão direta, sem pooler) para as migrations, que precisam de uma sessão real. Localmente as duas são iguais.
+- O `package.json#prisma.seed` mostra um aviso de depreciação do Prisma 7 em cada comando `prisma`; é inofensivo, e a migração para `prisma.config.ts` fica para quando o Prisma 7 entrar.
