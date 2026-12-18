@@ -230,7 +230,39 @@ describe('getPublicAvailability: nextFree', () => {
     expect(vip.nextFree?.slotId).toBe('vip-next');
   });
 
-  it('sem nenhum horário no dia, null', async () => {
+  it('dia buscado sem horário: cai no nextDay mais cedo (data, depois hora)', async () => {
+    mockApi({
+      '2026-12-19': [slot('gate', '2026-12-19T12:00', 'gate-19')],
+      '2026-12-18': [
+        slot('vip', '2026-12-18T20:00', 'vip-18'),
+        slot('fuel', '2026-12-18T12:00', 'fuel-18'),
+      ],
+    });
+    const { nextFree } = await getPublicAvailability(search(), NOW);
+    expect(nextFree).toMatchObject({
+      slotId: 'fuel-18',
+      resourceId: 'fuel',
+      date: '2026-12-18',
+      time: '09:00',
+      startsAt: '2026-12-18T12:00:00.000Z',
+    });
+  });
+
+  it('o período vale para o mesmo dia e para o fallback', async () => {
+    mockApi({
+      [TODAY]: [slot('gate', '2026-12-17T17:30', 'gate-pm')], // 14:30, tarde
+      '2026-12-18': [
+        slot('vip', '2026-12-18T12:00', 'vip-am'),
+        slot('vip', '2026-12-18T22:00', 'vip-night'),
+      ],
+    });
+    const night = await getPublicAvailability(search({ period: 'night' }), NOW);
+    expect(night.nextFree?.slotId).toBe('vip-night');
+    const afternoon = await getPublicAvailability(search({ period: 'afternoon' }), NOW);
+    expect(afternoon.nextFree?.slotId).toBe('gate-pm');
+  });
+
+  it('nada livre em 7 dias, null', async () => {
     mockApi({});
     expect((await getPublicAvailability(search(), NOW)).nextFree).toBeNull();
   });

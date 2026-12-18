@@ -124,6 +124,7 @@ export async function getPublicAvailability(
   });
 
   // Um dia por vez, uma chamada para todos os recursos sem horário; para quando ninguém falta.
+  const foundLater = new Map<string, SlotResponse>();
   let pending = cards.filter((card) => card.times.length === 0);
   for (let offset = 1; offset <= NEXT_DAY_LOOKAHEAD && pending.length > 0; offset += 1) {
     const date = addDays(search.date, offset);
@@ -132,15 +133,22 @@ export async function getPublicAvailability(
       const first = found
         .get(card.resource.id)
         ?.find((slot) => periodMatches(slot.startsAt, search.period));
-      if (first) card.nextDay = { date, time: formatTime(first.startsAt) };
+      if (first) {
+        card.nextDay = { date, time: formatTime(first.startsAt) };
+        foundLater.set(card.resource.id, first);
+      }
     }
     pending = pending.filter((card) => card.nextDay === null);
   }
 
-  // Próximo livre: o início mais cedo do dia buscado entre os recursos visíveis (o filtro de
-  // período é só de exibição; o card de destaque quer o primeiro horário que existe).
+  // Próximo livre, coerente com os filtros de tipo e período: o início mais cedo do dia buscado
+  // entre os recursos visíveis; sem nenhum, o mais cedo entre os `nextDay` (data, depois hora).
   const visibleIds = new Set(visible.map((resource) => resource.id));
-  const earliest = daySlots.find((slot) => visibleIds.has(slot.resourceId));
+  const sameDay = daySlots.find(
+    (slot) => visibleIds.has(slot.resourceId) && periodMatches(slot.startsAt, search.period),
+  );
+  const earliest =
+    sameDay ?? [...foundLater.values()].sort((a, b) => a.startsAt.localeCompare(b.startsAt))[0];
   const nextFree: NextFree | null = earliest
     ? {
         slotId: earliest.id,
