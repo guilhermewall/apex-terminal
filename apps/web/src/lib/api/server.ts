@@ -40,7 +40,7 @@ async function clientIp(): Promise<string | undefined> {
   }
 }
 
-type RawResponse = { status: number; ok: boolean; text: string };
+type RawResponse = { status: number; ok: boolean; text: string; retryAfter: string | null };
 
 /**
  * Uma tentativa, com timeout de 8 s via AbortController cobrindo a leitura do corpo também (um
@@ -56,7 +56,12 @@ async function attempt(url: string, init: RequestInit): Promise<RawResponse> {
       controller.signal.addEventListener('abort', () => reject(new Error('timeout')));
       response.text().then(resolve, reject);
     });
-    return { status: response.status, ok: response.ok, text };
+    return {
+      status: response.status,
+      ok: response.ok,
+      text,
+      retryAfter: response.headers.get('retry-after'),
+    };
   } catch (error) {
     unstable_rethrow(error);
     throw new ApiError({
@@ -87,7 +92,16 @@ function toApiError(response: RawResponse): ApiError {
     });
   }
   const { code, message, fields } = parsed.data;
-  return new ApiError({ status: response.status, code, message, ...(fields && { fields }) });
+  // Só a forma em segundos (a que a API manda); a forma em data HTTP é ignorada.
+  const retryAfter = response.retryAfter?.trim();
+  const retryAfterSeconds = retryAfter && /^\d+$/.test(retryAfter) ? Number(retryAfter) : undefined;
+  return new ApiError({
+    status: response.status,
+    code,
+    message,
+    ...(fields && { fields }),
+    ...(retryAfterSeconds !== undefined && { retryAfterSeconds }),
+  });
 }
 
 /**

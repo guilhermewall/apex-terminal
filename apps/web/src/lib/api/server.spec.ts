@@ -164,6 +164,28 @@ describe('apiFetch: respostas', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
+  it('429 leva o Retry-After (segundos) no ApiError; sem header ou inválido, fica de fora', async () => {
+    fetchMock.mockImplementationOnce(async () => {
+      const res = envelope(429, 'RATE_LIMITED');
+      res.headers.set('retry-after', '42');
+      return res;
+    });
+    const limited = await settle(apiFetch('/a', { method: 'POST', body: {}, schema }));
+    expect((limited as { error: ApiError }).error).toMatchObject({
+      status: 429,
+      code: 'RATE_LIMITED',
+      retryAfterSeconds: 42,
+    });
+
+    fetchMock.mockImplementationOnce(async () => {
+      const res = envelope(429, 'RATE_LIMITED');
+      res.headers.set('retry-after', 'amanhã');
+      return res;
+    });
+    const bogus = await settle(apiFetch('/a', { method: 'POST', body: {}, schema }));
+    expect((bogus as { error: ApiError }).error.retryAfterSeconds).toBeUndefined();
+  });
+
   it('corpo fora do schema vira INVALID_RESPONSE sem vazar o corpo', async () => {
     fetchMock.mockImplementation(async () => json({ id: 123, segredo: 'cpf-111.222.333-44' }));
     const result = await settle(apiFetch('/a', { schema }));

@@ -11,18 +11,22 @@ export class ApiError extends Error {
   readonly status: number;
   readonly code: ApiErrorCode;
   readonly fields?: ApiErrorField[];
+  /** 429: segundos até liberar, do header `Retry-After` da API. */
+  readonly retryAfterSeconds?: number;
 
   constructor(init: {
     status: number;
     code: ApiErrorCode;
     message: string;
     fields?: ApiErrorField[];
+    retryAfterSeconds?: number;
   }) {
     super(init.message);
     this.name = 'ApiError';
     this.status = init.status;
     this.code = init.code;
     if (init.fields) this.fields = init.fields;
+    if (init.retryAfterSeconds !== undefined) this.retryAfterSeconds = init.retryAfterSeconds;
   }
 }
 
