@@ -1,7 +1,7 @@
 import type { LocalDate } from '@apex/contracts';
 
 /** Tudo na interface é exibido em São Paulo; o fuso da máquina nunca entra na conta. */
-const TIME_ZONE = 'America/Sao_Paulo';
+export const TIME_ZONE = 'America/Sao_Paulo';
 const LOCALE = 'pt-BR';
 
 const timeFormat = new Intl.DateTimeFormat(LOCALE, {
@@ -41,6 +41,17 @@ const toDate = (value: string | Date): Date => (value instanceof Date ? value : 
 /** "15:00" */
 export function formatTime(iso: string): string {
   return timeFormat.format(toDate(iso));
+}
+
+/**
+ * Dia civil (AAAA-MM-DD) → instante ao meio-dia de São Paulo (UTC−3, sem horário de verão desde
+ * 2019): longe da meia-noite, o dia formatado em São Paulo é sempre o próprio.
+ */
+export const noonInSaoPaulo = (date: LocalDate): Date => new Date(`${date}T15:00:00.000Z`);
+
+/** "17 dez": dia e mês abreviado sem ponto nem "de", a partir de um instante já formatado. */
+export function formatShortDay(date: Date): string {
+  return dayPartsFormat.format(date).replace('.', '').replace(' de ', ' ');
 }
 
 /** "17 dez" */

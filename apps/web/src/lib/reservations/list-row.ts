@@ -4,7 +4,7 @@ import type {
   ReservationStatus,
   ResourceType,
 } from '@apex/contracts';
-import { formatTime } from '@/lib/format/datetime';
+import { TIME_ZONE, formatShortDay, formatTime, noonInSaoPaulo } from '@/lib/format/datetime';
 
 /** O que a tabela (desktop) e o cartão (celular) da listagem mostram de uma reserva. */
 export type ListRow = {
@@ -74,29 +74,19 @@ export function toListRow(r: ReservationResponse): ListRow {
   };
 }
 
-// Dia civil (AAAA-MM-DD) → instante ao meio-dia de São Paulo (UTC−3, sem horário de verão desde
-// 2019): longe da meia-noite, o dia formatado em São Paulo é sempre o próprio.
-const noonInSaoPaulo = (date: LocalDate) => new Date(`${date}T15:00:00Z`);
-
-const TZ = 'America/Sao_Paulo';
-const weekdayLong = new Intl.DateTimeFormat('pt-BR', { timeZone: TZ, weekday: 'long' });
-const dayMonthShort = new Intl.DateTimeFormat('pt-BR', {
-  timeZone: TZ,
-  day: 'numeric',
-  month: 'short',
-});
+const weekdayLong = new Intl.DateTimeFormat('pt-BR', { timeZone: TIME_ZONE, weekday: 'long' });
 const dayMonthLong = new Intl.DateTimeFormat('pt-BR', {
-  timeZone: TZ,
+  timeZone: TIME_ZONE,
   day: 'numeric',
   month: 'long',
 });
-const dayNumber = new Intl.DateTimeFormat('pt-BR', { timeZone: TZ, day: 'numeric' });
+const dayNumber = new Intl.DateTimeFormat('pt-BR', { timeZone: TIME_ZONE, day: 'numeric' });
 
 /** "quinta, 17 dez": título da faixa ("Reservas de quinta, 17 dez", Reservations.dc.html:50). */
 export function listDayTitle(date: LocalDate): string {
   const d = noonInSaoPaulo(date);
   const weekday = weekdayLong.format(d).replace('-feira', '');
-  return `${weekday}, ${dayMonthShort.format(d).replace('.', '').replace(' de ', ' ')}`;
+  return `${weekday}, ${formatShortDay(d)}`;
 }
 
 /** Botão da faixa de dias (MobileList.dc.html:32,87): "seg", "14", "seg, 14 de dezembro". */

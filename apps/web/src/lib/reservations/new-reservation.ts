@@ -10,7 +10,7 @@ import {
   type SlotResponse,
   uuid,
 } from '@apex/contracts';
-import { formatTime } from '@/lib/format/datetime';
+import { TIME_ZONE, formatShortDay, formatTime, noonInSaoPaulo } from '@/lib/format/datetime';
 
 /**
  * Regras puras da Nova reserva (NewReservation.dc.html, MobileNew.dc.html), usadas pelo formulário
@@ -208,23 +208,16 @@ export function slotChoices(
     });
 }
 
-// Dia civil → instante ao meio-dia de São Paulo (UTC−3): o dia formatado lá é sempre o próprio.
-const noon = (date: LocalDate) => `${date}T15:00:00.000Z`;
-const TZ = 'America/Sao_Paulo';
-const shortDay = new Intl.DateTimeFormat('pt-BR', { timeZone: TZ, day: 'numeric', month: 'short' });
-const shortWeekday = new Intl.DateTimeFormat('pt-BR', { timeZone: TZ, weekday: 'short' });
+const shortWeekday = new Intl.DateTimeFormat('pt-BR', { timeZone: TIME_ZONE, weekday: 'short' });
 
 /** "17 dez" */
 export function dayLabel(date: LocalDate): string {
-  return shortDay
-    .format(new Date(noon(date)))
-    .replace('.', '')
-    .replace(' de ', ' ');
+  return formatShortDay(noonInSaoPaulo(date));
 }
 
 /** "Qui, 17 dez" (chip de data do MobileNew.dc.html:39) */
 export function dayChipLabel(date: LocalDate): string {
-  const weekday = shortWeekday.format(new Date(noon(date))).replace('.', '');
+  const weekday = shortWeekday.format(noonInSaoPaulo(date)).replace('.', '');
   return `${weekday.charAt(0).toUpperCase()}${weekday.slice(1)}, ${dayLabel(date)}`;
 }
 
@@ -404,7 +397,8 @@ const KEEP_KEY: ReadonlySet<string> = new Set([
   ErrorCode.RATE_LIMITED,
 ]);
 
-const IDEMPOTENCY_REUSED_MESSAGE = 'Este formulário já foi enviado. Revise os dados e envie de novo.';
+const IDEMPOTENCY_REUSED_MESSAGE =
+  'Este formulário já foi enviado. Revise os dados e envie de novo.';
 
 /** Erro do POST /reservations → o que a tela mostra (banner, erro por campo) e o que fazer com a chave. */
 export function describeCreateFailure(error: ApiFailure): CreateFailure {
