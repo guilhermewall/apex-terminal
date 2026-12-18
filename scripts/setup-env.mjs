@@ -2,6 +2,8 @@
 // Prepara apps/*/.env a partir de apps/*/.env.example, trocando `__GENERATE__` por segredos
 // aleatórios.
 //   - .env ausente: é criado a partir do exemplo.
+//   - apps/web: JWT_SECRET e BFF_SHARED_SECRET são COPIADOS do apps/api/.env (a API valida os dois
+//     e o web precisa dos mesmos valores) e API_URL usa a PORT da API. Por isso a API vai primeiro.
 //   - .env existente: nunca é sobrescrito. Só as chaves que o exemplo ganhou depois (e faltam
 //     no seu .env) são acrescentadas no fim, sem tocar nos valores que você já tem.
 import { randomBytes } from 'node:crypto';
@@ -109,6 +111,45 @@ export function mergeMissingKeys(example, existing, generate = generateSecret) {
   };
 }
 
+// Segredos que a API valida e o web precisa repetir com o MESMO valor.
+const SHARED_SECRETS = ['JWT_SECRET', 'BFF_SHARED_SECRET'];
+const DEFAULT_API_PORT = 3333;
+
+function readKeys(envContent) {
+  return envContent === undefined ? {} : parseEnv(envContent);
+}
+
+/** Valor de um segredo compartilhado já definido na API (vazio ou placeholder não conta). */
+function sharedValue(apiKeys, key) {
+  const value = apiKeys[key];
+  return value && !value.includes(PLACEHOLDER) ? value : undefined;
+}
+
+/** Gerador do web: copia da API o que ela já tem e só gera o que faltar. */
+export function webGenerator(apiEnv, generate = generateSecret) {
+  const apiKeys = readKeys(apiEnv);
+  return (key) => (SHARED_SECRETS.includes(key) && sharedValue(apiKeys, key)) || generate(key);
+}
+
+/** Conteúdo de um apps/web/.env novo: segredos copiados da API e API_URL na porta dela. */
+export function renderWebEnv(example, apiEnv, generate = generateSecret) {
+  const apiKeys = readKeys(apiEnv);
+  const port = apiKeys.PORT || DEFAULT_API_PORT;
+  const { content, generated } = renderEnvFromExample(example, webGenerator(apiEnv, generate));
+  return {
+    content: content.replace(/^API_URL=.*$/m, `API_URL=http://localhost:${port}`),
+    generated: generated.filter((key) => !sharedValue(apiKeys, key)),
+    copied: generated.filter((key) => sharedValue(apiKeys, key)),
+  };
+}
+
+/** Segredos compartilhados que o .env do web tem com valor diferente do da API. */
+export function findSharedSecretMismatches(webEnv, apiEnv) {
+  const web = readKeys(webEnv);
+  const api = readKeys(apiEnv);
+  return SHARED_SECRETS.filter((key) => web[key] && api[key] && web[key] !== api[key]);
+}
+
 function run(root) {
   const appsDir = join(root, 'apps');
   if (!existsSync(appsDir)) {
@@ -122,8 +163,14 @@ function run(root) {
   );
 
   let changed = 0;
-  for (const entry of readdirSync(appsDir, { withFileTypes: true })) {
-    if (!entry.isDirectory()) continue;
+  // A API vai primeiro: o .env do web copia dela os segredos compartilhados e a porta.
+  const entries = readdirSync(appsDir, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .sort((a, b) => (a.name === 'api' ? -1 : b.name === 'api' ? 1 : a.name.localeCompare(b.name)));
+  const apiEnvPath = join(appsDir, 'api', '.env');
+  const readApiEnv = () => (existsSync(apiEnvPath) ? readFileSync(apiEnvPath, 'utf8') : '');
+
+  for (const entry of entries) {
     const dir = join(appsDir, entry.name);
     const examplePath = join(dir, '.env.example');
     const target = join(dir, '.env');
@@ -132,17 +179,38 @@ function run(root) {
     const shown = relative(root, target);
     const example = readFileSync(examplePath, 'utf8');
 
+    const isWeb = entry.name === 'web';
+
     if (!existsSync(target)) {
-      const { content, generated } = renderEnvFromExample(example, generateSecret, dbPort);
+      const { content, generated, copied } = isWeb
+        ? renderWebEnv(example, readApiEnv())
+        : renderEnvFromExample(example, generateSecret, dbPort);
       writeFileSync(target, content);
       changed += 1;
       console.log(`✔ ${shown} criado a partir de .env.example.`);
+      if (copied?.length) console.log(`  Copiados de apps/api/.env: ${copied.join(', ')}.`);
       if (generated.length) console.log(`  Segredos gerados: ${generated.join(', ')}.`);
-      if (dbPort !== DEFAULT_DB_PORT) console.log(`  Porta do banco: ${dbPort} (APEX_DB_PORT).`);
+      if (!isWeb && dbPort !== DEFAULT_DB_PORT)
+        console.log(`  Porta do banco: ${dbPort} (APEX_DB_PORT).`);
       continue;
     }
 
-    const { content, added } = mergeMissingKeys(example, readFileSync(target, 'utf8'));
+    const existing = readFileSync(target, 'utf8');
+    if (isWeb) {
+      const mismatched = findSharedSecretMismatches(existing, readApiEnv());
+      for (const key of mismatched) {
+        console.warn(
+          `⚠ ${shown}: ${key} é diferente do apps/api/.env. A API rejeitaria os tokens do web.\n` +
+            `  Nada foi sobrescrito: copie o valor de apps/api/.env para ${shown} (ou apague o ${shown} e rode \`pnpm setup\` de novo).`,
+        );
+      }
+    }
+
+    const { content, added } = mergeMissingKeys(
+      example,
+      existing,
+      isWeb ? webGenerator(readApiEnv()) : generateSecret,
+    );
     if (added.length === 0) {
       console.log(`• ${shown} já existe e está completo, não foi alterado.`);
       continue;

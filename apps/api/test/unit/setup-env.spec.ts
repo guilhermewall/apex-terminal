@@ -15,6 +15,13 @@ interface SetupEnv {
     existing: string,
     generate?: (key: string) => string,
   ): { content: string; added: string[] };
+  renderWebEnv(
+    example: string,
+    apiEnv: string,
+    generate?: (key: string) => string,
+  ): { content: string; generated: string[]; copied: string[] };
+  webGenerator(apiEnv: string, generate?: (key: string) => string): (key: string) => string;
+  findSharedSecretMismatches(webEnv: string, apiEnv: string): string[];
 }
 
 let setup: SetupEnv;
@@ -109,5 +116,92 @@ describe('setup-env', () => {
     const { content } = setup.mergeMissingKeys(EXAMPLE, 'PORT=4000', fakeGenerate);
 
     expect(content.startsWith('PORT=4000\n')).toBe(true);
+  });
+
+  describe('apps/web', () => {
+    const WEB_EXAMPLE = [
+      '# URL da API.',
+      'API_URL=http://localhost:3333',
+      '# Segredo do JWT (igual ao da API).',
+      'JWT_SECRET=__GENERATE__',
+      '# Segredo do BFF (igual ao da API).',
+      'BFF_SHARED_SECRET=__GENERATE__',
+      '# URL do web.',
+      'WEB_URL=http://localhost:3000',
+      '',
+    ].join('\n');
+    const API_ENV = ['PORT=3333', 'JWT_SECRET=jwt-da-api', 'BFF_SHARED_SECRET=bff-da-api', ''].join(
+      '\n',
+    );
+
+    it('cria o .env do web copiando JWT_SECRET e BFF_SHARED_SECRET do .env da API', () => {
+      const { content, generated, copied } = setup.renderWebEnv(WEB_EXAMPLE, API_ENV, fakeGenerate);
+
+      expect(content).toContain('JWT_SECRET=jwt-da-api');
+      expect(content).toContain('BFF_SHARED_SECRET=bff-da-api');
+      expect(content).toContain('WEB_URL=http://localhost:3000');
+      expect(content).not.toContain('__GENERATE__');
+      expect(content).not.toContain('gerado-');
+      expect(copied).toEqual(['JWT_SECRET', 'BFF_SHARED_SECRET']);
+      expect(generated).toEqual([]);
+    });
+
+    it('deriva API_URL da PORT do .env da API (3333 quando ela não define)', () => {
+      const custom = setup.renderWebEnv(WEB_EXAMPLE, 'PORT=4010\nJWT_SECRET=a\n', fakeGenerate);
+      const standard = setup.renderWebEnv(WEB_EXAMPLE, 'JWT_SECRET=a\n', fakeGenerate);
+
+      expect(custom.content).toContain('API_URL=http://localhost:4010');
+      expect(standard.content).toContain('API_URL=http://localhost:3333');
+    });
+
+    it('gera o segredo só quando a API não tem o dele (e avisa que foi gerado)', () => {
+      const { content, generated, copied } = setup.renderWebEnv(
+        WEB_EXAMPLE,
+        'PORT=3333\nJWT_SECRET=jwt-da-api\n',
+        fakeGenerate,
+      );
+
+      expect(content).toContain('JWT_SECRET=jwt-da-api');
+      expect(content).toContain('BFF_SHARED_SECRET=gerado-BFF_SHARED_SECRET');
+      expect(copied).toEqual(['JWT_SECRET']);
+      expect(generated).toEqual(['BFF_SHARED_SECRET']);
+    });
+
+    it('ignora a chave da API ainda em __GENERATE__ ou vazia', () => {
+      const { content } = setup.renderWebEnv(
+        WEB_EXAMPLE,
+        'JWT_SECRET=__GENERATE__\nBFF_SHARED_SECRET=\n',
+        fakeGenerate,
+      );
+
+      expect(content).toContain('JWT_SECRET=gerado-JWT_SECRET');
+      expect(content).toContain('BFF_SHARED_SECRET=gerado-BFF_SHARED_SECRET');
+    });
+
+    it('acrescenta chaves novas a um .env do web existente usando os valores da API', () => {
+      const existing = 'API_URL=http://localhost:3333\nWEB_URL=http://localhost:3000\n';
+
+      const { content, added } = setup.mergeMissingKeys(
+        WEB_EXAMPLE,
+        existing,
+        setup.webGenerator(API_ENV, fakeGenerate),
+      );
+
+      expect(added).toEqual(['JWT_SECRET', 'BFF_SHARED_SECRET']);
+      expect(content).toContain('JWT_SECRET=jwt-da-api');
+      expect(content).toContain('BFF_SHARED_SECRET=bff-da-api');
+    });
+
+    it('aponta o segredo do web que difere do da API, sem calar quando é igual', () => {
+      const webEnv = 'JWT_SECRET=outro-valor\nBFF_SHARED_SECRET=bff-da-api\nWEB_URL=x\n';
+
+      expect(setup.findSharedSecretMismatches(webEnv, API_ENV)).toEqual(['JWT_SECRET']);
+      expect(setup.findSharedSecretMismatches(API_ENV, API_ENV)).toEqual([]);
+    });
+
+    it('não acusa diferença quando o web ou a API ainda não têm o valor', () => {
+      expect(setup.findSharedSecretMismatches('WEB_URL=x\n', API_ENV)).toEqual([]);
+      expect(setup.findSharedSecretMismatches('JWT_SECRET=a\n', 'PORT=3333\n')).toEqual([]);
+    });
   });
 });

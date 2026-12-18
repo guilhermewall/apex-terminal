@@ -75,6 +75,28 @@ pnpm turbo lint typecheck test         # lint, tipos e testes unitários
 pnpm test:e2e                          # testes de integração (banco apex_test; o Postgres precisa estar no ar: pnpm db:up)
 ```
 
+## Rodando o web
+
+O web é um Next.js 15 (App Router) em `apps/web`. O navegador só fala com ele; o servidor do Next chama a API (BFF) e guarda os tokens em cookies httpOnly.
+
+```bash
+pnpm setup                   # cria também apps/web/.env (depois do da API)
+pnpm --filter @apex/web dev  # só o web, em http://localhost:3000
+pnpm dev                     # API (:3333) e web (:3000) juntos, via turbo
+```
+
+O `pnpm setup` **copia** `JWT_SECRET` e `BFF_SHARED_SECRET` do `apps/api/.env` para o `apps/web/.env`: a API valida os dois e o web precisa dos mesmos valores (o web verifica os access tokens e assina as chamadas à API com eles). `API_URL` sai da `PORT` da API. Se o `apps/web/.env` já existe com um segredo diferente do da API, o `pnpm setup` avisa e não sobrescreve.
+
+Como a API, o web **não sobe com a configuração inválida**: o boot lista todas as chaves ruins, o motivo e como resolver. Nenhuma variável tem prefixo `NEXT_PUBLIC_`.
+
+| Variável            | Obrigatória / padrão          | O que é                                                                                  |
+| ------------------- | ----------------------------- | ---------------------------------------------------------------------------------------- |
+| `API_URL`           | **obrigatória**               | URL da API, chamada só pelo servidor do Next (`http://localhost:3333`).                  |
+| `JWT_SECRET`        | **obrigatória** (copiada)     | Verifica os access tokens no middleware (mínimo 32). Igual ao da API.                    |
+| `BFF_SHARED_SECRET` | **obrigatória** (copiada)     | Enviado no header `x-apex-bff-secret` para a API confiar no IP do cliente (mín. 32). Igual ao da API. |
+| `WEB_URL`           | **obrigatória**               | URL pública do web (`http://localhost:3000`).                                            |
+| `NODE_ENV`          | `development`                 | `development`, `test` ou `production`.                                                   |
+
 ## Variáveis de ambiente
 
 Ficam em `apps/api/.env` (criado pelo `pnpm setup`; o modelo é `apps/api/.env.example`). A API valida tudo ao subir e **não sobe com a configuração inválida**. Esta tabela é conferida por um teste contra o schema em `apps/api/src/infra/env/env.schema.ts`: uma variável nova no schema sem linha aqui quebra o build.

@@ -1,0 +1,117 @@
+@import 'tailwindcss';
+
+/*
+ * Tokens do protótipo aprovado (docs/design/design-tokens.md, v3 a v3.3), nomeados por papel.
+ * Os hex só existem neste arquivo; os componentes usam as utilidades (bg-navy, text-ink, ...).
+ */
+@theme {
+  /* Marca */
+  --color-navy: #0a2a5e;
+  --color-navy-hover: #123e86;
+  --color-navy-deep: #061a3d;
+  --color-brass: #c9a56a; /* só acento: ponto do logo, seta entre horários, anel do horário selecionado */
+  --color-tint: #eaf0fa; /* seleção, item ativo, chips de comodidade e de horário livre */
+  --color-lightbox: #0a1428;
+  --color-link-light: #c7d3e8; /* links e "terminal" do logo sobre navy */
+
+  /* Superfícies e bordas */
+  --color-canvas: #f4f6fa;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f9fafc; /* cabeçalho da tabela */
+  --color-surface-selected: #f9f5ec; /* linha selecionada em Slots */
+  --color-border: #e1e6ef;
+  --color-border-input: #d3dae6;
+  --color-grid-line: #eef1f6;
+  --color-grid-line-strong: #dce2ec;
+
+  /* Texto */
+  --color-ink: #0f1b33;
+  --color-ink-secondary: #5a6478;
+  --color-ink-tertiary: #3b4559;
+
+  /* Placeholder de foto */
+  --color-photo-placeholder: #dce5f3;
+  --color-photo-placeholder-text: #3b5a8f;
+
+  /* Status: fundo / texto / ponto */
+  --color-status-pending-bg: #fff3dc;
+  --color-status-pending-fg: #7a4f00;
+  --color-status-pending-dot: #d99a1e;
+  --color-status-confirmed-bg: #e4ecfb;
+  --color-status-confirmed-fg: #1a3f8f;
+  --color-status-confirmed-dot: #2f5fcc;
+  --color-status-checked-in-bg: #ddf3ec;
+  --color-status-checked-in-fg: #0f6b53;
+  --color-status-checked-in-dot: #13976f;
+  --color-status-completed-bg: #eceff4;
+  --color-status-completed-fg: #3b4559;
+  --color-status-completed-dot: #7c869a;
+  --color-status-cancelled-bg: #fdecea;
+  --color-status-cancelled-fg: #9e2b24;
+  --color-status-cancelled-dot: #d6483d;
+
+  /* Erro */
+  --color-error: #9e2b24;
+  --color-error-border: #d6483d;
+  --color-error-banner-bg: #fdf0ee;
+  --color-error-banner-border: #f1c2bc;
+  --color-error-action-border: #ebb3aa;
+
+  /* Sessão expirada (âmbar) */
+  --color-session-expired-border: #f0d49a;
+
+  /* Mapa de slots (admin) */
+  --color-slot-free-border: #9db2d6;
+  --color-slot-pending-bg: #fce3b0;
+  --color-slot-completed-bg: #c9d0dc;
+  --color-slot-cancelled-stripe: #f6c9c4;
+  --color-slot-proposed-ok: #13976f;
+  --color-slot-proposed-conflict: #d6483d;
+
+  /* Raios */
+  --radius-card: 16px;
+  --radius-modal: 20px;
+  --radius-modal-sm: 18px;
+  --radius-button: 12px;
+  --radius-button-mobile: 14px;
+  --radius-input: 10px;
+  --radius-chip: 999px;
+
+  /* Sombras: só em elementos flutuantes (cartão de embarque, modais) */
+  --shadow-floating: 0 12px 40px rgb(10 42 94 / 0.14);
+  --shadow-floating-strong: 0 24px 60px rgb(10 42 94 / 0.35);
+  --shadow-selected-ring: 0 0 0 2px #fff, 0 0 0 4px #c9a56a;
+  /* TicketCard (v3.3): drop-shadow segue o recorte do picote */
+  --drop-shadow-ticket: 0 12px 24px rgb(10 42 94 / 0.14);
+  --drop-shadow-ticket-photo: 0 18px 30px rgb(6 26 61 / 0.35);
+
+  /* Tipografia (as variáveis vêm do next/font no layout) */
+  --font-sans: var(--font-geist), system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+}
+
+@layer base {
+  html {
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Foco visível: anel latão de 2px com respiro de 2px, o mesmo do protótipo. */
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--color-brass);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
