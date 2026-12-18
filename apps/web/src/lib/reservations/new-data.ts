@@ -8,11 +8,13 @@ import {
   resourceResponse,
   slotResponse,
 } from '@apex/contracts';
+import { unstable_rethrow } from 'next/navigation';
 import { z } from 'zod';
 import { privateNoStore, publicCache } from '@/lib/api/cache-policy';
 import { isApiError } from '@/lib/api/errors';
 import { apiFetch } from '@/lib/api/server';
-import type { DaySlots } from './new-reservation';
+import { saoPauloToday, toLocalDate } from '@/lib/format/datetime';
+import { type DaySlots, describeLostSlot, type NewParams } from './new-reservation';
 
 /**
  * Leituras públicas da Nova reserva, sem token (recursos e slots não têm dado de reserva além do
@@ -67,4 +69,52 @@ export async function fetchSlot(
     }
     throw error;
   }
+}
+
+export type NewReservationStart = {
+  date: LocalDate;
+  resourceId?: string;
+  slotId?: string;
+  /** O horário do link não dá mais (ocupado, começou, removido): banner e nada selecionado. */
+  notice?: { title: string; detail: string };
+};
+
+/**
+ * Ponto de partida da tela a partir da URL. Com `?slotId=` (vindo da Home, do admin ou de um
+ * recarregar) o slot é lido em `GET /slots/:id` (público): livre pré-seleciona recurso, dia e
+ * horário; senão a tela abre com o aviso e sem seleção. O dia nunca fica antes de hoje.
+ */
+export async function resolveNewReservation(
+  params: NewParams,
+  now: Date,
+): Promise<NewReservationStart> {
+  const today = saoPauloToday(now);
+  const notBefore = (date: LocalDate | undefined) => (date && date >= today ? date : today);
+  if (!params.slotId) {
+    return {
+      date: notBefore(params.date),
+      ...(params.resourceId && { resourceId: params.resourceId }),
+    };
+  }
+  let slot: PublicSlotResponse | null;
+  try {
+    slot = await fetchSlot(params.slotId);
+  } catch (error) {
+    unstable_rethrow(error);
+    return {
+      date: notBefore(params.date),
+      notice: {
+        title: 'Não foi possível abrir o horário do link.',
+        detail: 'Escolha o horário abaixo.',
+      },
+    };
+  }
+  const started = slot !== null && new Date(slot.startsAt).getTime() <= now.getTime();
+  if (slot && slot.available && !started) {
+    return { date: toLocalDate(slot.startsAt), resourceId: slot.resourceId, slotId: slot.id };
+  }
+  return {
+    date: notBefore(slot ? toLocalDate(slot.startsAt) : params.date),
+    notice: describeLostSlot(slot, now, 'link'),
+  };
 }
