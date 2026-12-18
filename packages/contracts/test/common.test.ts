@@ -33,6 +33,6 @@ describe('ErrorCode', () => {
   it('mapeia cada chave para a string idêntica', () => {
     for (const [key, value] of Object.entries(ErrorCode)) expect(value).toBe(key);
     expect(ErrorCode.SLOT_OVERLAP).toBe('SLOT_OVERLAP');
-    expect(Object.keys(ErrorCode)).toHaveLength(25);
+    expect(Object.keys(ErrorCode)).toHaveLength(26);
   });
 });

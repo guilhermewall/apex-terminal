@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isOccupantViolation, isSlotOverlapViolation } from './prisma-errors';
+import { isLockTimeout, isOccupantViolation, isSlotOverlapViolation } from './prisma-errors';
 
 const prismaUnknown = (message: string) =>
   Object.assign(new Error(message), { name: 'PrismaClientUnknownRequestError' });
@@ -76,5 +76,33 @@ describe('isOccupantViolation', () => {
     expect(isOccupantViolation({ code: 'P2003', meta: { target: ['slotId'] } })).toBe(false);
     expect(isOccupantViolation(new Error('slotId'))).toBe(false);
     expect(isOccupantViolation(null)).toBe(false);
+  });
+});
+
+describe('isLockTimeout', () => {
+  it('reconhece o SQLSTATE 55P03 na mensagem do Prisma', () => {
+    expect(
+      isLockTimeout(
+        prismaUnknown(
+          'Error occurred during query execution: PostgresError { code: "55P03", message: "canceling statement due to lock timeout" }',
+        ),
+      ),
+    ).toBe(true);
+  });
+
+  it('reconhece o 55P03 no meta (P2010 de $queryRaw) e na causa', () => {
+    expect(isLockTimeout({ code: 'P2010', meta: { code: '55P03', message: 'lock timeout' } })).toBe(
+      true,
+    );
+    expect(isLockTimeout({ cause: { code: '55P03' } })).toBe(true);
+    expect(isLockTimeout({ code: '55P03' })).toBe(true);
+  });
+
+  it('não confunde com outros erros', () => {
+    expect(isLockTimeout(new Error('connection refused'))).toBe(false);
+    expect(isLockTimeout({ code: 'P2002', meta: { target: ['slotId'] } })).toBe(false);
+    expect(isLockTimeout(prismaUnknown('code: "23P01" slot_no_overlap'))).toBe(false);
+    expect(isLockTimeout(null)).toBe(false);
+    expect(isLockTimeout('55P03')).toBe(false);
   });
 });

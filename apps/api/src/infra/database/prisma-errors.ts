@@ -7,6 +7,7 @@
 
 const OVERLAP_CONSTRAINT = 'slot_no_overlap';
 const OCCUPANT_INDEX = 'reservation_one_occupant_per_slot';
+const LOCK_TIMEOUT_SQLSTATE = '55P03';
 
 type ErrorLike = { code?: unknown; message?: unknown; meta?: unknown; cause?: unknown };
 
@@ -51,4 +52,19 @@ export function isOccupantViolation(error: unknown): boolean {
   const target = (meta as { target?: unknown } | null)?.target;
   const targets = Array.isArray(target) ? target : [target];
   return targets.some((t) => t === 'slotId' || t === OCCUPANT_INDEX);
+}
+
+/**
+ * `SET LOCAL lock_timeout` estourou (SQLSTATE 55P03, lock_not_available) enquanto outra transação
+ * segurava o lock da linha. Como a 23P01, chega como erro bruto do Prisma com o SQLSTATE na
+ * mensagem, no `code` ou no `meta`; por isso a detecção é pelo SQLSTATE. Vira 409
+ * CONCURRENT_OPERATION no filtro HTTP, e não 500.
+ */
+export function isLockTimeout(error: unknown): boolean {
+  const like = asErrorLike(error);
+  if (!like) return false;
+  const texts = evidence(like);
+  const cause = asErrorLike(like.cause);
+  if (cause) texts.push(...evidence(cause));
+  return texts.some((t) => t.includes(LOCK_TIMEOUT_SQLSTATE));
 }
