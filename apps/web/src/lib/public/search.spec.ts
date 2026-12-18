@@ -43,13 +43,18 @@ describe('parsePublicSearch', () => {
   it('data fora de 2000–2099 vira hoje (9999-12-31 derrubava a API com 500)', () => {
     expect(parsePublicSearch({ data: '9999-12-31' }, NOW).date).toBe(TODAY);
     expect(parsePublicSearch({ data: '2100-01-01' }, NOW).date).toBe(TODAY);
-    expect(parsePublicSearch({ data: '2099-12-31' }, NOW).date).toBe('2099-12-31');
+    expect(parsePublicSearch({ data: '2099-12-31' }, NOW).date).toBe(TODAY); // além de +90
   });
 
   it('data passada vira hoje', () => {
     expect(parsePublicSearch({ data: '2020-01-01' }, NOW).date).toBe(TODAY);
     expect(parsePublicSearch({ data: '2026-12-16' }, NOW).date).toBe(TODAY);
     expect(parsePublicSearch({ data: TODAY }, NOW).date).toBe(TODAY);
+  });
+
+  it('data aceita até hoje + 90 dias; depois disso vira hoje', () => {
+    expect(parsePublicSearch({ data: '2027-03-17' }, NOW).date).toBe('2027-03-17'); // +90
+    expect(parsePublicSearch({ data: '2027-03-18' }, NOW).date).toBe(TODAY); // +91
   });
 
   it('arrays usam o primeiro valor', () => {

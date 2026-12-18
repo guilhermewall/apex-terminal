@@ -200,6 +200,51 @@ describe('usePanelMutation (rota do BFF, sem Server Action)', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Outro' })).toBeEnabled());
   });
 
+  it('sucesso que navega e a página nunca chega: solta a trava em 15 s', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      respond({ ok: true, href: '/admin/slots?date=2026-12-17&slot=b' });
+      render(
+        <AdminFeedbackProvider selectionKey="slot:a" stateHref={ORIGIN}>
+          <Button />
+        </AdminFeedbackProvider>,
+      );
+      await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).click(agir());
+      await waitFor(() => expect(replace).toHaveBeenCalledOnce());
+      expect(agir()).toBeDisabled();
+      await act(async () => {
+        vi.advanceTimersByTime(14_000);
+      });
+      expect(agir()).toBeDisabled();
+      await act(async () => {
+        vi.advanceTimersByTime(1_500);
+      });
+      expect(agir()).toBeEnabled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('a página de destino chega antes de 15 s: o timer é cancelado', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      respond({ ok: true, href: '/admin/slots?date=2026-12-17&slot=b' });
+      const tree = (href: string) => (
+        <AdminFeedbackProvider selectionKey="slot:a" stateHref={href}>
+          <Button />
+        </AdminFeedbackProvider>
+      );
+      const view = render(tree(ORIGIN));
+      await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).click(agir());
+      await waitFor(() => expect(replace).toHaveBeenCalledOnce());
+      view.rerender(tree('/admin/slots?date=2026-12-17&slot=b'));
+      await waitFor(() => expect(agir()).toBeEnabled());
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('o usuário foi para outro slot enquanto o pedido estava no ar: não navega nem relê', async () => {
     let finish: (res: Response) => void = () => {};
     fetchMock.mockImplementationOnce(() => new Promise<Response>((r) => (finish = r)));

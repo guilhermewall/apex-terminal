@@ -9,6 +9,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import { cx } from '@/components/ui/cx';
@@ -50,6 +51,9 @@ const AdminFeedbackContext = createContext<Ctx>({
   settle: () => {},
 });
 
+/** Se a página de destino nunca chegar, a trava do sucesso não pode durar para sempre. */
+const HOLD_FALLBACK_MS = 15_000;
+
 export function AdminFeedbackProvider({
   selectionKey,
   stateHref,
@@ -62,6 +66,12 @@ export function AdminFeedbackProvider({
 }) {
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [busy, setBusy] = useState(false);
+  const holdTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const clearHold = useCallback(() => {
+    clearTimeout(holdTimer.current);
+    holdTimer.current = undefined;
+  }, []);
+  useEffect(() => clearHold, [clearHold]);
 
   // Trocar de seleção apaga o erro de outra seleção (o de destino de uma falha que navegou, com
   // `feedbackKey`, fica).
@@ -72,17 +82,24 @@ export function AdminFeedbackProvider({
   // Uma página nova chegou (outra seleção ou outro estado, ex.: o aviso de confirmar no mesmo
   // slot): solta a trava que o sucesso com navegação deixou ligada.
   useEffect(() => {
+    clearHold();
     setBusy(false);
-  }, [selectionKey, stateHref]);
+  }, [selectionKey, stateHref, clearHold]);
 
   const begin = useCallback(() => {
+    clearHold();
     setBusy(true);
     setFeedback(null);
-  }, []);
-  const settle = useCallback((key: string, result: AdminActionResult, hold = false) => {
-    if (!hold) setBusy(false);
-    setFeedback(!result.ok && result.banner ? { key, result } : null);
-  }, []);
+  }, [clearHold]);
+  const settle = useCallback(
+    (key: string, result: AdminActionResult, hold = false) => {
+      clearHold();
+      if (hold) holdTimer.current = setTimeout(() => setBusy(false), HOLD_FALLBACK_MS);
+      else setBusy(false);
+      setFeedback(!result.ok && result.banner ? { key, result } : null);
+    },
+    [clearHold],
+  );
 
   const value = useMemo(() => ({ feedback, busy, begin, settle }), [feedback, busy, begin, settle]);
   return <AdminFeedbackContext.Provider value={value}>{children}</AdminFeedbackContext.Provider>;
@@ -172,8 +189,9 @@ export function usePanelMutation(key: string, endpoint: PanelEndpoint) {
       // Sem releitura nada remonta: o foco fica onde está, e dá para tentar de novo.
       clearPanelMutation();
     }
-    // O sucesso que troca de painel fica travado: o painel de destino chega com botões novos.
-    if (!(result.ok && target)) setPending(false);
+    // O sucesso que troca de painel fica travado por `busy` (com o limite de 15 s do provedor); o
+    // `pending` local solta sempre, senão a trava nunca teria como acabar.
+    setPending(false);
   }
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {

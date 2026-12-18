@@ -28,11 +28,14 @@ export default async function ForbiddenPage({ searchParams }: { searchParams: Se
   const raw = (await searchParams).from;
   const requested = describeRequest(Array.isArray(raw) ? raw[0] : raw);
   const user = await getShellUser();
-  // O texto do protótipo fala com o VIEWER; um AGENT só chega aqui pela área de slots.
+  // O texto do protótipo fala com o VIEWER das reservas; na área de slots, o texto fala de slots.
+  const slots = requested === 'Slots';
   const body =
     user?.role === 'AGENT'
       ? 'Seu acesso é de agente. A gestão de slots fica com os administradores do terminal.'
-      : undefined;
+      : slots
+        ? 'Seu acesso é de leitura. A gestão de slots fica com os administradores do terminal.'
+        : undefined;
 
   return (
     <ErrorTicket
