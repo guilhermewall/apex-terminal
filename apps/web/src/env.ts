@@ -24,14 +24,17 @@ const httpUrl = z.url({
 /**
  * Cada chave carrega `.describe('<o que é> | <como resolver>')`, lido por `formatWebEnvError`.
  * As regras dos segredos espelham as da API (apps/api/src/infra/env/env.schema.ts): o web precisa
- * dos MESMOS valores de JWT_SECRET e BFF_SHARED_SECRET, então não pode aceitar menos.
+ * dos MESMOS valores de JWT_SECRET, BFF_SHARED_SECRET e REVALIDATE_SECRET, então não pode aceitar menos.
  */
 const envShape = {
   NODE_ENV: blankAsUnset(
     z.enum(['development', 'test', 'production']).default('development'),
   ).describe('ambiente de execução | use development, test ou production'),
   API_URL: blankAsUnset(httpUrl).describe(
-    'URL da API que o servidor do Next chama (o navegador nunca fala com ela) | informe a URL da API, ex.: http://localhost:3333, ou rode `pnpm setup`',
+    'URL da API que o servidor do Next chama | informe a URL da API, ex.: http://localhost:3333, ou rode `pnpm setup`',
+  ),
+  API_PUBLIC_URL: blankAsUnset(httpUrl.optional()).describe(
+    'URL da API que o navegador usa para o tempo real (SSE, `GET /events/stream`); padrão: o valor de API_URL | deixe vazia quando o navegador alcança a API pela mesma URL do servidor; senão, informe a URL pública da API, ex.: https://api.exemplo.com',
   ),
   JWT_SECRET: blankAsUnset(
     z
@@ -49,12 +52,23 @@ const envShape = {
   ).describe(
     'segredo enviado no header x-apex-bff-secret para a API confiar no IP do cliente (mín. 32 caracteres; igual ao BFF_SHARED_SECRET da API) | rode `pnpm setup`, que copia o valor de apps/api/.env',
   ),
+  REVALIDATE_SECRET: blankAsUnset(
+    z
+      .string(required)
+      .refine(notPlaceholder, placeholderIssue)
+      .min(16, { error: 'deve ter no mínimo 16 caracteres.' }),
+  ).describe(
+    'segredo que a API envia no header x-apex-revalidate-secret para invalidar o cache público (mín. 16 caracteres; igual ao REVALIDATE_SECRET da API) | rode `pnpm setup`, que copia o valor de apps/api/.env',
+  ),
   WEB_URL: blankAsUnset(httpUrl).describe(
     'URL pública do web | informe a URL do Next.js, ex.: http://localhost:3000',
   ),
 };
 
-const envSchema = z.object(envShape);
+// API_PUBLIC_URL ausente vale a API_URL (no desenvolvimento, as duas são a mesma).
+const envSchema = z
+  .object(envShape)
+  .transform((parsed) => ({ ...parsed, API_PUBLIC_URL: parsed.API_PUBLIC_URL ?? parsed.API_URL }));
 
 export type WebEnv = z.output<typeof envSchema>;
 

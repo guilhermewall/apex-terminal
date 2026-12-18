@@ -371,9 +371,11 @@ describe('handleMiddleware: x-apex-requested só vem do próprio middleware', ()
   });
 });
 
-describe('handleMiddleware: rotas do BFF do admin (/api/admin, respondem JSON)', () => {
-  const post = (cookies: Record<string, string>) =>
-    request('/api/admin/slots', cookies, { method: 'POST' });
+describe.each([
+  ['do admin', '/api/admin/slots'],
+  ['do ticket do tempo real', '/api/realtime/ticket'],
+])('handleMiddleware: rotas do BFF %s (respondem JSON)', (_name, path) => {
+  const post = (cookies: Record<string, string>) => request(path, cookies, { method: 'POST' });
 
   it('access perto de expirar: renova e segue com os cookies novos (como a Server Action fazia)', async () => {
     fetchMock.mockResolvedValueOnce(json(await tokensBody()));
@@ -394,6 +396,14 @@ describe('handleMiddleware: rotas do BFF do admin (/api/admin, respondem JSON)',
     expect(res.headers.get('x-middleware-next')).toBe('1');
     expect(location(res)).toBeNull();
     expect(res.cookies.get('apex_rt')).toMatchObject({ maxAge: 0 });
+  });
+
+  it('outra aba renovou (ROTATED) com o access vencido: segue sem redirecionar nem apagar cookies', async () => {
+    fetchMock.mockResolvedValueOnce(apiError(401, 'REFRESH_TOKEN_ROTATED'));
+    const res = await handleMiddleware(post({ apex_at: await sign(-10), apex_rt: 'rt' }), deps());
+    expect(res.headers.get('x-middleware-next')).toBe('1');
+    expect(location(res)).toBeNull();
+    expect(res.cookies.get('apex_rt')).toBeUndefined();
   });
 
   it('API fora do ar sem access válido: segue (a rota responde o erro de rede), sem a página HTML', async () => {

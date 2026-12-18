@@ -38,11 +38,13 @@ describe('envSchema', () => {
     expect(env.DATABASE_URL).toBe('postgresql://apex:apex@localhost:5433/apex');
     expect(env.NODE_ENV).toBe('development');
     expect(env.MAIL_PROVIDER).toBe('console');
+    expect(env.MAIL_FROM_NAME).toBe('Apex Terminal');
   });
 
   it('trata chave vazia como ausente', () => {
     const env = envSchema.parse({ ...base, BREVO_API_KEY: '', PORT: '', CORS_ORIGIN: '' });
     expect(env.BREVO_API_KEY).toBeUndefined();
+    expect(envSchema.parse({ ...base, MAIL_FROM_NAME: '' }).MAIL_FROM_NAME).toBe('Apex Terminal');
     expect(env.PORT).toBe(3333);
     expect(env.CORS_ORIGIN).toBe(env.WEB_URL);
   });

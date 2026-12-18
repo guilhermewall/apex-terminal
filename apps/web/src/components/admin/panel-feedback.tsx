@@ -12,6 +12,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { LiveUpdates } from '@/components/realtime/live-updates';
 import { cx } from '@/components/ui/cx';
 import { sameBoardHref } from '@/lib/admin/board-query';
 import type { PanelEndpoint } from '@/lib/admin/mutation-endpoints';
@@ -106,6 +107,18 @@ export function AdminFeedbackProvider({
 }
 
 export const useAdminFeedback = () => useContext(AdminFeedbackContext);
+
+/**
+ * Tempo real do admin de slots: relê o mapa quando qualquer reserva ou slot muda, sem
+ * indicador. Fica no provedor, fora da região com chave. Enquanto uma mutação do painel está no ar
+ * (`busy`, que inclui a trava do sucesso até a página de destino chegar), o refresh espera: um
+ * `router.refresh()` no meio do `router.replace` da mutação brigaria com ele. Quando a trava solta,
+ * o refresh adiado roda uma vez.
+ */
+export function AdminLiveUpdates() {
+  const { busy } = useAdminFeedback();
+  return <LiveUpdates match="all" paused={busy} />;
+}
 
 const NETWORK_RESULT: AdminActionResult = {
   ok: false,

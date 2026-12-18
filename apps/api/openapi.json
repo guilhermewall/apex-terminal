@@ -32,6 +32,7 @@
               "IDEMPOTENCY_KEY_REUSED",
               "CONCURRENT_OPERATION",
               "RATE_LIMITED",
+              "TOO_MANY_STREAMS",
               "INTERNAL_ERROR"
             ],
             "type": "string"
@@ -463,6 +464,144 @@
         },
         "tags": [
           "auth"
+        ]
+      }
+    },
+    "/events/stream": {
+      "get": {
+        "operationId": "EventStreamController_handle",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "ticket",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "occurredAt": {
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "type": "string"
+                    },
+                    "reservationId": {
+                      "format": "uuid",
+                      "nullable": true,
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "type": "string"
+                    },
+                    "slotId": {
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "type": "string"
+                    },
+                    "type": {
+                      "enum": [
+                        "reservation.created",
+                        "reservation.confirmed",
+                        "reservation.checked_in",
+                        "reservation.completed",
+                        "reservation.cancelled",
+                        "slot.created",
+                        "slot.removed"
+                      ],
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "slotId",
+                    "reservationId",
+                    "occurredAt"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Stream SSE. Primeiro `retry: 3000`; cada evento é `data: <json>` com o schema abaixo; `: ping` a cada 25 s; na vida máxima (ACCESS_TOKEN_TTL_SECONDS), `event: expired` e o stream fecha. O ticket é de uso único: peça outro em `POST /events/ticket` para reconectar."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "- `UNAUTHENTICATED`: Sem token de acesso, token inválido ou usuário inexistente."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "- `TOO_MANY_STREAMS`: O usuário já tem 5 streams de tempo real abertos: feche um antes de abrir outro."
+          }
+        },
+        "tags": [
+          "events"
+        ]
+      }
+    },
+    "/events/ticket": {
+      "post": {
+        "operationId": "IssueRealtimeTicketController_handle",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "expiresAt": {
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "type": "string"
+                    },
+                    "ticket": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "ticket",
+                    "expiresAt"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "- `UNAUTHENTICATED`: Sem token de acesso, token inválido ou usuário inexistente.\n- `TOKEN_EXPIRED`: Token de acesso expirado: renove a sessão com o refresh token."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "events"
         ]
       }
     },

@@ -14,7 +14,7 @@ const documented = new Set(
 const TOOLING_VARIABLES = ['DIRECT_URL', 'APEX_DB_PORT', 'SEED_CONFIRM'];
 
 // Só do web (README, "Rodando o web"); o resto da tabela dele repete chaves da API.
-const WEB_ONLY_VARIABLES = ['API_URL'];
+const WEB_ONLY_VARIABLES = ['API_URL', 'API_PUBLIC_URL'];
 
 describe('tabela de variáveis de ambiente do README', () => {
   it('documenta todas as chaves do schema de env da API', () => {

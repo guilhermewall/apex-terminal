@@ -66,6 +66,9 @@ const envObject = z.object({
   MAIL_FROM: blankAsUnset(
     z.email({ error: 'não é um e-mail válido.' }).default('nao-responda@apex.dev'),
   ).describe('remetente dos e-mails | informe um e-mail válido'),
+  MAIL_FROM_NAME: blankAsUnset(z.string().min(1).default('Apex Terminal')).describe(
+    'nome do remetente dos e-mails | informe o nome que aparece na caixa de entrada',
+  ),
   REVALIDATE_SECRET: blankAsUnset(
     z
       .string(required)

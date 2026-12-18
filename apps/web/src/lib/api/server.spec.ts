@@ -284,6 +284,28 @@ describe('apiFetch: retry e timeout', () => {
   });
 });
 
+describe('apiFetch: timeout próprio', () => {
+  it('timeoutMs encurta o limite da tentativa (ex.: o ticket do tempo real, 3 s)', async () => {
+    fetchMock.mockImplementation(
+      (_url: string, init: RequestInit) =>
+        new Promise((_resolve, reject) => {
+          init.signal?.addEventListener('abort', () =>
+            reject(new DOMException('aborted', 'AbortError')),
+          );
+        }),
+    );
+    const outcome = apiFetch('/a', { method: 'POST', schema, timeoutMs: 3_000 }).catch(
+      (e: unknown) => e,
+    );
+    await vi.advanceTimersByTimeAsync(2_999);
+    expect(fetchMock.mock.calls[0]![1].signal.aborted).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(fetchMock.mock.calls[0]![1].signal.aborted).toBe(true);
+    expect(await outcome).toMatchObject({ code: 'NETWORK_ERROR' });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('apiFetch: cache compartilhado', () => {
   it('duas chamadas publicCache enviam headers idênticos e não chamam headers()', async () => {
     fetchMock.mockImplementation(async () => json({ id: '1' }));

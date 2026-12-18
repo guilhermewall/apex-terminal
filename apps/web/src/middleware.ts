@@ -16,10 +16,12 @@ export const config = {
   // assets nunca passam por aqui: não há o que proteger nem motivo para gastar uma rotação.
   // /network-error passa por aqui só para perder um `x-apex-requested` vindo de fora.
   // /api/admin: as rotas do BFF das mutações do admin (refresh proativo, sem redirect).
+  // /api/realtime: o ticket do SSE (mesmo tratamento: renova a sessão, responde JSON).
   matcher: [
     '/reservations/:path*',
     '/admin/:path*',
     '/api/admin/:path*',
+    '/api/realtime/:path*',
     '/forbidden',
     '/login',
     '/network-error',

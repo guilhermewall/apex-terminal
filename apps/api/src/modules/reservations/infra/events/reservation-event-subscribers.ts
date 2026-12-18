@@ -1,6 +1,8 @@
 import { Injectable, type OnModuleInit } from '@nestjs/common';
 import { PinoLogger } from 'nestjs-pino';
+import { BackgroundJobs } from '@/core/events/background-jobs';
 import { DomainEvents } from '@/core/events/domain-events';
+import { WebCacheRevalidator } from '@/core/events/web-cache-revalidator';
 import { Mailer } from '@/modules/notifications/domain/mailer';
 import { ReservationDetailsReader } from '../../domain/reservation/application/repositories/reservation-details.reader';
 import { ReservationHistoryRepository } from '../../domain/reservation/application/repositories/reservation-history.repository';
@@ -18,6 +20,8 @@ export class ReservationEventSubscribers implements OnModuleInit {
     private readonly history: ReservationHistoryRepository,
     private readonly details: ReservationDetailsReader,
     private readonly mailer: Mailer,
+    private readonly jobs: BackgroundJobs,
+    private readonly revalidator: WebCacheRevalidator,
     private readonly logger: PinoLogger,
   ) {
     this.logger.setContext(ReservationEventSubscribers.name);
@@ -28,6 +32,8 @@ export class ReservationEventSubscribers implements OnModuleInit {
       history: this.history,
       details: this.details,
       mailer: this.mailer,
+      jobs: this.jobs,
+      revalidator: this.revalidator,
       logger: {
         info: (meta) => this.logger.info(meta),
         debug: (meta, message) => this.logger.debug(meta, message),

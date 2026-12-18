@@ -19,10 +19,12 @@ export type DecideInput = {
 
 /**
  * `/api/admin`: as rotas do BFF das mutações do admin (Ruling R14) passam pelo refresh proativo,
- * como as Server Actions passavam (elas postavam em /admin). Quem decide sem sessão é a própria
- * rota (JSON com o login), não o redirect daqui: ver `middleware-handler.ts`.
+ * como as Server Actions passavam (elas postavam em /admin). `/api/realtime`: o ticket do SSE
+ * (R1), pelo mesmo motivo: a página aberta há mais de 15 min pede um ticket novo com a
+ * sessão renovada. Quem decide sem sessão é a própria rota (JSON), não o redirect daqui: ver
+ * `middleware-handler.ts`.
  */
-const PROTECTED_PREFIXES = ['/reservations', '/admin', '/forbidden', '/api/admin'];
+const PROTECTED_PREFIXES = ['/reservations', '/admin', '/forbidden', '/api/admin', '/api/realtime'];
 
 export function isProtectedPath(pathname: string): boolean {
   return PROTECTED_PREFIXES.some(

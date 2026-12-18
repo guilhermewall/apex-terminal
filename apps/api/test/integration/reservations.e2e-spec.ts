@@ -10,6 +10,7 @@ import type { Resource, User } from '@prisma/client';
 import request from 'supertest';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PinoLogger } from 'nestjs-pino';
+import { BackgroundJobs } from '@/core/events/background-jobs';
 import { PrismaService } from '@/infra/database/prisma.service';
 import { Mailer } from '@/modules/notifications/domain/mailer';
 import { ReservationHistoryRepository } from '@/modules/reservations/domain/reservation/application/repositories/reservation-history.repository';
@@ -49,9 +50,14 @@ beforeEach(async () => {
   agent2 = await seedUser(prisma, { role: 'AGENT', name: 'Bruno Costa' });
   viewer = await seedUser(prisma, { role: 'VIEWER', name: 'Vera Viewer' });
 });
-afterEach(() => {
+afterEach(async () => {
+  // Nenhum e-mail em segundo plano atravessa para o próximo teste (e o reset do banco).
+  await app.get(BackgroundJobs).drain();
   vi.restoreAllMocks();
 });
+
+/** Espera o I/O pós-commit em segundo plano (e-mail) terminar. */
+const drain = () => app.get(BackgroundJobs).drain();
 
 async function bearer(user: Pick<User, 'id' | 'role' | 'name'>): Promise<string> {
   return `Bearer ${await accessTokenFor(app, user)}`;
@@ -1031,6 +1037,7 @@ describe('Domain event handlers (histórico, log e e-mail)', () => {
     const send = sendMock();
 
     expect((await patch(agent, winner.id, 'confirm')).status).toBe(200);
+    await drain();
 
     const res = await http()
       .get(`/reservations/${loser.id}/history`)
@@ -1056,6 +1063,7 @@ describe('Domain event handlers (histórico, log e e-mail)', () => {
     const send = sendMock();
 
     await patch(agent, r.id, 'confirm');
+    await drain();
 
     expect(send).toHaveBeenCalledTimes(1);
     expect(send.mock.calls[0]![0]).toMatchObject({
@@ -1071,20 +1079,80 @@ describe('Domain event handlers (histórico, log e e-mail)', () => {
     const logged = vi.spyOn(PinoLogger.prototype, 'error');
 
     const res = await patch(agent, r.id, 'confirm');
+    await drain();
 
     expect(res.status).toBe(200);
     expect(res.body.status).toBe('CONFIRMED');
     expect((await prisma.reservation.findUniqueOrThrow({ where: { id: r.id } })).status).toBe(
       'CONFIRMED',
     );
-    expect(logged).toHaveBeenCalled();
-    expect(JSON.stringify(logged.mock.calls)).toContain('Falha em handler de evento pós-commit');
     const [fields] = logged.mock.calls.find(
-      ([, message]) => message === 'Falha em handler de evento pós-commit',
+      ([, message]) => message === 'Falha em trabalho em segundo plano',
     )!;
-    expect(fields).toMatchObject({ event: 'reservation.confirmed', errName: 'Error' });
+    expect(fields).toMatchObject({ job: 'send-reservation-email', errName: 'Error' });
     // A mensagem do erro (pode ter e-mail do passageiro) nunca vai para o log.
     expect(JSON.stringify(fields)).not.toContain('smtp caiu');
+  });
+
+  it('a resposta do confirm não espera um Mailer lento (5 s); o drain() depois confirma o envio', async () => {
+    const { slot } = await makeSlot();
+    const r = await pendingOn(slot.id);
+    const sent: string[] = [];
+    vi.spyOn(app.get(Mailer), 'send').mockImplementation(
+      (message) =>
+        new Promise<void>((resolve) =>
+          setTimeout(() => {
+            sent.push(message.subject);
+            resolve();
+          }, 5_000),
+        ),
+    );
+
+    const startedAt = Date.now();
+    const res = await patch(agent, r.id, 'confirm');
+    const elapsed = Date.now() - startedAt;
+
+    expect(res.status).toBe(200);
+    expect(elapsed).toBeLessThan(1_000);
+    expect(sent).toEqual([]);
+    await drain();
+    expect(sent).toEqual([expect.stringMatching(/ confirmada: /)]);
+  });
+
+  it('app.close() espera o e-mail em curso antes de desconectar o banco', async () => {
+    const other = await createTestApp();
+    let closed = false;
+    try {
+      const { slot } = await makeSlot();
+      const r = await pendingOn(slot.id);
+      const order: string[] = [];
+      vi.spyOn(other.get(Mailer), 'send').mockImplementation(
+        () =>
+          new Promise<void>((resolve) =>
+            setTimeout(() => {
+              order.push('e-mail enviado');
+              resolve();
+            }, 300),
+          ),
+      );
+      const otherPrisma = other.get(PrismaService);
+      const disconnect = otherPrisma.$disconnect.bind(otherPrisma);
+      vi.spyOn(otherPrisma, '$disconnect').mockImplementation(async () => {
+        order.push('banco desconectado');
+        await disconnect();
+      });
+
+      const res = await request(other.getHttpServer())
+        .patch(`/reservations/${r.id}/confirm`)
+        .set('Authorization', `Bearer ${await accessTokenFor(other, agent)}`);
+      expect(res.status).toBe(200);
+      await other.close();
+      closed = true;
+
+      expect(order).toEqual(['e-mail enviado', 'banco desconectado']);
+    } finally {
+      if (!closed) await other.close();
+    }
   });
 
   it('falha ao gravar o histórico (pré-commit) desfaz a transição: 500 e a reserva segue PENDING', async () => {

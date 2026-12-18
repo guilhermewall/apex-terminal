@@ -14,6 +14,8 @@ async function bootstrap() {
 
   const app = await NestFactory.create(AppModule, { bufferLogs: true });
   configureApp(app);
+  // SIGTERM/SIGINT disparam onModuleDestroy (esvazia o BackgroundJobs) e beforeApplicationShutdown (fecha os streams SSE).
+  app.enableShutdownHooks();
   await app.listen(env.PORT);
 }
 

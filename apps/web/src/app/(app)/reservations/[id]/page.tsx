@@ -24,7 +24,13 @@ import {
 } from '@/lib/reservations/detail';
 import { getReservation, getReservationHistory } from '@/lib/reservations/detail-data';
 import { resolveResourcePhoto } from '@/lib/resources/photo';
-import { ActionBar, ActionFeedback, BlockedNotes, DetailActionsProvider } from './detail-actions';
+import {
+  ActionBar,
+  ActionFeedback,
+  BlockedNotes,
+  DetailActionsProvider,
+  DetailLiveUpdates,
+} from './detail-actions';
 import { FreshRegion } from './fresh-region';
 import ReservationDetailLoading from './loading';
 
@@ -45,7 +51,8 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
  * As duas composições vão no HTML e o CSS escolhe pelo breakpoint md, como na listagem. As ações
  * são Server Actions que revalidam este caminho: a resposta já traz a tela nova (status, botões e
  * histórico), sem navegação RSC. O provedor das ações envolve as duas composições e guarda o banner
- * do resultado, que sobrevive à releitura.
+ * do resultado, que sobrevive à releitura. Tempo real: <DetailLiveUpdates> relê quando
+ * esta reserva muda por outra pessoa, sem indicador.
  */
 export default async function ReservationDetailPage({ params }: Params) {
   const { id } = await params;
@@ -83,6 +90,7 @@ export default async function ReservationDetailPage({ params }: Params) {
         dialog: cancelDialogCopy(reservation),
       }}
     >
+      <DetailLiveUpdates />
       {/* Limite novo a cada resposta (o remédio da listagem, ver reservations/page.tsx): sem ele, a
           releitura que vem na resposta de uma Server Action (revalidatePath) às vezes nunca era
           aplicada no build de produção. O banner e o diálogo moram no provedor, fora do limite. */}

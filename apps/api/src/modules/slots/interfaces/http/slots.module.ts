@@ -19,6 +19,7 @@ import { PrismaSlotAvailabilityReader } from '@/modules/slots/infra/database/rep
 import { PrismaSlotBoardReader } from '@/modules/slots/infra/database/repositories/prisma-slot-board.reader';
 import { PrismaSlotReservationsCounter } from '@/modules/slots/infra/database/repositories/prisma-slot-reservations-counter';
 import { PrismaSlotsRepository } from '@/modules/slots/infra/database/repositories/prisma-slots';
+import { SlotEventSubscribers } from '@/modules/slots/infra/events/slot-event-subscribers';
 import { CreateSlotController } from './controllers/create-slot.controller';
 import { GetPublicSlotController } from './controllers/get-public-slot.controller';
 import { GetResourceController } from './controllers/get-resource.controller';
@@ -47,6 +48,8 @@ import { RemoveSlotController } from './controllers/remove-slot.controller';
     { provide: SlotAvailabilityReader, useClass: PrismaSlotAvailabilityReader },
     { provide: SlotBoardReader, useClass: PrismaSlotBoardReader },
     { provide: SlotReservationsCounter, useClass: PrismaSlotReservationsCounter },
+    // Revalidação do cache público em slot.created/slot.removed (onModuleInit).
+    SlotEventSubscribers,
     {
       provide: ListResourcesUseCase,
       inject: [ResourcesRepository],

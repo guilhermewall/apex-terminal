@@ -95,17 +95,19 @@ pnpm --filter @apex/web dev  # só o web, em http://localhost:3000
 pnpm dev                     # API (:3333) e web (:3000) juntos, via turbo
 ```
 
-O `pnpm setup` **copia** `JWT_SECRET` e `BFF_SHARED_SECRET` do `apps/api/.env` para o `apps/web/.env`: a API valida os dois e o web precisa dos mesmos valores (o web verifica os access tokens e assina as chamadas à API com eles). `API_URL` sai da `PORT` da API. Se o `apps/web/.env` já existe com um segredo diferente do da API, o `pnpm setup` avisa e não sobrescreve.
+O `pnpm setup` **copia** `JWT_SECRET`, `BFF_SHARED_SECRET` e `REVALIDATE_SECRET` do `apps/api/.env` para o `apps/web/.env`: a API valida/usa os três e o web precisa dos mesmos valores (o web verifica os access tokens, assina as chamadas à API com os dois primeiros e confere o terceiro no webhook `POST /api/revalidate`). `API_URL` sai da `PORT` da API. Se o `apps/web/.env` já existe com um segredo diferente do da API, o `pnpm setup` avisa e não sobrescreve.
 
 Como a API, o web **não sobe com a configuração inválida**: o boot lista todas as chaves ruins, o motivo e como resolver. Nenhuma variável tem prefixo `NEXT_PUBLIC_`.
 
-| Variável            | Obrigatória / padrão          | O que é                                                                                  |
-| ------------------- | ----------------------------- | ---------------------------------------------------------------------------------------- |
-| `API_URL`           | **obrigatória**               | URL da API, chamada só pelo servidor do Next (`http://localhost:3333`).                  |
-| `JWT_SECRET`        | **obrigatória** (copiada)     | Verifica os access tokens no middleware (mínimo 32). Igual ao da API.                    |
-| `BFF_SHARED_SECRET` | **obrigatória** (copiada)     | Enviado no header `x-apex-bff-secret` para a API confiar no IP do cliente (mín. 32). Igual ao da API. |
-| `WEB_URL`           | **obrigatória**               | URL pública do web (`http://localhost:3000`).                                            |
-| `NODE_ENV`          | `development`                 | `development`, `test` ou `production`.                                                   |
+| Variável            | Obrigatória / padrão      | O que é                                                                                                                                           |
+| ------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `API_URL`           | **obrigatória**           | URL da API, chamada só pelo servidor do Next (`http://localhost:3333`).                                                                           |
+| `API_PUBLIC_URL`    | o valor de `API_URL`      | URL da API que o **navegador** usa para o tempo real (SSE, `GET /events/stream?ticket=`). Só muda quando o navegador alcança a API por outra URL. |
+| `JWT_SECRET`        | **obrigatória** (copiada) | Verifica os access tokens no middleware (mínimo 32). Igual ao da API.                                                                             |
+| `BFF_SHARED_SECRET` | **obrigatória** (copiada) | Enviado no header `x-apex-bff-secret` para a API confiar no IP do cliente (mín. 32). Igual ao da API.                                             |
+| `REVALIDATE_SECRET` | **obrigatória** (copiada) | Header `x-apex-revalidate-secret` que a API envia ao `POST /api/revalidate` para invalidar o cache público (mín. 16). Igual ao da API.            |
+| `WEB_URL`           | **obrigatória**           | URL pública do web (`http://localhost:3000`).                                                                                                     |
+| `NODE_ENV`          | `development`             | `development`, `test` ou `production`.                                                                                                            |
 
 ### BFF e cookies httpOnly
 
@@ -140,23 +142,24 @@ Ficam em `apps/api/.env` (criado pelo `pnpm setup`; o modelo é `apps/api/.env.e
 | ----------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | `NODE_ENV`                    | `development`                                         | Ambiente: `development`, `test` ou `production`.                                                                   |
 | `PORT`                        | `3333`                                                | Porta HTTP da API.                                                                                                 |
-| `DATABASE_URL`                | padrão local (`localhost:5433`); **obrigatória em produção** | URL do Postgres usada pela API em execução. Em produção pode ser a URL com pooler.                         |
-| `DIRECT_URL`                  | **obrigatória** para o Prisma (migrations e seed)     | Conexão direta com o Postgres, sem pooler, usada pelas migrations. Local é igual à `DATABASE_URL`.                  |
-| `JWT_SECRET`                  | **obrigatória** (gerada pelo `pnpm setup`)            | Segredo que assina os access tokens (mínimo 32 caracteres).                                                        |
-| `ACCESS_TOKEN_TTL_SECONDS`    | `900`                                                 | Validade do access token, em segundos (15 min).                                                                    |
-| `REFRESH_TOKEN_TTL_DAYS`      | `7`                                                   | Validade do refresh token, em dias.                                                                                |
-| `REFRESH_REUSE_GRACE_SECONDS` | `10`                                                  | Janela em que um refresh recém-rotacionado ainda é aceito (corrida entre abas), em segundos.                       |
-| `WEB_URL`                     | `http://localhost:3000`                               | URL pública do front (Next.js).                                                                                    |
-| `CORS_ORIGIN`                 | o valor de `WEB_URL`                                  | Origem liberada no CORS.                                                                                           |
-| `MAIL_PROVIDER`               | `console`                                             | `console` só registra o e-mail no log; `brevo` envia de verdade (exige `BREVO_API_KEY`).                           |
-| `BREVO_API_KEY`               | obrigatória só com `MAIL_PROVIDER=brevo`              | Chave da API do provedor de e-mail.                                                                                |
-| `MAIL_FROM`                   | `nao-responda@apex.dev`                               | Remetente dos e-mails.                                                                                             |
-| `REVALIDATE_SECRET`           | **obrigatória** (gerada pelo `pnpm setup`)            | Segredo compartilhado com o front para revalidar o cache (mínimo 16 caracteres).                                   |
-| `BFF_SHARED_SECRET`           | **obrigatória** (gerada pelo `pnpm setup`)            | Segredo que o BFF envia à API para ela confiar no IP do cliente no rate limit (mínimo 32). O front usa o mesmo.    |
-| `AUTH_RATE_LIMIT`             | `10`                                                  | Requisições por janela, por IP, nas rotas de auth.                                                                 |
-| `AUTH_RATE_TTL_SECONDS`       | `60`                                                  | Duração da janela do rate limit, em segundos.                                                                      |
-| `LOGIN_EMAIL_RATE_LIMIT`      | `5`                                                   | Falhas de login (credenciais inválidas) por janela para o mesmo e-mail; login certo não conta.                    |
-| `LOG_LEVEL`                   | `info`                                                | Nível de log: `fatal`, `error`, `warn`, `info`, `debug`, `trace` ou `silent`.                                      |
+| `DATABASE_URL`                | padrão local (`localhost:5433`); **obrigatória em produção** | URL do Postgres usada pela API em execução. Em produção pode ser a URL com pooler.                              |
+| `DIRECT_URL`                  | **obrigatória** para o Prisma (migrations e seed)            | Conexão direta com o Postgres, sem pooler, usada pelas migrations. Local é igual à `DATABASE_URL`.              |
+| `JWT_SECRET`                  | **obrigatória** (gerada pelo `pnpm setup`)                   | Segredo que assina os access tokens (mínimo 32 caracteres).                                                     |
+| `ACCESS_TOKEN_TTL_SECONDS`    | `900`                                                        | Validade do access token, em segundos (15 min).                                                                 |
+| `REFRESH_TOKEN_TTL_DAYS`      | `7`                                                          | Validade do refresh token, em dias.                                                                             |
+| `REFRESH_REUSE_GRACE_SECONDS` | `10`                                                         | Janela em que um refresh recém-rotacionado ainda é aceito (corrida entre abas), em segundos.                    |
+| `WEB_URL`                     | `http://localhost:3000`                                      | URL pública do front (Next.js).                                                                                 |
+| `CORS_ORIGIN`                 | o valor de `WEB_URL`                                         | Origem liberada no CORS. Deve ser a origem do web: o navegador abre o `EventSource` direto na API.             |
+| `MAIL_PROVIDER`               | `console`                                                    | `console` só registra o e-mail no log; `brevo` envia de verdade (exige `BREVO_API_KEY`).                        |
+| `BREVO_API_KEY`               | obrigatória só com `MAIL_PROVIDER=brevo`                     | Chave da API do provedor de e-mail.                                                                             |
+| `MAIL_FROM`                   | `nao-responda@apex.dev`                                      | Remetente dos e-mails.                                                                                          |
+| `MAIL_FROM_NAME`              | `Apex Terminal`                                              | Nome do remetente que aparece na caixa de entrada.                                                              |
+| `REVALIDATE_SECRET`           | **obrigatória** (gerada pelo `pnpm setup`)                   | Segredo compartilhado com o front para revalidar o cache (mínimo 16 caracteres).                                |
+| `BFF_SHARED_SECRET`           | **obrigatória** (gerada pelo `pnpm setup`)                   | Segredo que o BFF envia à API para ela confiar no IP do cliente no rate limit (mínimo 32). O front usa o mesmo. |
+| `AUTH_RATE_LIMIT`             | `10`                                                         | Requisições por janela, por IP, nas rotas de auth.                                                              |
+| `AUTH_RATE_TTL_SECONDS`       | `60`                                                         | Duração da janela do rate limit, em segundos.                                                                   |
+| `LOGIN_EMAIL_RATE_LIMIT`      | `5`                                                          | Falhas de login (credenciais inválidas) por janela para o mesmo e-mail; login certo não conta.                  |
+| `LOG_LEVEL`                   | `info`                                                       | Nível de log: `fatal`, `error`, `warn`, `info`, `debug`, `trace` ou `silent`.                                   |
 
 Fora do schema da API (usadas pelas ferramentas):
 
@@ -205,7 +208,10 @@ Veja apps/api/.env.example e a seção "Rodando localmente" do README.
 
 Uma lista viva do que ficou de fora e do que viria a seguir:
 
-- **Outbox** para os eventos de domínio, no lugar da entrega em memória.
+- **Outbox** para os eventos de domínio, no lugar da entrega em memória. Hoje o e-mail e o webhook de revalidação rodam depois do commit, fora do caminho da resposta; se o processo cair entre o commit e o envio, o aviso se perde. O outbox daria entrega garantida.
+- **Rate limit por usuário em `POST /events/ticket`** e **pausar os streams em abas ocultas**: hoje uma 6ª aba segue tentando a cada 30 s e mostra "Reconectando".
+- **Redis pub/sub** para o tempo real: o hub de eventos e os tickets vivem em memória, então a API roda em uma instância só. Com Redis, várias instâncias compartilhariam o hub e os tickets.
+- **Deploy e envio real pela Brevo** são extras, não requisitos deste teste. O código está pronto (`MAIL_PROVIDER=brevo` e um remetente verificado na Brevo); o provedor padrão `console` registra o e-mail (mascarado) no log, e o avaliador o vê sem credenciais.
 - **Auto-conclusão por job** das reservas cujo horário já terminou (hoje uma `CONFIRMED` sem comparecimento continua `CONFIRMED`).
 - **Job que cancela pendentes vencidos.** Hoje a reserva `PENDING` cujo slot já começou continua `PENDING` no banco; a API devolve `isExpired: true` e a interface mostra "Expirada", sem ações.
 - **Override de cancelamento pelo ADMIN, com auditoria**, para além da janela de 4 h.
@@ -220,7 +226,7 @@ O PDF define o núcleo; o que segue foi decidido além dele ou em desacordo com 
 
 ### Papéis e passageiro
 
-**O passageiro não é usuário do sistema.** O PDF define três papéis (ADMIN, AGENT e VIEWER), e as reservas são registradas por agentes em nome de passageiros, tripulações e prestadores de serviço. O passageiro é atendido pela **página pública de disponibilidade** (sem conta) e pelos **e-mails de confirmação e cancelamento**, endereçados ao e-mail do passageiro principal (por enquanto o envio é um `ConsoleMailer`, que registra a mensagem no log da API com o endereço mascarado). O VIEWER é um usuário interno de acompanhamento, não o passageiro; por isso o visitante anônimo também não é VIEWER.
+**O passageiro não é usuário do sistema.** O PDF define três papéis (ADMIN, AGENT e VIEWER), e as reservas são registradas por agentes em nome de passageiros, tripulações e prestadores de serviço. O passageiro é atendido pela **página pública de disponibilidade** (sem conta) e pelos **e-mails de confirmação e cancelamento**, endereçados ao e-mail do passageiro principal (o padrão é o `ConsoleMailer`, que registra a mensagem no log da API com o endereço mascarado; com `MAIL_PROVIDER=brevo` o envio é real, veja "Tempo real, e-mail e revalidação do cache"). O VIEWER é um usuário interno de acompanhamento, não o passageiro; por isso o visitante anônimo também não é VIEWER.
 
 | Quem                | O que pode                                                                                                                                      |
 | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -237,6 +243,7 @@ A API impõe os papéis (`403` quando falta permissão), não só a interface: c
 - **`DELETE /slots/:id`**: o PDF cria slots mas não os remove; sem isso o ADMIN não corrige um slot criado errado. É remoção lógica (`deletedAt`) e só vale enquanto o slot não tem reservas ativas (R11, `SLOT_HAS_RESERVATIONS`).
 - **`GET /slots/board`**: o mapa do dia do ADMIN (slots por recurso com status agregado e quantos pedidos pendentes). Montá-lo no cliente a partir de `/slots` e `/reservations` custaria uma consulta por recurso.
 - **`GET /slots/:id` (público) e `GET /slots?availability=all`**: o protótipo mostra horários já confirmados como indisponíveis, e o login com `next=/reservations/new?slotId=…` precisa mostrar recurso e horário de um slot conhecido só pelo id. A API expõe só o booleano `available`, nunca quem reservou: o leitor conta os ocupantes (`OCCUPYING_STATUSES`) sem selecionar nenhuma coluna de reserva ou passageiro. O padrão de `/slots` continua `free`, então o contrato antigo não muda. `GET /slots/:id` devolve também o slot que já começou (com `available: false`, para a tela ainda mostrar o que a pessoa ia reservar); removido ou inexistente é `404 SLOT_NOT_FOUND`, e um id que não é UUID também (nunca 500); só um id com mais de 100 caracteres é barrado antes da busca, com `422 VALIDATION_ERROR`. `slotResponse` ganhou `available`; o slot embutido na reserva e a resposta de `POST /slots` usam `slotSummary`, sem o campo, porque ali "disponível" não faz sentido.
+- **`POST /events/ticket` e `GET /events/stream`**: o tempo real. O primeiro (Bearer) devolve um ticket de uso único, válido por 30 s; o segundo abre o stream SSE (`?ticket=`). Detalhes em "Tempo real, e-mail e revalidação do cache".
 - **`GET /reservations/:id/history`**: a linha do tempo de uma reserva (quem fez o quê e quando, incluindo ações do sistema). É o que torna o cancelamento por conflito explicável.
 - **`Idempotency-Key` em `POST /reservations`**: um clique duplo ou um retry de rede não pode criar duas reservas. Detalhes abaixo.
 - **`POST /auth/refresh` com rotação e detecção de reuso**: cada refresh devolve um token novo e invalida o anterior; se um token já usado reaparece, a **família inteira** é revogada (indício de roubo). Uma janela curta (`REFRESH_REUSE_GRACE_SECONDS`) tolera duas abas renovando ao mesmo tempo.
@@ -289,9 +296,21 @@ A API impõe os papéis (`403` quando falta permissão), não só a interface: c
 - **Admin de slots com o estado na URL e o painel no servidor.** `/admin/slots?date=&slot=` (ou `&resource=&start=&end=` para um slot novo) é a única fonte de estado, então voltar, compartilhar o link e recarregar funcionam. O painel é renderizado no servidor a partir dos `searchParams`; só o clique no mapa e os formulários são Client Components. Valores inválidos ou velhos (`date=abc`, `slot` de outro dia ou removido, `start` depois de `end`) caem nos padrões (hoje, painel de slot novo), nunca em 500. Pedido PENDING vencido aparece como "Expirada", sem ações. Quando o painel fica abaixo do mapa, uma seta redonda no canto (`panel/scroll-to-panel.tsx`) rola até ele; foi um pedido de produto, não existe no protótipo.
 - **Criador do slot lido pelo modelo de leitura.** O mapa mostra quem criou o slot e quando; o `GET /slots/board` devolve `createdAt` e `createdBy { id, name }`, lidos no mesmo leitor que monta o board, em vez de uma consulta de usuário por slot no web.
 - **Leitor do board cruza o módulo de propósito.** O `prisma-slot-board.reader.ts` (módulo `slots`) lê o nome do criador direto da tabela `user`: é um modelo de leitura que atravessa a fronteira do módulo, sem tocar nos use cases, para evitar uma consulta de usuário por slot.
-- **"Atualizado às HH:mm" no lugar de "ao vivo".** Sem tempo real não dá para prometer "ao vivo"; o rótulo diz a hora da última leitura até o SSE do Plano 4.
+- **"Atualizado às HH:mm" no lugar de "ao vivo".** Sem tempo real não dá para prometer "ao vivo"; o rótulo diz a hora da última leitura. Com o SSE a listagem passou a mostrar "Atualizando ao vivo"; sem conexão (sessão encerrada ou navegador sem `EventSource`) o texto honesto "Atualizado às HH:mm" continua valendo.
 - **A 404 do Detalhe da reserva responde HTTP 200.** Só os segmentos com `loading.tsx` têm isso (o Detalhe): o `loading.tsx` já enviou o início da resposta (streaming) antes de o `notFound()` rodar, e o status HTTP sai junto com o primeiro byte. A página renderizada é a correta (com o aviso de "não encontrado"); é um comportamento conhecido do Next, não um erro de roteamento. A galeria `/resources/[slug]` não tem `loading.tsx` e responde 404 de verdade.
 - **Histórico, capacidade e sessão expirada vieram para o Plano 2** (a spec os previa no Plano 3): fazem parte das telas Detalhe, Nova reserva, Listagem e Login, e deixá-los para depois obrigaria a reabrir as mesmas telas. O web usa `GET /slots?availability=all` para mostrar horários ocupados como indisponíveis.
+
+### Tempo real, e-mail e revalidação do cache
+
+- **Ticket de uso único, e o navegador fala direto com a API.** O navegador nunca recebe o access token: o web pede um ticket (30 s, uso único) e o `EventSource` abre `GET /events/stream?ticket=` direto na API, sem passar pelo servidor do web, que não é bom para conexões longas. O ticket é removido dos logs de acesso. Reusar, inventar ou deixar vencer o ticket dá 401 e nenhum stream.
+- **Vida máxima do stream.** O stream vive no máximo `ACCESS_TOKEN_TTL_SECONDS`; ao fim a API manda `event: expired` e fecha, e o cliente pede outro ticket (com a sessão renovada). Quem saiu para de receber eventos no máximo nesse prazo. Há heartbeat (`: ping` a cada 25 s), `retry: 3000` e no máximo 5 streams por usuário (o 6º recebe 429 `TOO_MANY_STREAMS`).
+- **Payload sem dado pessoal.** O evento traz só tipo, ids e hora. O cliente reage com `router.refresh()`, e os dados chegam pelo caminho autenticado de sempre.
+- **Cliente calmo.** Reconexão com backoff de 1, 2, 4, 8, 16 e 30 s (teto), com jitter de ±20%; uma `router.refresh()` por janela de 500 ms; e o refresh fica **adiado enquanto a pessoa digita** num campo dentro de `main` ou com um diálogo aberto, rodando uma vez quando ela sai do campo ou fecha o diálogo (senão a releitura apagaria o que foi digitado). Depois de reconectar o cliente relê a tela, para não perder o que passou. O indicador da listagem diz "Atualizando ao vivo", "Reconectando" ou "Atualizado às HH:mm" conforme a conexão. Um stream por aba.
+- **R1: ticket por rota do BFF.** A spec fala em Server Action, mas o Plano 3 mostrou que Server Actions fora de formulário, junto de navegações RSC, travam de forma intermitente no build de produção. O ticket é `POST /api/realtime/ticket` (checagem de mesma origem), como as mutações do admin.
+- **R2: o webhook só invalida `slots`.** A spec cita `slots` e `reservations`, mas as leituras autenticadas de reservas são `no-store`, então não há cache de reservas para invalidar; quem atualiza essas telas é o SSE. A API chama `POST /api/revalidate` (header `x-apex-revalidate-secret`) só com `slots`; o web aceita `slots` e `resources` (lista fechada).
+- **Trabalho pós-commit fora do caminho da resposta.** Depois do commit, o evento é publicado no hub de forma síncrona (em memória, no despacho pós-commit); enviar o e-mail e chamar o webhook rodam numa porta `BackgroundJobs` que registra a falha em log e é esvaziada no shutdown (`enableShutdownHooks`). A resposta HTTP não espera a Brevo (timeout de 8 s) nem o webhook (3 s, com agrupamento de 250 ms para uma rajada de eventos virar uma chamada). A falta de garantia de entrega é o que o outbox resolveria (veja "Com mais tempo").
+- **Uma instância só.** O hub de eventos e os tickets vivem em memória; com mais de uma instância, quem publica numa não alcança os streams da outra. Com mais tempo, Redis pub/sub.
+- **E-mail.** `MAIL_PROVIDER=console` é o padrão: loga o e-mail com o endereço mascarado e sem corpo. Com `brevo`, o remetente (`MAIL_FROM`) precisa estar verificado na conta da Brevo. Falha de envio só gera log; a reserva nunca falha por causa do e-mail. Enviar de verdade é opcional neste teste.
 
 ### Banco
 
