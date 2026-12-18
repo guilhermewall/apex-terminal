@@ -1,6 +1,6 @@
+import { OCCUPYING_STATUSES } from '@apex/contracts';
 import { Injectable } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
-import { OCCUPYING_STATUSES } from '@apex/contracts';
 import { saoPauloDayRange } from '@/core/time/sao-paulo-day';
 import { PrismaService } from '@/infra/database/prisma.service';
 import { isUuid } from '@/infra/database/uuid';

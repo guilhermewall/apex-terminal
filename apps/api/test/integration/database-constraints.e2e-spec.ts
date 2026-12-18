@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { OCCUPYING_STATUSES } from '@apex/contracts';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -109,6 +110,15 @@ describe('constraints do banco e unidade de trabalho', () => {
   });
 
   describe('reservation_one_occupant_per_slot', () => {
+    it('o predicado do índice lista exatamente OCCUPYING_STATUSES (R1 de packages/contracts)', async () => {
+      const rows = await prisma.$queryRaw<{ indexdef: string }[]>`
+        SELECT indexdef FROM pg_indexes WHERE indexname = 'reservation_one_occupant_per_slot'`;
+      expect(rows).toHaveLength(1);
+      const predicate = rows[0]!.indexdef.split(' WHERE ')[1] ?? '';
+      const statuses = [...predicate.matchAll(/'([A-Z_]+)'/g)].map((m) => m[1]);
+      expect(statuses.sort()).toEqual([...OCCUPYING_STATUSES].sort());
+    });
+
     it('banco recusa segunda reserva CONFIRMED no mesmo slot', async () => {
       const slot = await makeSlot(at('09:00'), at('10:00'));
       await makeReservation(slot.id, 'CONFIRMED');

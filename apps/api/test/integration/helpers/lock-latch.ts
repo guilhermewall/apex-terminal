@@ -49,18 +49,26 @@ const POLL_INTERVAL_MS = 10;
 const BLOCKED_TIMEOUT_MS = 5_000;
 
 /**
- * Espera até `count` sessões deste banco estarem bloqueadas esperando um lock de linha
- * (`pg_stat_activity.wait_event_type = 'Lock'`). Consulta por uma conexão própria do pool,
- * fora de qualquer transação, e falha com mensagem clara se não acontecer em 5 s.
+ * Espera até `count` sessões deste banco estarem bloqueadas por outra sessão esperando um lock
+ * (`wait_event_type = 'Lock'` e `pg_blocking_pids` não vazio). Consulta por uma conexão própria
+ * do pool, fora de qualquer transação. Falha com mensagem clara se não acontecer em 5 s, ou já
+ * na próxima volta se `abortIf` devolver um motivo.
  */
-export async function waitUntilBlockedOnLock(prisma: PrismaClient, count = 1): Promise<void> {
+export async function waitUntilBlockedOnLock(
+  prisma: PrismaClient,
+  count = 1,
+  abortIf: () => string | undefined = () => undefined,
+): Promise<void> {
   const deadline = Date.now() + BLOCKED_TIMEOUT_MS;
   let blocked = 0;
   while (Date.now() < deadline) {
+    const reason = abortIf();
+    if (reason) throw new Error(`waitUntilBlockedOnLock: ${reason}`);
     const rows = await prisma.$queryRaw<{ blocked: number }[]>`
       SELECT count(*)::int AS blocked FROM pg_stat_activity
       WHERE datname = current_database()
         AND wait_event_type = 'Lock'
+        AND cardinality(pg_blocking_pids(pid)) > 0
         AND pid <> pg_backend_pid()`;
     blocked = rows[0]?.blocked ?? 0;
     if (blocked >= count) return;
@@ -75,7 +83,10 @@ export async function waitUntilBlockedOnLock(prisma: PrismaClient, count = 1): P
 /**
  * Roda `first` até ela segurar o lock (via `latch`), dispara `second`, espera `second` de fato
  * bloquear no lock de `first` e só então libera. Devolve os dois resultados na ordem dada.
- * Se a espera falhar, libera o detentor mesmo assim para não deixar a transação pendurada.
+ *
+ * Em qualquer falha (A termina sem pegar o lock, B termina sem esperar, ou o tempo estoura) o
+ * detentor é liberado e as duas operações são aguardadas antes de relançar: nenhuma transação
+ * fica pendurada e nenhuma rejeição escapa sem tratamento.
  */
 export async function runWhileHoldingLock<A, B>(
   prisma: PrismaClient,
@@ -84,17 +95,29 @@ export async function runWhileHoldingLock<A, B>(
   second: () => Promise<B>,
 ): Promise<[A, B]> {
   const firstRun = first();
-  // Se `first` terminar sem chegar ao lock (ex.: left antes do FOR UPDATE), falha já, sem pendurar.
-  const endedWithoutLock = firstRun.then(() => {
-    throw new Error('runWhileHoldingLock: a primeira operação terminou sem segurar o lock.');
-  });
-  endedWithoutLock.catch(() => undefined);
-  await Promise.race([latch.locked, endedWithoutLock]);
-  const secondRun = second();
+  let secondRun: Promise<B> | undefined;
   try {
-    await waitUntilBlockedOnLock(prisma);
-  } finally {
+    // Se `first` terminar sem chegar ao lock (ex.: left antes do FOR UPDATE), falha já.
+    const endedWithoutLock = firstRun.then(() => {
+      throw new Error('runWhileHoldingLock: a primeira operação terminou sem segurar o lock.');
+    });
+    endedWithoutLock.catch(() => undefined);
+    await Promise.race([latch.locked, endedWithoutLock]);
+
+    let secondSettled = false;
+    secondRun = second();
+    secondRun.then(
+      () => (secondSettled = true),
+      () => (secondSettled = true),
+    );
+    await waitUntilBlockedOnLock(prisma, 1, () =>
+      secondSettled ? 'a segunda operação terminou sem esperar o lock da primeira.' : undefined,
+    );
+  } catch (error) {
     latch.release();
+    await Promise.allSettled([firstRun, ...(secondRun ? [secondRun] : [])]);
+    throw error;
   }
+  latch.release();
   return Promise.all([firstRun, secondRun]);
 }

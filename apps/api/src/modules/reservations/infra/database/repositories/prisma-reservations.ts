@@ -1,5 +1,5 @@
-import { Injectable } from '@nestjs/common';
 import { OCCUPYING_STATUSES } from '@apex/contracts';
+import { Injectable } from '@nestjs/common';
 import { DomainEvents } from '@/core/events/domain-events';
 import { isOccupantViolation } from '@/infra/database/prisma-errors';
 import { PrismaService } from '@/infra/database/prisma.service';

@@ -27,27 +27,58 @@ function domainFiles(): string[] {
 const MODULES = join(SRC, 'modules');
 const IMPORT_SPECIFIER = /(?:from\s+|import\s*\(\s*|require\s*\(\s*|import\s+)['"]([^'"]+)['"]/g;
 
-/** Resolve um specifier para caminho absoluto dentro de `src` (alias `@/` ou relativo). */
+/**
+ * Resolve um specifier para caminho absoluto dentro de `src`: alias `@/`, `src/...` (o
+ * `baseUrl: "."` do tsconfig aceita) ou relativo. Pacotes devolvem `null`.
+ */
 function resolveSpecifier(file: string, specifier: string): string | null {
   if (specifier.startsWith('@/')) return join(SRC, specifier.slice(2));
+  if (specifier.startsWith('src/')) return join(SRC, specifier.slice('src/'.length));
   if (specifier.startsWith('.')) return resolve(dirname(file), specifier);
   return null;
 }
 
 /**
- * Arquivos de `from` que importam algo de `to` (qualquer camada). A direção natural é
- * reservations → slots (uma reserva é feita num slot); o inverso acopla os módulos em ciclo.
+ * Dependências permitidas entre módulos (além do próprio). A direção natural é
+ * reservations → slots (uma reserva é feita num slot) e reservations → notifications (e-mails);
+ * o inverso acoplaria os módulos em ciclo. Módulo novo precisa entrar aqui de propósito.
  */
-function crossModuleOffenders(from: string, to: string): string[] {
-  const target = join(MODULES, to) + sep;
-  return listTs(join(MODULES, from))
-    .filter((file) =>
-      [...readFileSync(file, 'utf8').matchAll(IMPORT_SPECIFIER)].some((m) => {
-        const resolved = resolveSpecifier(file, m[1]!);
-        return resolved !== null && (resolved + sep).startsWith(target);
-      }),
-    )
-    .map((f) => relative(SRC, f));
+const ALLOWED_MODULE_DEPENDENCIES: Record<string, readonly string[]> = {
+  reservations: ['slots', 'notifications'],
+  slots: [],
+  identity: [],
+  notifications: [],
+  health: [],
+};
+
+/** Módulo de `src/modules/<nome>/...` a que um caminho absoluto pertence, ou `null`. */
+function moduleOf(path: string): string | null {
+  const rel = relative(MODULES, path);
+  if (rel.startsWith('..') || rel === '') return null;
+  return rel.split(sep)[0] ?? null;
+}
+
+/** Importações que cruzam módulos fora da lista permitida, como "arquivo → módulo". */
+function moduleDependencyViolations(): string[] {
+  const violations: string[] = [];
+  for (const m of readdirSync(MODULES, { withFileTypes: true })) {
+    if (!m.isDirectory()) continue;
+    const allowed = ALLOWED_MODULE_DEPENDENCIES[m.name];
+    if (!allowed) {
+      violations.push(`${m.name}: módulo fora de ALLOWED_MODULE_DEPENDENCIES`);
+      continue;
+    }
+    for (const file of listTs(join(MODULES, m.name))) {
+      for (const match of readFileSync(file, 'utf8').matchAll(IMPORT_SPECIFIER)) {
+        const resolved = resolveSpecifier(file, match[1]!);
+        const target = resolved === null ? null : moduleOf(resolved);
+        if (target && target !== m.name && !allowed.includes(target)) {
+          violations.push(`${relative(SRC, file)} → ${target}`);
+        }
+      }
+    }
+  }
+  return violations;
 }
 
 describe('arquitetura', () => {
@@ -61,12 +92,12 @@ describe('arquitetura', () => {
     expect(offenders.map((f) => relative(SRC, f))).toEqual([]);
   });
 
-  it('slots não depende de reservations (a dependência é reservations → slots)', () => {
+  it('módulos só dependem dos permitidos (reservations → slots, notifications; os demais de nenhum)', () => {
     expect(listTs(join(MODULES, 'slots')).length).toBeGreaterThanOrEqual(5);
-    expect(crossModuleOffenders('slots', 'reservations')).toEqual([]);
+    expect(moduleDependencyViolations()).toEqual([]);
   });
 
-  it('o detector de dependência entre módulos resolve alias e caminhos relativos', () => {
+  it('o detector de dependência entre módulos resolve alias, `src/` e caminhos relativos', () => {
     const file = join(MODULES, 'slots', 'domain', 'slot', 'enterprise', 'services', 'x.ts');
     expect(resolveSpecifier(file, '@/modules/reservations/a')).toBe(
       join(MODULES, 'reservations', 'a'),
@@ -74,7 +105,13 @@ describe('arquitetura', () => {
     expect(resolveSpecifier(file, '../../../../../reservations/a')).toBe(
       join(MODULES, 'reservations', 'a'),
     );
+    // `baseUrl: "."` no tsconfig faz `src/...` compilar também.
+    expect(resolveSpecifier(file, 'src/modules/reservations/a')).toBe(
+      join(MODULES, 'reservations', 'a'),
+    );
     expect(resolveSpecifier(file, '@apex/contracts')).toBeNull();
+    expect(moduleOf(join(MODULES, 'reservations', 'a.ts'))).toBe('reservations');
+    expect(moduleOf(join(SRC, 'core', 'either.ts'))).toBeNull();
   });
 
   it('o detector reconhece imports proibidos', () => {

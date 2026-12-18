@@ -7,6 +7,8 @@
 //     WHERE ("deletedAt" IS NULL), via extensão btree_gist. Slots que só se tocam são aceitos.
 //   - reservation_one_occupant_per_slot (R1): índice único parcial em ("slotId")
 //     WHERE status IN ('CONFIRMED','CHECKED_IN','COMPLETED'). Várias PENDING convivem.
+//     Os status são os de OCCUPYING_STATUSES/occupiesSlot em packages/contracts (fonte única da
+//     R1); o e2e database-constraints compara o indexdef com essa lista.
 // Todas as datas são timestamptz (UTC).
 
 generator client {
