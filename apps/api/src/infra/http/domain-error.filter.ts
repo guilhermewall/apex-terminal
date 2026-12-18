@@ -9,7 +9,7 @@ import {
 import type { Request, Response } from 'express';
 import { PinoLogger } from 'nestjs-pino';
 import { isLockTimeout } from '@/infra/database/prisma-errors';
-import { DomainErrorHttpException } from './domain-error-http.exception';
+import { DomainErrorHttpException, domainErrorResponse } from './domain-error-http.exception';
 import { errorStatusMap } from './error-status.map';
 
 const MESSAGES = {
@@ -63,10 +63,7 @@ export class DomainErrorFilter implements ExceptionFilter {
 
   private render(exception: unknown, request: Request & { id?: unknown }): Rendered {
     if (exception instanceof DomainErrorHttpException) {
-      const { code, message, fields } = exception.domainError;
-      const status = errorStatusMap[code];
-      const body: ErrorResponse = { statusCode: status, code, message };
-      if (fields) body.fields = fields;
+      const { status, body } = domainErrorResponse(exception.domainError);
       if (status >= 500) this.logUnexpected(exception.domainError, request);
       return { status, body };
     }

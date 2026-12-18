@@ -163,12 +163,16 @@ model ReservationStatusChange {
   @@index([reservationId, occurredAt])
 }
 
+/// Chave de idempotência por usuário. A linha nasce `in_progress` (sem resposta) e vira
+/// `completed` com status e corpo. `state` é texto com CHECK escrito à mão na migration 0003
+/// (só `in_progress` pode ficar sem resposta); `expiresAt` vale 24h a partir da conclusão.
 model IdempotencyKey {
   userId         String   @db.Uuid
   key            String
   requestHash    String
-  responseStatus Int
-  responseBody   Json
+  state          String
+  responseStatus Int?
+  responseBody   Json?
   createdAt      DateTime @default(now()) @db.Timestamptz(3)
   expiresAt      DateTime @db.Timestamptz(3)
 

@@ -253,6 +253,22 @@ describe('constraints do banco e unidade de trabalho', () => {
     });
   });
 
+  describe('IdempotencyKey', () => {
+    it('só in_progress pode ficar sem resposta: completed sem status ou corpo é recusada', async () => {
+      const base = { userId, requestHash: 'h', expiresAt: at('09:00') };
+
+      await expect(
+        prisma.idempotencyKey.create({ data: { ...base, key: 'k-ok', state: 'in_progress' } }),
+      ).resolves.toBeDefined();
+      await expect(
+        prisma.idempotencyKey.create({ data: { ...base, key: 'k-bad', state: 'completed' } }),
+      ).rejects.toThrow(/idempotency_state_valid/);
+      await expect(
+        prisma.idempotencyKey.create({ data: { ...base, key: 'k-bad2', state: 'estranho' } }),
+      ).rejects.toThrow(/idempotency_state_valid/);
+    });
+  });
+
   describe('resetDatabase', () => {
     it('deixa todas as tabelas de domínio vazias', async () => {
       const slot = await makeSlot(at('09:00'), at('10:00'));
@@ -268,6 +284,7 @@ describe('constraints do banco e unidade de trabalho', () => {
           userId,
           key: 'k',
           requestHash: 'h',
+          state: 'completed',
           responseStatus: 201,
           responseBody: {},
           expiresAt: at('09:00'),
