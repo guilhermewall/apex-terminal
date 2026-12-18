@@ -6,9 +6,16 @@ import { ApiError } from '@/lib/api/errors';
  * Rota do BFF que troca a sessão (cookie httpOnly) por um ticket de uso único do SSE (Ruling R1).
  * O navegador recebe só a URL do stream com o ticket, nunca o access token.
  */
-const { apiFetch, getSession } = vi.hoisted(() => ({ apiFetch: vi.fn(), getSession: vi.fn() }));
+const { apiFetch, getSession, jar } = vi.hoisted(() => ({
+  apiFetch: vi.fn(),
+  getSession: vi.fn(),
+  jar: new Set<string>(),
+}));
 vi.mock('@/lib/api/server', () => ({ apiFetch }));
 vi.mock('@/lib/auth/session', () => ({ getSession }));
+vi.mock('next/headers', () => ({
+  cookies: async () => ({ has: (name: string) => jar.has(name) }),
+}));
 vi.mock('@/env', () => ({
   env: { API_URL: 'http://api.interna:3333', API_PUBLIC_URL: 'https://api.apex.test/' },
 }));
@@ -24,6 +31,9 @@ const call = (headers: Record<string, string> = SAME) =>
   POST(new Request('http://web.test/api/realtime/ticket', { method: 'POST', headers }));
 
 beforeEach(() => {
+  jar.clear();
+  jar.add('apex_at');
+  jar.add('apex_rt');
   apiFetch.mockReset();
   getSession.mockReset();
   getSession.mockResolvedValue(SESSION);
@@ -50,6 +60,8 @@ describe('POST /api/realtime/ticket', () => {
       schema: realtimeTicketResponseSchema,
       accessToken: 'access-secreto',
       cache: 'no-store',
+      // Uma tentativa curta: quem espera e tenta de novo é o backoff do cliente.
+      timeoutMs: 3000,
     });
   });
 
@@ -67,7 +79,8 @@ describe('POST /api/realtime/ticket', () => {
     expect(apiFetch).not.toHaveBeenCalled();
   });
 
-  it('401 { ok: false } sem sessão (e não chama a API)', async () => {
+  it('401 { ok: false } sem nenhum cookie de sessão: não há o que renovar (e não chama a API)', async () => {
+    jar.clear();
     getSession.mockResolvedValue(null);
     const res = await call();
 
@@ -76,12 +89,25 @@ describe('POST /api/realtime/ticket', () => {
     expect(apiFetch).not.toHaveBeenCalled();
   });
 
-  it('401 { ok: false } quando a API recusa o token', async () => {
+  it('access vencido ou ausente com o cookie de refresh: 503 (o middleware não conseguiu renovar agora; o cliente tenta de novo)', async () => {
+    jar.delete('apex_at');
+    getSession.mockResolvedValue(null);
+    const res = await call();
+
+    expect(res.status).toBe(503);
+    expect(res.headers.get('cache-control')).toBe('no-store');
+    expect(await res.json()).toEqual({ ok: false });
+    expect(apiFetch).not.toHaveBeenCalled();
+  });
+
+  it('a API recusa o token: 503 se há refresh para tentar, 401 se não há', async () => {
     apiFetch.mockRejectedValue(
       new ApiError({ status: 401, code: 'UNAUTHENTICATED', message: 'x' }),
     );
-    const res = await call();
+    expect((await call()).status).toBe(503);
 
+    jar.delete('apex_rt');
+    const res = await call();
     expect(res.status).toBe(401);
     expect(await res.json()).toEqual({ ok: false });
   });

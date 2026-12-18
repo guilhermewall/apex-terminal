@@ -398,6 +398,14 @@ describe.each([
     expect(res.cookies.get('apex_rt')).toMatchObject({ maxAge: 0 });
   });
 
+  it('outra aba renovou (ROTATED) com o access vencido: segue sem redirecionar nem apagar cookies', async () => {
+    fetchMock.mockResolvedValueOnce(apiError(401, 'REFRESH_TOKEN_ROTATED'));
+    const res = await handleMiddleware(post({ apex_at: await sign(-10), apex_rt: 'rt' }), deps());
+    expect(res.headers.get('x-middleware-next')).toBe('1');
+    expect(location(res)).toBeNull();
+    expect(res.cookies.get('apex_rt')).toBeUndefined();
+  });
+
   it('API fora do ar sem access válido: segue (a rota responde o erro de rede), sem a página HTML', async () => {
     fetchMock.mockRejectedValueOnce(new TypeError('fetch failed'));
     const res = await handleMiddleware(post({ apex_rt: 'rt' }), deps());

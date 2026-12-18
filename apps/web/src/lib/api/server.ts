@@ -19,6 +19,8 @@ export type ApiFetchOptions<T> = FetchCacheOptions & {
   schema: ZodType<T>;
   accessToken?: string | null;
   idempotencyKey?: string;
+  /** Limite de cada tentativa, em ms (padrão 8 s). Quem tem o próprio backoff pede menos. */
+  timeoutMs?: number;
 };
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -43,13 +45,13 @@ async function clientIp(): Promise<string | undefined> {
 type RawResponse = { status: number; ok: boolean; text: string; retryAfter: string | null };
 
 /**
- * Uma tentativa, com timeout de 8 s via AbortController cobrindo a leitura do corpo também (um
+ * Uma tentativa, com timeout (8 s por padrão) via AbortController cobrindo a leitura do corpo também (um
  * servidor que manda os headers e trava o corpo não pode pendurar a página). Falha de
  * rede/timeout vira NETWORK_ERROR.
  */
-async function attempt(url: string, init: RequestInit): Promise<RawResponse> {
+async function attempt(url: string, init: RequestInit, timeoutMs: number): Promise<RawResponse> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const response = await fetch(url, { ...init, signal: controller.signal });
     const text = await new Promise<string>((resolve, reject) => {
@@ -111,7 +113,14 @@ function toApiError(response: RawResponse): ApiError {
  * Dado com token nunca vai ao Data Cache compartilhado do Next.
  */
 export async function apiFetch<T>(path: string, options: ApiFetchOptions<T>): Promise<T> {
-  const { method = 'GET', body, schema, accessToken, idempotencyKey } = options;
+  const {
+    method = 'GET',
+    body,
+    schema,
+    accessToken,
+    idempotencyKey,
+    timeoutMs = TIMEOUT_MS,
+  } = options;
 
   if (accessToken && usesSharedCache(options)) {
     throw new Error(
@@ -159,7 +168,7 @@ export async function apiFetch<T>(path: string, options: ApiFetchOptions<T>): Pr
   for (let n = 1; ; n++) {
     let failure: ApiError;
     try {
-      const response = await attempt(url, init);
+      const response = await attempt(url, init, timeoutMs);
       if (response.ok) {
         const parsed = schema.safeParse(
           response.status === 204 || response.text === '' ? undefined : parseJson(response.text),
