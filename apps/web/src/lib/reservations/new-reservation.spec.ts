@@ -439,6 +439,21 @@ describe('describeCreateFailure', () => {
     });
   });
 
+  it('chave de idempotência reutilizada mostra texto amigável e gira a chave', () => {
+    const out = describeCreateFailure(
+      err(409, 'IDEMPOTENCY_KEY_REUSED', 'A chave de idempotência já foi usada com outro corpo.'),
+    );
+    expect(out).toEqual({
+      kind: 'state',
+      banner: {
+        code: 'IDEMPOTENCY_KEY_REUSED',
+        message: 'Este formulário já foi enviado. Revise os dados e envie de novo.',
+      },
+      rotateKey: true,
+      slotLost: false,
+    });
+  });
+
   it('horário que começou ou sumiu também é horário perdido', () => {
     expect(describeCreateFailure(err(422, 'SLOT_ALREADY_STARTED', 'x'))).toMatchObject({
       slotLost: true,

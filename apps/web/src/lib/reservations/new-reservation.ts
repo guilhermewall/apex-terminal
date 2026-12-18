@@ -404,6 +404,8 @@ const KEEP_KEY: ReadonlySet<string> = new Set([
   ErrorCode.RATE_LIMITED,
 ]);
 
+const IDEMPOTENCY_REUSED_MESSAGE = 'Este formulário já foi enviado. Revise os dados e envie de novo.';
+
 /** Erro do POST /reservations → o que a tela mostra (banner, erro por campo) e o que fazer com a chave. */
 export function describeCreateFailure(error: ApiFailure): CreateFailure {
   if (error.code === 'NETWORK_ERROR' || error.code === 'INVALID_RESPONSE' || error.status >= 500) {
@@ -430,7 +432,13 @@ export function describeCreateFailure(error: ApiFailure): CreateFailure {
   return {
     kind: 'state',
     ...(Object.keys(fieldErrors).length > 0 && { fieldErrors }),
-    banner: { code: error.code, message: unknown[0] ?? error.message },
+    banner: {
+      code: error.code,
+      message:
+        error.code === ErrorCode.IDEMPOTENCY_KEY_REUSED
+          ? IDEMPOTENCY_REUSED_MESSAGE
+          : (unknown[0] ?? error.message),
+    },
     rotateKey,
     slotLost,
   };
