@@ -16,9 +16,9 @@
     "alt": "Sala VIP Aurora — lounge com poltronas de couro",
     "crop": {
       "left": 0,
-      "top": 0.03,
+      "top": 0.127,
       "width": 1,
-      "height": 0.97
+      "height": 0.781
     }
   },
   {
@@ -30,9 +30,9 @@
     "alt": "Sala VIP Aurora — poltronas junto à janela",
     "crop": {
       "left": 0.17,
-      "top": 0,
+      "top": 0.05,
       "width": 0.83,
-      "height": 1
+      "height": 0.6913
     }
   },
   {
@@ -41,7 +41,13 @@
     "page": "https://unsplash.com/photos/WdWmF-FOupU",
     "author": "Egor Myznik",
     "license": "Unsplash License",
-    "alt": "Sala VIP Boreal — sala reservada"
+    "alt": "Sala VIP Boreal — sala reservada",
+    "crop": {
+      "left": 0,
+      "top": 0.4,
+      "width": 1,
+      "height": 0.4166
+    }
   },
   {
     "dest": "resources/sala-vip-boreal/1.webp",
@@ -52,9 +58,9 @@
     "alt": "Sala VIP Boreal — café com balcão de mármore",
     "crop": {
       "left": 0.375,
-      "top": 0,
+      "top": 0.42,
       "width": 0.625,
-      "height": 1
+      "height": 0.5514
     }
   },
   {
@@ -71,7 +77,13 @@
     "page": "https://unsplash.com/photos/oAuVG7maQ2w",
     "author": "Neon Wang",
     "license": "Unsplash License",
-    "alt": "Sala VIP Austral — lounge com vista da pista"
+    "alt": "Sala VIP Austral — lounge com vista da pista",
+    "crop": {
+      "left": 0,
+      "top": 0.4,
+      "width": 1,
+      "height": 0.4685
+    }
   },
   {
     "dest": "resources/sala-vip-austral/1.webp",
@@ -82,9 +94,9 @@
     "alt": "Sala VIP Austral — restaurante",
     "crop": {
       "left": 0,
-      "top": 0,
+      "top": 0.5,
       "width": 0.85,
-      "height": 1
+      "height": 0.4056
     }
   },
   {
@@ -98,7 +110,7 @@
       "left": 0,
       "top": 0.31,
       "width": 1,
-      "height": 0.69
+      "height": 0.468
     }
   },
   {
@@ -110,9 +122,9 @@
     "alt": "Gate E1 — sala de embarque",
     "crop": {
       "left": 0.23,
-      "top": 0,
+      "top": 0.45,
       "width": 0.77,
-      "height": 1
+      "height": 0.3207
     }
   },
   {
@@ -124,9 +136,9 @@
     "alt": "Gate E1 — janela para o pátio ao entardecer",
     "crop": {
       "left": 0.38,
-      "top": 0,
+      "top": 0.35,
       "width": 0.62,
-      "height": 1
+      "height": 0.5165
     }
   },
   {
@@ -160,9 +172,9 @@
     "alt": "Gate E2 — jato executivo estacionado",
     "crop": {
       "left": 0,
-      "top": 0,
+      "top": 0.08,
       "width": 0.84,
-      "height": 1
+      "height": 0.7862
     }
   },
   {
@@ -190,9 +202,9 @@
     "alt": "Gate E4 — jato na pista ao amanhecer",
     "crop": {
       "left": 0.3125,
-      "top": 0,
+      "top": 0.3,
       "width": 0.6875,
-      "height": 1
+      "height": 0.6923
     }
   },
   {
@@ -245,7 +257,13 @@
     "page": "https://unsplash.com/photos/tkn7-_Pc7hk",
     "author": "Samantha Beaty",
     "license": "Unsplash License",
-    "alt": "Hangar 3 — vista interna"
+    "alt": "Hangar 3 — vista interna",
+    "crop": {
+      "left": 0,
+      "top": 0.22,
+      "width": 1,
+      "height": 0.4685
+    }
   },
   {
     "dest": "resources/hangar-3/1.webp",

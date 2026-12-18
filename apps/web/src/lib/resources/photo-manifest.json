@@ -34,8 +34,8 @@
   },
   "/resources/gate-e1/1.webp": {
     "width": 1488,
-    "height": 1800,
-    "blurDataURL": "data:image/webp;base64,UklGRrwAAABXRUJQVlA4ILAAAACQBACdASoQABMAPnkwlEYkoqIhMAgAkA8JQBOmUCrAAKZ9WIYFvlqxxGuM1AAA/vvuQojKx6sW3kNZmOzVYa7D7vBnvg0hg6VHEe6524bI50RsZRqbZQr70GildCPJ6QkGvEdlias83YADBqDcCCNKIQe5fc3tc+U3f2HnRDfcAxPlZ/o3L0r/C/vtZCRuPfEMizUqYHFKfkyf6ho2Owo/I33C5i3l/4WqQm4KY0AAAA==",
+    "height": 930,
+    "blurDataURL": "data:image/webp;base64,UklGRoYAAABXRUJQVlA4IHoAAAAwAgCdASoQAAoAAcAsJZACdAEPEDYgqB7UIAD+3cHwlakXKFWQladJ2S5j2B9Hy4NqHxk26WELlvKUt6pZs+Ve7fLPC537o5DOEt6C7rk44zzMl0vZpR9O77j7Lx/t9CETHKSw65rF32rfEJHfJmP+5srmEGf9SkAAAA==",
     "alt": "Gate E1 — janela para o pátio ao entardecer",
     "credit": {
       "author": "Safwan Mahmud",
@@ -56,8 +56,8 @@
   },
   "/resources/gate-e1/cover.webp": {
     "width": 1600,
-    "height": 3114,
-    "blurDataURL": "data:image/webp;base64,UklGRhgBAABXRUJQVlA4IAwBAABwBQCdASoQAB8APnk0lkYkoyIhMAgAkA8JQBdmUBcAIJLPRjBX2i9kXAztVJTpBHig2RCAAP7iapW7QYHpzL1TiF/gxZvyfQ/GmBwGFpDcOWWqbwHSyaRtWNnUUr3SiL9OKL+6rDbKJsFW5apuXoMaTR3xmqdWhRdsmP+uAFwWTmJwbY8PSjuejP5KsIPyp8wrZfvBa9b7HyznO1m04Zjf550GQnsqRAPAJs9ZBqBYJX2t6gTZO3nP5Gzf/HfTN9iMV2Xf8nUNlg4sjfeTLYOSj7gHzCsn/J6qcliOfJZ8vGINHp6MExnWtf2D7mhEK0wIxClOTklGGlkz2AYeucvvEWbgyssijmyiQAAA",
+    "height": 999,
+    "blurDataURL": "data:image/webp;base64,UklGRoYAAABXRUJQVlA4IHoAAAAQAgCdASoQAAoAAcAsJQBOgMXD2L2yq/gAAP5hCGzdaDjJ6QkfNVATip5SeY//T+DR8e0b2U1Pf4XdfE3Ec2hpL7Okmq7NjuPiireHEaklZX1a3FLEnzuGPTwNKdGUN6f+uMprk4mx7cWHBRtAkaQeF5G9oPthl4AAAA==",
     "alt": "Gate E1 — sala de embarque",
     "credit": {
       "author": "Ikaia Pal",
@@ -67,8 +67,8 @@
   },
   "/resources/gate-e2/1.webp": {
     "width": 1600,
-    "height": 1270,
-    "blurDataURL": "data:image/webp;base64,UklGRooAAABXRUJQVlA4IH4AAADwAQCdASoQAA0AAcAsJYwCdAYuRWXS5QAA/vtH+5mtNwuSnTCblz8/C2WHrqfesnhtKZD/3tnSkUmpXCy9ZtNzEz5Xx+S1gldgLqgavEj6SQrpCJZNw+6M7WG4m40xFPaZVcBKE3qJmULykg+i75H4nYVO0lGq5UfnvzcYAAA=",
+    "height": 998,
+    "blurDataURL": "data:image/webp;base64,UklGRoIAAABXRUJQVlA4IHYAAAAwAgCdASoQAAoAAcAsJYwCdAEeu2k9n+Y6AAD+9y5656TUvC2eC0nv0k8NeFbOPrP2Ir95oMxLIFasgSvmp2DPLuU2QiIGJ+/LJ0NL+S2R2uyhktfIxOP2VeNj568U9QFhTi0YsRnBvcw8ytnRXLEosvAxiuAA",
     "alt": "Gate E2 — jato executivo estacionado",
     "credit": {
       "author": "David Syphers",
@@ -100,8 +100,8 @@
   },
   "/resources/gate-e4/1.webp": {
     "width": 1600,
-    "height": 1444,
-    "blurDataURL": "data:image/webp;base64,UklGRngAAABXRUJQVlA4IGwAAADwAQCdASoQAA4AAcAsJbACdAEOw9rDFHAA/uAGtKn1+rNgPnxGxJNfdn4QJL78TB9fZ/U7N2c5C/M7sV4CacO5wEac/4hZfxJdHcFdzmPPp5qH8QxON/+OL0z/0Nxsv3eJdR/5OM/tOJlTgAA=",
+    "height": 1000,
+    "blurDataURL": "data:image/webp;base64,UklGRnYAAABXRUJQVlA4IGoAAACQAgCdASoQAAoAAcAsJYgCdGuAt/8D0SE7WomAAAD++7hDciK95EbqPPAvOuXeFBJCEZf7sPIRjSh+PRta8y+GYhOgEJsYtdBT1fQvBl6f+7xqTMkCZkxdIN6ph+9HxYNIDdmmAh8/jowA",
     "alt": "Gate E4 — jato na pista ao amanhecer",
     "credit": {
       "author": "Niklas Jonasson",
@@ -199,8 +199,8 @@
   },
   "/resources/hangar-3/cover.webp": {
     "width": 1600,
-    "height": 2134,
-    "blurDataURL": "data:image/webp;base64,UklGRroAAABXRUJQVlA4IK4AAAAwBACdASoQABUAPnkwlEYkoyIhMAgAkA8JQBOmUA3QAdlOLPSxaZ1ttgAA/vb9UL/F1FhMgroBvfhSqySr8U41mMXSX+u9whsaVk4yycqL+sEDn29W9Nbx/2e38mP9MbsRPdvymTODwsfdxj6UQzl1B3RWw4NSGEGGqMKFIcXJqrJzIQKRnupO9geJQdMFAo0h1zIumU9Y/44t4arivtxIIllx36WDX4eQ0hSgAAA=",
+    "height": 1000,
+    "blurDataURL": "data:image/webp;base64,UklGRn4AAABXRUJQVlA4IHIAAADwAQCdASoQAAoAAcAsJZgCdADhmloxW/gA/vyZP+EcR8Vj/2qB3yA77VLVyCj5CxNytjrlYX/0JAFFVfThyVZvvsbjn4KvLMSeJ/LHZDwciu7LGeWIPNoQlTuALIK3Z7yxrIJVrYzbImb1APnLK7afAAA=",
     "alt": "Hangar 3 — vista interna",
     "credit": {
       "author": "Samantha Beaty",
@@ -243,8 +243,8 @@
   },
   "/resources/sala-vip-aurora/1.webp": {
     "width": 1600,
-    "height": 1241,
-    "blurDataURL": "data:image/webp;base64,UklGRooAAABXRUJQVlA4IH4AAAAwAgCdASoQAAwAAcAsJYgCdAYuHTA+laL9eAD+73+AX3Lig/LOtdeVo0uLJfy1vdy8L+b8pGUnpWhuIKdeq1EqDf4UjLF5oD//wjXFMRiUH77SoPZu1fk3waeJqeMWjekYt7KIOrKSH+f1g8eDzG+B34v4fWU2krLhkeTQAAA=",
+    "height": 1000,
+    "blurDataURL": "data:image/webp;base64,UklGRoYAAABXRUJQVlA4IHoAAADQAQCdASoQAAoAAcAsJQBOgMYYaf5CAAD+9v69jT+wOQrDVJo74B5Rd/8J4TItE7/XTY223b6DCdtYOv25DHpWG1ezbYc2prn+q3kU2m91368XwARUjRcHsvLIK/o2teTIz5Oh3s+e7w9f9Umv2aPW0U0dpJOMfYbwAA==",
     "alt": "Sala VIP Aurora — lounge com poltronas de couro",
     "credit": {
       "author": "Alek Olson",
@@ -254,8 +254,8 @@
   },
   "/resources/sala-vip-aurora/2.webp": {
     "width": 1600,
-    "height": 1446,
-    "blurDataURL": "data:image/webp;base64,UklGRo4AAABXRUJQVlA4IIIAAAAQAgCdASoQAA4AAcAsJYwCdAENduV9yKAAAP6YX6O4AWtqbuufrM7Yk/L00Zuqv9TdQlRp+lCWKfd3edcUhZU/mGoKdQ0TuwxMSi6HMDWUdTfNYNDecf7yW6HxTI5Si+AhmAfieH3JXxvcXD+X0ZCd0cMtavIXrqFKdYfIclClgAAA",
+    "height": 999,
+    "blurDataURL": "data:image/webp;base64,UklGRogAAABXRUJQVlA4IHwAAAAQAgCdASoQAAoAAcAsJYwCdAEPWa9dWVoAAP7I/8ZXrn9Ihm08etRrwFv5ZPaYLXnUENyv4oHZ9fzgYGI053FXtn/YeYoarXROlJPrf9Al/j/sNomoIW4hrOgNznfBbdvI28v3U3gMcbK1LgYcUHJE3yQ4I3CzZ4vIV9AA",
     "alt": "Sala VIP Aurora — poltronas junto à janela",
     "credit": {
       "author": "Lumi W",
@@ -276,8 +276,8 @@
   },
   "/resources/sala-vip-austral/1.webp": {
     "width": 1600,
-    "height": 2463,
-    "blurDataURL": "data:image/webp;base64,UklGRvYAAABXRUJQVlA4IOoAAADQBACdASoQABkAPnkwlEYkoyIhMAgAkA8JQBOmUI7gOiAi7dBag5ave/h0XwB3oAD++vNvrQGhwDZz1nz2B0rZECzDo8lQTyXnh0c+0pjkChsIBb11Q2/k00IfC/q6U0mi8M53VeeSPpgikogxkEAOi0tobk2IGI7RI2Jr8wd/z+eqkanVfrKP9SrfiW95+I8W/NP+nvyZsc7yP8yjL/BpIVYcUF9AcXhlWPwv6nTskDru3zuF7dnZ06v5LWxWh2ob6D/FxsWFDcOQmkvjXFNN5lQUf5OAZtBcO6W/L3jncNYvKaqv4YQgAAA=",
+    "height": 999,
+    "blurDataURL": "data:image/webp;base64,UklGRpgAAABXRUJQVlA4IIwAAAAQAgCdASoQAAoAAcAsJQBOgCPzjI6kcMDwAP74cH+Ka3dr/KS6xN47fn8FpcucqrUJU15Tn3b97D+/57DUk/07i8pI5dvzG7+5c6YTz7tGDyroytmavjGASvJbBP5TQ9oEZXZ52shb5bZnBzPZf3SSjeDGHZkUZX9LfEBlkkjYqHjVzqz3EFrdBfWIAA==",
     "alt": "Sala VIP Austral — restaurante",
     "credit": {
       "author": "Tanja Tepavac",
@@ -287,8 +287,8 @@
   },
   "/resources/sala-vip-austral/2.webp": {
     "width": 1600,
-    "height": 1472,
-    "blurDataURL": "data:image/webp;base64,UklGRqwAAABXRUJQVlA4IKAAAADwAgCdASoQAA8AAcAsJbACdLoAVIA2NjzY6yStx8SrAAD+NH7XJ8KHk7WqHuPAhDui4K5ZcuT7Sdr8CcMXsuzDd5e+a93VZ1lewYFKE/AVowEvT5f1hC7Eb5g/Rh+SQnBJWvU43RY1H7UaIHO/81s2UAcnWz1mIkasbsVoZnXih+s4qeC4wX+ydoORHqNL/M4GnxFpvqpwGdD+6b/FpAAA",
+    "height": 999,
+    "blurDataURL": "data:image/webp;base64,UklGRpIAAABXRUJQVlA4IIYAAABwAgCdASoQAAoAAcAsJbACdLoAEI4R0FOcjfUAAP40fjt6XGw50Owz9/Id2mRGKBWTiM7ZWc2YxbJ1WPxh/JEEsMBgMfr/8b+bLttv83aeoL/7tkf9H4/iYEe8XF9QlV8UuHkqjw/sr2VyfabcYaYOSfZOyEzXgtb+HQOjdzTfnI5c40AAAA==",
     "alt": "Sala VIP Austral — ambiente reservado",
     "credit": {
       "author": "Neon Wang",
@@ -298,8 +298,8 @@
   },
   "/resources/sala-vip-austral/cover.webp": {
     "width": 1600,
-    "height": 2133,
-    "blurDataURL": "data:image/webp;base64,UklGRtYAAABXRUJQVlA4IMoAAAAQBQCdASoQABUAPnkwlEYkoqIhMAgAkA8JaACdMoRwL8AJMD3boSNbjD6I+B55i6JAAM3z/998un79jJhRm/U40WuSg8YD/FgzNJcFQgx7y/erOucY1c1vWjUWxkfFW84wJAoSmZgC79I0h5Aq8SeaSfNkL2Ek/+7JSXWv2GgGqB2ZXBOs05F3zhy07SuuWsB0rf7atb+rr6ryE1dau6RWkYRizgeX8wriIKR4nXfBBBd+3//sBRnYH6NcOEShCqUk/X/SOU5YAAAA",
+    "height": 999,
+    "blurDataURL": "data:image/webp;base64,UklGRowAAABXRUJQVlA4IIAAAACwAgCdASoQAAoAAcAsJbACdLoAEJwYiJx46s94FWAA/vGlSubm/wxpiD+pzL02UEcG6PByFdf5LKVfhbe3Y9EjZk1ZQu4G932lvZ25e81pCZPs7wuFm2qeHJNCAfdoDOIflDb/DoA7+t1bNRbNM2RUP/iMKavPv2re1f2A5ugAAA==",
     "alt": "Sala VIP Austral — lounge com vista da pista",
     "credit": {
       "author": "Neon Wang",
@@ -309,8 +309,8 @@
   },
   "/resources/sala-vip-boreal/1.webp": {
     "width": 1500,
-    "height": 1697,
-    "blurDataURL": "data:image/webp;base64,UklGRqIAAABXRUJQVlA4IJYAAACQBACdASoQABIAPnkwlEakoyIhMAgAkA8JQBOmUI+S6mB5LiTy83mDrFRx4AAA4bGg45L7b79g/X+nqlVYmFbu70mPEoeqxo3NewjQEShjJnzHaUkfZd3UyIXdRaMZrC0MEc5GKTw3oxOP1Y4KJq1IB/Eu3IeeXnEaTJ5uINU/25c0uws+uvimSMyXKKlzTkEPNRSmWAA=",
+    "height": 936,
+    "blurDataURL": "data:image/webp;base64,UklGRnYAAABXRUJQVlA4IGoAAAAQAgCdASoQAAoAAcAsJYwCdAD8oCl5tYLgAP63c41uM1NTMa03u/vhff3wHNyrzXnl63OAwNipcH9bCaXIT0rIWTLg6Y82hW+vtP9VPZS2aFxLWqCSFaIldf7EnC7odxpQiCmPQhyQnAAA",
     "alt": "Sala VIP Boreal — café com balcão de mármore",
     "credit": {
       "author": "eran design",
@@ -331,8 +331,8 @@
   },
   "/resources/sala-vip-boreal/cover.webp": {
     "width": 1600,
-    "height": 2400,
-    "blurDataURL": "data:image/webp;base64,UklGRpYAAABXRUJQVlA4IIoAAADQAwCdASoQABgAPnk0lkYkoyIhMAgAkA8JZwAAW+uWhzlOVeA42wAA/vymbEDK72xMKzM0icAFrdPehtzyhdhZVCgACCjYAmz1zfN7BJ/pbGoZ7Hc4Im3zx6IZMgkEKZigYNAcNu4USgGY4LST/Mckg84wWhd3JyUfDHThMSwyDdjPnU+2/1/bAAA=",
+    "height": 1000,
+    "blurDataURL": "data:image/webp;base64,UklGRlwAAABXRUJQVlA4IFAAAADQAQCdASoQAAoAAcAsJYwCdAD2NUnW1AD+/A0zdw3X7Ko7fdBLjlb/zbOoKOB/C6DiNyRgK/Rc9UICoKfDPKGGpx+kLZR8FBO62IthCwAAAA==",
     "alt": "Sala VIP Boreal — sala reservada",
     "credit": {
       "author": "Egor Myznik",
