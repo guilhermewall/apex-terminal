@@ -266,6 +266,18 @@ describe('handleMiddleware: API fora do ar não desloga', () => {
     },
   );
 
+  it('a página de erro de rede recebe o que foi pedido (método e caminho, sem a query)', async () => {
+    fetchMock.mockRejectedValueOnce(new TypeError('fetch failed'));
+    const res = await handleMiddleware(
+      request('/reservations/abc?date=2026-12-17', { apex_rt: 'rt' }),
+      deps(),
+    );
+    expect(res.headers.get('x-middleware-override-headers')).toContain('x-apex-requested');
+    expect(res.headers.get('x-middleware-request-x-apex-requested')).toBe('GET /reservations/abc');
+    // Os headers originais seguem na requisição repassada.
+    expect(res.headers.get('x-middleware-request-x-other')).toBe('keep');
+  });
+
   it('timeout da API conta como erro de rede', async () => {
     vi.useFakeTimers();
     fetchMock.mockImplementationOnce(

@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from 'next/server';
 import { decideMiddleware, loginRedirect } from './middleware-decision';
 import type { MiddlewareEnv } from './middleware-env';
+import { NETWORK_ERROR_PATH, REQUESTED_HEADER } from './network-error-route';
 import { requestRefresh } from './refresh-session';
 import {
   ROTATION_RETRY_COOKIE,
@@ -15,9 +16,6 @@ import { ACCESS_COOKIE, REFRESH_COOKIE, cookieOptions, verifyAccessToken } from 
 
 /** Igual à janela de tolerância de reuso da API (REFRESH_REUSE_GRACE_SECONDS). */
 const ROTATION_RETRY_MAX_AGE = 10;
-
-/** Página mostrada quando a API não responde e não há access token para seguir. */
-export const NETWORK_ERROR_PATH = '/network-error';
 
 export type MiddlewareDeps = {
   env: MiddlewareEnv;
@@ -126,7 +124,12 @@ export async function handleMiddleware(
 
     case 'unavailable': {
       if (await accessStillValid()) return NextResponse.next();
-      return NextResponse.rewrite(new URL(NETWORK_ERROR_PATH, req.url), { status: 503 });
+      const headers = new Headers(req.headers);
+      headers.set(REQUESTED_HEADER, `${req.method} ${pathname}`);
+      return NextResponse.rewrite(new URL(NETWORK_ERROR_PATH, req.url), {
+        status: 503,
+        request: { headers },
+      });
     }
   }
 }
