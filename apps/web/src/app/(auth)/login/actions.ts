@@ -4,6 +4,7 @@ import { authTokensResponse, ErrorCode, loginBody } from '@apex/contracts';
 import { cookies } from 'next/headers';
 import { redirect, unstable_rethrow } from 'next/navigation';
 import { type ApiError, isApiError } from '@/lib/api/errors';
+import { privateNoStore } from '@/lib/api/cache-policy';
 import { apiFetch } from '@/lib/api/server';
 import { safeNext } from '@/lib/auth/safe-next';
 import { clearedRotationRetryCookie, sessionCookies } from '@/lib/auth/session-cookies';
@@ -77,6 +78,7 @@ export async function loginAction(_prev: LoginState, formData: FormData): Promis
       method: 'POST',
       body: parsed.data,
       schema: authTokensResponse,
+      ...privateNoStore(),
     });
   } catch (error) {
     unstable_rethrow(error);

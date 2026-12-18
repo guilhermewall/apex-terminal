@@ -97,6 +97,25 @@ Como a API, o web **não sobe com a configuração inválida**: o boot lista tod
 | `WEB_URL`           | **obrigatória**               | URL pública do web (`http://localhost:3000`).                                            |
 | `NODE_ENV`          | `development`                 | `development`, `test` ou `production`.                                                   |
 
+### BFF e cookies httpOnly
+
+O navegador nunca vê um token. O login é uma Server Action que chama a API e grava `apex_at` (access) e `apex_rt` (refresh) em cookies `httpOnly`, `sameSite=lax`, `path=/` (e `secure` em produção). Nenhum token vai para props, `localStorage` ou URL. O middleware verifica o access token com `jose` e, perto de expirar, renova **antes** da página renderizar, reescrevendo os cookies também nos headers da mesma requisição: o Server Component já recebe o token novo. Duas requisições paralelas com o mesmo refresh (prefetch e navegação) recebem `REFRESH_TOKEN_ROTATED` na segunda; o middleware não desloga, segue com o que tem ou repete a URL com os cookies novos.
+
+### Cache
+
+| Dado                                      | Política                                      | Por quê                                                                                      |
+| ----------------------------------------- | --------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Recursos e slots (públicos, sem token)    | `publicCache(tags)`: `revalidate: 60` + tags  | Mesmo conteúdo para todos; a tag permite revalidar sob demanda.                              |
+| Reservas, histórico, `/auth/me`, mutações | `privateNoStore()`: `cache: 'no-store'`       | É dado de um usuário. Cache por tempo serviria a reserva de uma pessoa a outra.              |
+
+Dado autenticado não tem cache por tempo: a reserva muda por ação de terceiros (confirmação, cancelamento por conflito) e mostrar estado velho em uma fila de aprovação é pior que uma chamada a mais. As páginas usam `cache()` do React só para deduplicar dentro de uma requisição.
+
+A regra é imposta em dois lugares: `apiFetch` lança erro se receber `accessToken` junto de `next.revalidate`, `next.tags` ou `force-cache`, e `cache-audit.spec.ts` falha se algum call site escolher o cache sem os helpers de `lib/api/cache-policy.ts`. Chamadas com cache compartilhado enviam só headers constantes (sem `x-request-id` nem IP do cliente, que variam por visita), senão a chave do Data Cache do Next nunca repetiria e o cache jamais daria hit.
+
+### Server e Client Components
+
+Tudo é Server Component, a menos que precise de estado ou de evento do navegador. Client Components: o formulário de login e o de nova reserva (estado, validação e `useActionState`), o seletor de pessoas e o de dia (interação), os filtros da listagem (escrevem na URL), o diálogo de cancelamento e as ações do detalhe (Radix Dialog, estado pendente), o menu do usuário e o link ativo da navegação (`usePathname`), as fronteiras de erro e o botão "Tentar de novo" (exigência do Next), e `FreshRegion`/`stale-data` (limites de Suspense da navegação).
+
 ## Variáveis de ambiente
 
 Ficam em `apps/api/.env` (criado pelo `pnpm setup`; o modelo é `apps/api/.env.example`). A API valida tudo ao subir e **não sobe com a configuração inválida**. Esta tabela é conferida por um teste contra o schema em `apps/api/src/infra/env/env.schema.ts`: uma variável nova no schema sem linha aqui quebra o build.
@@ -210,6 +229,17 @@ O PDF define o núcleo; o que segue foi decidido além dele ou em desacordo com 
 - Nas rotas de auth, por **IP do cliente**. O tráfego chega pelo BFF (o servidor do front), então o IP real viaja num header, e só é aceito quando acompanhado do `BFF_SHARED_SECRET` (comparação em tempo constante); sem o segredo, usa-se o IP da conexão. Do contrário qualquer cliente forjaria o próprio balde.
 - No login há um segundo balde **por e-mail** que conta **só as falhas** (`INVALID_CREDENTIALS`): segura quem tenta adivinhar a senha de uma conta mesmo vindo de vários IPs, sem bloquear várias pessoas entrando certo na mesma conta de demonstração. Atingido o limite, o e-mail fica bloqueado até a janela (aberta pela primeira falha) fechar, inclusive para a senha certa. Um login certo não zera o balde, para um acerto no meio não devolver tentativas a quem está adivinhando. Cada tentativa reserva a vaga antes de conferir a senha e a devolve se o resultado não for falha de credencial; assim tentativas simultâneas não passam todas pela checagem antes de alguma ser contada. O balde por IP continua contando toda requisição.
 - **Os contadores ficam em memória e valem para uma instância.** O deploy roda uma só, então isso basta e evita uma dependência a mais. Com várias instâncias, cada uma teria o seu limite: aí o throttler passa a usar storage Redis (e o balde de falhas do login, o mesmo Redis).
+
+### Web
+
+- **Tokens só em cookies httpOnly, via BFF, com refresh no middleware.** Um token em JavaScript do navegador é roubável por XSS. O refresh no middleware (reescrevendo os headers da própria requisição) evita o "primeiro clique depois de expirar dá erro"; o `REFRESH_TOKEN_ROTATED` de requisições paralelas não derruba a sessão.
+- **Cache público só sem token, e com headers constantes.** Dado por usuário nunca entra no cache compartilhado (erro em tempo de execução e teste de auditoria); chamadas cacheáveis não mandam `x-request-id` nem IP para a chave do Next ser estável. Tabela em "Cache" acima.
+- **São Paulo em todo lugar.** Datas, filtro de dia e "hoje" usam `America/Sao_Paulo`, nunca o fuso da máquina: um slot às 22:30 de Brasília aparece em hoje, às 22:30, e não à 01:30 do dia seguinte.
+- **Uma `Idempotency-Key` por montagem do formulário** de nova reserva, mais o botão desabilitado no envio: o clique duplo cria uma reserva só. Para tentar de novo depois de um erro de domínio, o formulário gera outra chave.
+- **Navegação em produção com contorno (React/Flight 19.2).** No build de produção, uma transição de navegação às vezes nunca terminava por causa da divisão de linhas RSC no Flight do React 19.2. O contorno (um limite de Suspense novo por resposta) está descrito nos comentários do topo de `apps/web/src/app/(app)/reservations/page.tsx` e de `apps/web/src/app/(app)/reservations/[id]/fresh-region.tsx`. **Qualquer atualização de Next ou React deve repetir a sonda de navegação em produção** (`next build && next start`, navegar entre listagem e detalhe) antes de remover ou confiar no contorno.
+- **"Atualizado às HH:mm" no lugar de "ao vivo".** Sem tempo real não dá para prometer "ao vivo"; o rótulo diz a hora da última leitura até o SSE do Plano 4.
+- **As páginas 404 respondem HTTP 200.** O `loading.tsx` já enviou o início da resposta (streaming) antes de o `notFound()` rodar, e o status HTTP sai junto com o primeiro byte. A página renderizada é a correta (com o aviso de "não encontrado"); é um comportamento conhecido do Next, não um erro de roteamento.
+- **Histórico, capacidade e sessão expirada vieram para o Plano 2** (a spec os previa no Plano 3): fazem parte das telas Detalhe, Nova reserva, Listagem e Login, e deixá-los para depois obrigaria a reabrir as mesmas telas. O web usa `GET /slots?availability=all` para mostrar horários ocupados como indisponíveis.
 
 ### Banco
 

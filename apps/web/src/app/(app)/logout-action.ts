@@ -4,6 +4,7 @@ import { refreshBody } from '@apex/contracts';
 import { cookies } from 'next/headers';
 import { redirect, unstable_rethrow } from 'next/navigation';
 import { z } from 'zod';
+import { privateNoStore } from '@/lib/api/cache-policy';
 import { apiFetch } from '@/lib/api/server';
 import { clearedSessionCookies } from '@/lib/auth/session-cookies';
 import { REFRESH_COOKIE } from '@/lib/auth/tokens';
@@ -19,7 +20,12 @@ export async function logoutAction(): Promise<never> {
 
   if (body.success) {
     try {
-      await apiFetch('/auth/logout', { method: 'POST', body: body.data, schema: z.unknown() });
+      await apiFetch('/auth/logout', {
+        method: 'POST',
+        body: body.data,
+        schema: z.unknown(),
+        ...privateNoStore(),
+      });
     } catch (error) {
       unstable_rethrow(error);
       // Sem log do erro: ele não carrega o token, mas a sessão local acaba de qualquer jeito.
