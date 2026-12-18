@@ -6,28 +6,14 @@ import { PrismaTransactionManager } from '@/infra/database/prisma-transaction-ma
 import { CreateReservationUseCase } from '@/modules/reservations/domain/reservation/application/use-cases/create-reservation.use-case';
 import { PrismaReservationsRepository } from '@/modules/reservations/infra/database/repositories/prisma-reservations';
 import { RemoveSlotUseCase } from '@/modules/slots/domain/slot/application/use-cases/remove-slot.use-case';
-import type { Slot } from '@/modules/slots/domain/slot/enterprise/entities/slot';
 import { PrismaResourcesRepository } from '@/modules/slots/infra/database/repositories/prisma-resources';
 import { PrismaSlotReservationsCounter } from '@/modules/slots/infra/database/repositories/prisma-slot-reservations-counter';
-import { PrismaSlotsRepository } from '@/modules/slots/infra/database/repositories/prisma-slots';
 import { FakeCodeGenerator } from '@test/fakes/fake-code-generator';
 import { FakeDateProvider } from '@test/fakes/fake-date-provider';
 import { createTestApp } from './helpers/create-test-app';
+import { LatchedSlotsRepository, LockLatch, runWhileHoldingLock } from './helpers/lock-latch';
 import { resetDatabase } from './helpers/reset-database';
 import { seedResource, seedSlot, seedUser } from './helpers/seed';
-
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-
-/** Segura o lock por um tempo depois de carregar o slot, para forçar a interleavação. */
-class HoldingSlotsRepository extends PrismaSlotsRepository {
-  holdMs = 0;
-
-  override async findByIdForUpdate(id: string): Promise<Slot | null> {
-    const slot = await super.findByIdForUpdate(id);
-    if (this.holdMs > 0) await sleep(this.holdMs);
-    return slot;
-  }
-}
 
 describe('RemoveSlot x CreateReservation: corrida entre transações reais', () => {
   let app: INestApplication;
@@ -60,7 +46,7 @@ describe('RemoveSlot x CreateReservation: corrida entre transações reais', () 
     const dates = new FakeDateProvider();
 
     const build = (code: string) => {
-      const slots = new HoldingSlotsRepository(prisma, events);
+      const slots = new LatchedSlotsRepository(prisma, events);
       return {
         slots,
         create: new CreateReservationUseCase(
@@ -103,12 +89,14 @@ describe('RemoveSlot x CreateReservation: corrida entre transações reais', () 
 
   it('criação chega primeiro: a remoção espera, vê a reserva e é recusada', async () => {
     const { a, b } = makeActors();
-    a.slots.holdMs = 300;
+    const latch = (a.slots.latch = new LockLatch());
 
-    const creating = a.create.execute(createInput());
-    await sleep(100); // a já travou o slot e está segurando
-    const removing = b.remove.execute(removeInput());
-    const [created, removed] = await Promise.all([creating, removing]);
+    const [created, removed] = await runWhileHoldingLock(
+      prisma,
+      latch,
+      () => a.create.execute(createInput()),
+      () => b.remove.execute(removeInput()),
+    );
 
     expect(created.isRight()).toBe(true);
     expect(removed.isLeft()).toBe(true);
@@ -118,12 +106,14 @@ describe('RemoveSlot x CreateReservation: corrida entre transações reais', () 
 
   it('remoção chega primeiro: a criação espera, vê o slot removido e é recusada', async () => {
     const { a, b } = makeActors();
-    a.slots.holdMs = 300;
+    const latch = (a.slots.latch = new LockLatch());
 
-    const removing = a.remove.execute(removeInput());
-    await sleep(100);
-    const creating = b.create.execute(createInput());
-    const [removed, created] = await Promise.all([removing, creating]);
+    const [removed, created] = await runWhileHoldingLock(
+      prisma,
+      latch,
+      () => a.remove.execute(removeInput()),
+      () => b.create.execute(createInput()),
+    );
 
     expect(removed.isRight()).toBe(true);
     expect(created.isLeft()).toBe(true);

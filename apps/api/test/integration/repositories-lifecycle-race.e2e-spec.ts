@@ -7,25 +7,11 @@ import { CancelReservationUseCase } from '@/modules/reservations/domain/reservat
 import { CheckInReservationUseCase } from '@/modules/reservations/domain/reservation/application/use-cases/check-in-reservation.use-case';
 import { ConfirmReservationUseCase } from '@/modules/reservations/domain/reservation/application/use-cases/confirm-reservation.use-case';
 import { PrismaReservationsRepository } from '@/modules/reservations/infra/database/repositories/prisma-reservations';
-import type { Slot } from '@/modules/slots/domain/slot/enterprise/entities/slot';
-import { PrismaSlotsRepository } from '@/modules/slots/infra/database/repositories/prisma-slots';
 import { FakeDateProvider } from '@test/fakes/fake-date-provider';
 import { createTestApp } from './helpers/create-test-app';
+import { LatchedSlotsRepository, LockLatch, runWhileHoldingLock } from './helpers/lock-latch';
 import { resetDatabase } from './helpers/reset-database';
 import { seedReservation, seedResource, seedSlot, seedUser } from './helpers/seed';
-
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-
-/** Segura o lock do slot por um tempo depois de adquiri-lo, para forçar a interleavação. */
-class HoldingSlotsRepository extends PrismaSlotsRepository {
-  holdMs = 0;
-
-  override async findByIdForUpdate(id: string): Promise<Slot | null> {
-    const slot = await super.findByIdForUpdate(id);
-    if (this.holdMs > 0) await sleep(this.holdMs);
-    return slot;
-  }
-}
 
 describe('transições de ciclo de vida concorrentes (sem lost update)', () => {
   let app: INestApplication;
@@ -64,7 +50,7 @@ describe('transições de ciclo de vida concorrentes (sem lost update)', () => {
   /** Um conjunto de casos de uso por "requisição", cada um com o seu relógio. */
   function build(now: string) {
     const events = new DomainEvents();
-    const slots = new HoldingSlotsRepository(prisma, events);
+    const slots = new LatchedSlotsRepository(prisma, events);
     const reservations = new PrismaReservationsRepository(prisma, events);
     const tm = app.get(PrismaTransactionManager);
     const dates = new FakeDateProvider(new Date(now));
@@ -82,12 +68,14 @@ describe('transições de ciclo de vida concorrentes (sem lost update)', () => {
     await seed('PENDING');
     const holder = build('2030-01-01T00:00:00Z');
     const waiter = build('2030-01-01T00:00:00Z');
-    holder.slots.holdMs = 300;
+    const latch = (holder.slots.latch = new LockLatch());
 
-    const cancelling = holder.cancel.execute({ actor: actor(), reservationId, reason: null });
-    await sleep(100);
-    const confirming = waiter.confirm.execute({ actor: actor(), reservationId });
-    const [cancelled, confirmed] = await Promise.all([cancelling, confirming]);
+    const [cancelled, confirmed] = await runWhileHoldingLock(
+      prisma,
+      latch,
+      () => holder.cancel.execute({ actor: actor(), reservationId, reason: null }),
+      () => waiter.confirm.execute({ actor: actor(), reservationId }),
+    );
 
     expect(cancelled.isRight()).toBe(true);
     expect(confirmed.isLeft()).toBe(true);
@@ -102,12 +90,14 @@ describe('transições de ciclo de vida concorrentes (sem lost update)', () => {
     await seed('PENDING');
     const holder = build('2030-01-01T00:00:00Z');
     const waiter = build('2030-01-01T00:00:00Z');
-    holder.slots.holdMs = 300;
+    const latch = (holder.slots.latch = new LockLatch());
 
-    const confirming = holder.confirm.execute({ actor: actor(), reservationId });
-    await sleep(100);
-    const cancelling = waiter.cancel.execute({ actor: actor(), reservationId, reason: null });
-    const [confirmed, cancelled] = await Promise.all([confirming, cancelling]);
+    const [confirmed, cancelled] = await runWhileHoldingLock(
+      prisma,
+      latch,
+      () => holder.confirm.execute({ actor: actor(), reservationId }),
+      () => waiter.cancel.execute({ actor: actor(), reservationId, reason: null }),
+    );
 
     expect(confirmed.isRight()).toBe(true);
     expect(cancelled.isRight()).toBe(true);
@@ -122,12 +112,14 @@ describe('transições de ciclo de vida concorrentes (sem lost update)', () => {
     await seed('CONFIRMED');
     const holder = build('2030-01-15T09:00:00Z');
     const waiter = build('2030-01-15T05:00:00Z');
-    holder.slots.holdMs = 300;
+    const latch = (holder.slots.latch = new LockLatch());
 
-    const checkingIn = holder.checkIn.execute({ actor: actor(), reservationId });
-    await sleep(100);
-    const cancelling = waiter.cancel.execute({ actor: actor(), reservationId, reason: null });
-    const [checkedIn, cancelled] = await Promise.all([checkingIn, cancelling]);
+    const [checkedIn, cancelled] = await runWhileHoldingLock(
+      prisma,
+      latch,
+      () => holder.checkIn.execute({ actor: actor(), reservationId }),
+      () => waiter.cancel.execute({ actor: actor(), reservationId, reason: null }),
+    );
 
     expect(checkedIn.isRight()).toBe(true);
     expect(cancelled.isLeft()).toBe(true);
@@ -141,12 +133,14 @@ describe('transições de ciclo de vida concorrentes (sem lost update)', () => {
     await seed('CONFIRMED');
     const holder = build('2030-01-15T05:00:00Z');
     const waiter = build('2030-01-15T09:00:00Z');
-    holder.slots.holdMs = 300;
+    const latch = (holder.slots.latch = new LockLatch());
 
-    const cancelling = holder.cancel.execute({ actor: actor(), reservationId, reason: null });
-    await sleep(100);
-    const checkingIn = waiter.checkIn.execute({ actor: actor(), reservationId });
-    const [cancelled, checkedIn] = await Promise.all([cancelling, checkingIn]);
+    const [cancelled, checkedIn] = await runWhileHoldingLock(
+      prisma,
+      latch,
+      () => holder.cancel.execute({ actor: actor(), reservationId, reason: null }),
+      () => waiter.checkIn.execute({ actor: actor(), reservationId }),
+    );
 
     expect(cancelled.isRight()).toBe(true);
     expect(checkedIn.isLeft()).toBe(true);
