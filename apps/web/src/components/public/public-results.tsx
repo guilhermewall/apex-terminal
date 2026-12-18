@@ -29,7 +29,13 @@ const EMPTY = 'Nenhum recurso deste tipo no terminal.';
  */
 export function PublicResults({ availability, search, today, user }: Props) {
   const readOnly = user?.role === 'VIEWER';
-  const groupProps = { date: search.date, today, people: search.people, user };
+  const groupProps = {
+    date: search.date,
+    today,
+    period: search.period,
+    people: search.people,
+    user,
+  };
   const groups = availability?.groups ?? [];
 
   return (

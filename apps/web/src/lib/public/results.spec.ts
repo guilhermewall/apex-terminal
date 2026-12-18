@@ -74,8 +74,17 @@ describe('textos de dia e hora (São Paulo)', () => {
   });
 
   it('sem horário: "hoje" só quando o dia buscado é hoje', () => {
-    expect(noTimesText('2026-12-17', '2026-12-17')).toBe('Sem horários livres hoje.');
-    expect(noTimesText('2026-12-20', '2026-12-17')).toBe('Sem horários livres neste dia.');
+    expect(noTimesText('2026-12-17', '2026-12-17', 'any')).toBe('Sem horários livres hoje.');
+    expect(noTimesText('2026-12-20', '2026-12-17', 'any')).toBe('Sem horários livres neste dia.');
+  });
+
+  it('sem horário com período escolhido: fala do período, não do dia', () => {
+    expect(noTimesText('2026-12-17', '2026-12-17', 'morning')).toBe(
+      'Sem horários livres neste período.',
+    );
+    expect(noTimesText('2026-12-20', '2026-12-17', 'night')).toBe(
+      'Sem horários livres neste período.',
+    );
   });
 });
 

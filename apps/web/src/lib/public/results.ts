@@ -7,7 +7,7 @@ import {
   noonInSaoPaulo,
 } from '@/lib/format/datetime';
 import type { PublicResourceCard, ResourceGroup } from './availability';
-import type { PublicType } from './search';
+import type { DayPeriod, PublicType } from './search';
 
 /**
  * Textos e regras de apresentação dos resultados da Home (Home.dc.html:130-209 no desktop,
@@ -59,9 +59,11 @@ export function nextDayText(nextDay: NonNullable<PublicResourceCard['nextDay']>)
 
 /**
  * Recurso sem horário no dia buscado. O protótipo só mostra o dia de hoje ("Sem horários livres
- * hoje."); em outro dia, "hoje" seria falso.
+ * hoje."); em outro dia, "hoje" seria falso. Com um período escolhido, pode haver horário livre
+ * fora dele, então o texto fala do período.
  */
-export function noTimesText(date: LocalDate, today: LocalDate): string {
+export function noTimesText(date: LocalDate, today: LocalDate, period: DayPeriod): string {
+  if (period !== 'any') return 'Sem horários livres neste período.';
   return date === today ? 'Sem horários livres hoje.' : 'Sem horários livres neste dia.';
 }
 

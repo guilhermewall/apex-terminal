@@ -1,6 +1,7 @@
 import type { LocalDate } from '@apex/contracts';
 import type { SessionUser } from '@/lib/auth/session';
 import type { ResourceGroup as GroupData } from '@/lib/public/availability';
+import type { DayPeriod } from '@/lib/public/search';
 import { GROUP_DESCRIPTION, GROUP_TITLE, mobileGroupNote } from '@/lib/public/results';
 import { MobileServiceRow, PublicResourceCard } from './public-resource-card';
 
@@ -8,6 +9,7 @@ type GroupProps = {
   group: GroupData;
   date: LocalDate;
   today: LocalDate;
+  period: DayPeriod;
   people: number;
   user: SessionUser | null;
 };

@@ -7,6 +7,7 @@ import { Chip } from '@/components/ui/chip';
 import { cx } from '@/components/ui/cx';
 import type { SessionUser } from '@/lib/auth/session';
 import type { PublicResourceCard as CardData } from '@/lib/public/availability';
+import type { DayPeriod } from '@/lib/public/search';
 import { bookingHref } from '@/lib/public/booking-href';
 import {
   galleryHref,
@@ -22,6 +23,7 @@ type CardProps = {
   card: CardData;
   date: LocalDate;
   today: LocalDate;
+  period: DayPeriod;
   people: number;
 };
 
@@ -78,13 +80,16 @@ const CHIP: Record<ResultsLayout, string> = {
 /**
  * Horários do card. Cada um leva ao destino de reserva (`bookingHref`: login com `next` para o
  * visitante, Nova reserva para AGENT e ADMIN); para VIEWER (`null`) vira texto. A área de toque
- * cresce na vertical até 44px por um pseudo-elemento, sem mudar o desenho.
+ * cresce 10px em cima e embaixo por um pseudo-elemento, sem mudar o desenho: o chip tem 25px no
+ * celular (medido com a Geist) e cerca de 27px no desktop (14px com 5px de respiro), então o
+ * alvo fica com 45px e uns 47px.
  */
 function Times({
   card,
   layout,
   date,
   today,
+  period,
   people,
   user,
 }: CardProps & { layout: ResultsLayout; user: SessionUser | null }) {
@@ -93,7 +98,7 @@ function Times({
   const label = cx('text-[13px] text-ink-secondary', desktop && 'mr-0.5');
 
   if (times.length === 0) {
-    const empty = noTimesText(date, today);
+    const empty = noTimesText(date, today, period);
     return (
       <div className={cx('flex flex-wrap items-center', desktop ? 'gap-1.5' : 'gap-[5px]')}>
         {desktop ? (
@@ -123,7 +128,7 @@ function Times({
             aria-label={`Reservar ${resource.name} às ${time}`}
             className={cx(
               chip,
-              "relative z-10 no-underline before:absolute before:inset-x-0 before:-inset-y-2 before:content-['']",
+              "relative z-10 no-underline before:absolute before:inset-x-0 before:-inset-y-2.5 before:content-['']",
             )}
           >
             {time}
@@ -213,7 +218,7 @@ export function PublicResourceCard({
  * 52px e o resumo ("5 horários, a partir de 15:30"), sem os horários; a linha inteira leva à
  * galeria, onde se escolhe o horário. Sem horário no dia: o próximo, em vermelho.
  */
-export function MobileServiceRow({ card, date, today, people }: CardProps) {
+export function MobileServiceRow({ card, date, today, period, people }: CardProps) {
   const { resource, times, nextDay } = card;
   const summary = serviceSummary(times);
   return (
@@ -229,7 +234,7 @@ export function MobileServiceRow({ card, date, today, people }: CardProps) {
           {resource.name}
         </Link>
         <span className={cx('text-[13px]', summary ? 'text-ink-secondary' : 'text-error')}>
-          {summary ?? (nextDay ? nextDayText(nextDay) : noTimesText(date, today))}
+          {summary ?? (nextDay ? nextDayText(nextDay) : noTimesText(date, today, period))}
         </span>
       </span>
     </article>

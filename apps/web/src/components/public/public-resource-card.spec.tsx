@@ -49,7 +49,12 @@ const fuel = (over: Partial<CardData> = {}): CardData => ({
 
 const AGENT: SessionUser = { userId: 'u1', role: 'AGENT', name: 'Marina' };
 const VIEWER: SessionUser = { userId: 'u2', role: 'VIEWER', name: 'Lia' };
-const base = { date: '2026-12-17' as const, today: '2026-12-17' as const, people: 2 };
+const base = {
+  date: '2026-12-17' as const,
+  today: '2026-12-17' as const,
+  period: 'any' as const,
+  people: 2,
+};
 
 describe.each(['desktop', 'mobile'] as const)('PublicResourceCard (%s)', (layout) => {
   it('nome leva à galeria com o dia e as pessoas; o link cobre o card (foto inclusa)', () => {
@@ -167,6 +172,20 @@ describe('PublicResourceCard: sem horário no dia', () => {
     expect(screen.getByText('Sem horários livres neste dia.')).toBeInTheDocument();
   });
 
+  it('com período escolhido: "Sem horários livres neste período." e o próximo', () => {
+    render(
+      <PublicResourceCard
+        layout="desktop"
+        card={empty({ date: '2026-12-18', time: '09:00' })}
+        user={null}
+        {...base}
+        period="morning"
+      />,
+    );
+    expect(screen.getByText('Sem horários livres neste período.')).toHaveClass('text-error');
+    expect(screen.getByText('Próximo: 18 dez, 09:00')).toBeInTheDocument();
+  });
+
   it('celular: só o próximo, em vermelho (MobileHome.dc.html:74)', () => {
     render(
       <PublicResourceCard
@@ -207,5 +226,22 @@ describe('MobileServiceRow (MobileHome.dc.html:108-112)', () => {
     unmount();
     render(<MobileServiceRow card={fuel({ times: [], nextDay: null })} {...base} />);
     expect(screen.getByText('Sem horários livres hoje.')).toHaveClass('text-error');
+  });
+});
+
+describe('área de toque dos horários (≥ 44px sem mudar o desenho)', () => {
+  // Altura do chip: 25px medidos no build de produção com a Geist no celular (13px, py 4); no
+  // desktop, 14px com py 5 dá ~27px. O pseudo-elemento soma 10px em cima e 10px embaixo (inset-y −2.5).
+  const CHIP_HEIGHT = { mobile: 25, desktop: 27 } as const;
+  const SPACING_PX = 4;
+
+  it.each(['desktop', 'mobile'] as const)('%s: chip + 2 × recuo ≥ 44px', (layout) => {
+    render(<PublicResourceCard layout={layout} card={aurora()} user={null} {...base} />);
+    const time = screen.getByRole('link', { name: 'Reservar Sala VIP Aurora às 13:00' });
+    const inset = [...time.classList]
+      .map((c) => /^before:-inset-y-(\d+(?:\.\d+)?)$/.exec(c)?.[1])
+      .find(Boolean);
+    expect(inset).toBeDefined();
+    expect(CHIP_HEIGHT[layout] + 2 * Number(inset) * SPACING_PX).toBeGreaterThanOrEqual(44);
   });
 });

@@ -41,7 +41,10 @@ const PLACEHOLDER: Record<ResourcePhotoVariant, string> = {
   strip: 'items-center justify-center pb-10 text-sm md:items-start md:pt-[72px] md:pb-0',
   thumb: 'items-center justify-center p-1.5 text-center text-[11px]',
   hero: 'items-center justify-center pb-12 text-sm',
-  backdrop: 'items-center justify-center px-6 text-center text-[13px] md:px-0 md:text-sm',
+  // Celular: no alto, logo abaixo do cabeçalho (68px + 16px), para nunca encostar no título, que
+  // cresce para cima a partir de 140px do fim e pode ter 3 ou 4 linhas. Desktop: centrado.
+  backdrop:
+    'items-start justify-center px-6 pt-[84px] text-center text-[13px] md:items-center md:px-0 md:pt-0 md:text-sm',
 };
 
 /** Placeholder claro (#DCE5F3) nos cards; escuro (#1B3A6E) na foto cheia sob o véu navy. */

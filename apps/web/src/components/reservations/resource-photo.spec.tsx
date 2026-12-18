@@ -96,6 +96,21 @@ describe('ResourcePhoto', () => {
     expect(slot).toHaveClass('text-[13px]', 'md:text-sm', 'px-6', 'text-center');
   });
 
+  it('fundo da Home no celular: legenda no alto, sob o cabeçalho, longe do título (desktop igual)', () => {
+    render(
+      <ResourcePhoto
+        variant="backdrop"
+        photo={{ src: null, alt: 'Pátio', caption: 'Terminal E — pátio ao entardecer' }}
+      />,
+    );
+    const slot = document.querySelector('[data-picture-slot]') as HTMLElement;
+    // Celular: cabeçalho de 68px (py-3 + 44px) + 16px → a legenda (≈16px) termina perto de 100px;
+    // o texto da faixa (fim a 140px de 540px) nunca sobe acima de ~180px, nem a 320px de largura.
+    expect(slot).toHaveClass('items-start', 'pt-[84px]', 'justify-center');
+    // Desktop: centrado como antes (Home.dc.html:53).
+    expect(slot).toHaveClass('md:items-center', 'md:pt-0', 'md:px-0');
+  });
+
   it('fundo da Home com foto: imagem cheia, em prioridade', () => {
     render(
       <ResourcePhoto
