@@ -99,6 +99,44 @@ describe('DayPicker', () => {
     fireEvent.change(screen.getByLabelText('Data'), { target: { value: '' } });
     expect(replace).toHaveBeenCalledWith('/reservations', { scroll: false });
   });
+  it('digitar no campo não navega a cada tecla; Enter confirma a data completa', () => {
+    render(<DayPicker date="2026-12-24" prevHref="/a" nextHref="/b" />);
+    const input = screen.getByLabelText('Data');
+    // Editar o dia pelo teclado: depois do "2" o navegador já entrega uma data válida (02/12),
+    // que não é a que a pessoa quer.
+    fireEvent.keyDown(input, { key: '2' });
+    fireEvent.change(input, { target: { value: '2026-12-02' } });
+    expect(replace).not.toHaveBeenCalled();
+
+    fireEvent.keyDown(input, { key: '8' });
+    fireEvent.change(input, { target: { value: '2026-12-28' } });
+    expect(replace).not.toHaveBeenCalled();
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(replace).toHaveBeenCalledTimes(1);
+    expect(replace).toHaveBeenCalledWith('/reservations?date=2026-12-28', { scroll: false });
+  });
+
+  it('depois de digitar, sair do campo confirma; campo vazio volta para o dia atual sem navegar', () => {
+    render(<DayPicker date="2026-12-24" prevHref="/a" nextHref="/b" />);
+    const input = screen.getByLabelText('Data');
+    fireEvent.keyDown(input, { key: '3' });
+    fireEvent.change(input, { target: { value: '2026-12-30' } });
+    fireEvent.blur(input);
+    expect(replace).toHaveBeenCalledWith('/reservations?date=2026-12-30', { scroll: false });
+
+    replace.mockReset();
+    fireEvent.keyDown(input, { key: 'Backspace' });
+    fireEvent.change(input, { target: { value: '' } });
+    fireEvent.blur(input);
+    expect(replace).not.toHaveBeenCalled();
+    expect(input).toHaveValue('2026-12-24');
+  });
+
+  it('data fora de um intervalo plausível não navega', () => {
+    render(<DayPicker date="2026-12-24" prevHref="/a" nextHref="/b" />);
+    fireEvent.change(screen.getByLabelText('Data'), { target: { value: '0002-12-24' } });
+    expect(replace).not.toHaveBeenCalled();
+  });
 });
 
 describe('WeekStrip', () => {

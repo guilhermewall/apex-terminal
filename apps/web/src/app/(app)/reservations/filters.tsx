@@ -3,6 +3,7 @@
 import { localDate, type LocalDate, type ReservationStatus } from '@apex/contracts';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useRef, useState } from 'react';
 import { STATUS_DOT_CLASS } from '@/components/reservations/status-badge';
 import { cx } from '@/components/ui/cx';
 import { type ListPatch, patchListSearch } from '@/lib/reservations/list-query';
@@ -23,7 +24,7 @@ function useListNavigation() {
   };
 }
 
-type StatusCounts = Record<ReservationStatus | 'ALL', number>;
+type StatusCounts = Partial<Record<ReservationStatus | 'ALL', number>>;
 
 const TABS: Array<ReservationStatus | 'ALL'> = [
   'ALL',
@@ -139,6 +140,25 @@ export function DayPicker({
   nextHref: string;
 }) {
   const navigate = useListNavigation();
+  // Rascunho do campo: pelo teclado o navegador entrega uma data válida a cada segmento digitado
+  // (digitar "28" passa por 02/12), então teclado só navega no Enter ou ao sair do campo. Uma
+  // escolha no calendário nativo (change sem tecla antes) navega na hora.
+  const [draft, setDraft] = useState<string>(date);
+  const [shown, setShown] = useState(date);
+  if (shown !== date) {
+    setShown(date);
+    setDraft(date);
+  }
+  const typing = useRef(false);
+  const commit = (value: string, fromPicker = false) => {
+    typing.current = false;
+    if (value === date) return;
+    // "Limpar" do calendário nativo volta para hoje; apagar pelo teclado só desfaz a edição.
+    if (value === '') {
+      if (fromPicker) navigate({ date: null });
+      else setDraft(date);
+    } else if (localDate.safeParse(value).success) navigate({ date: value });
+  };
   return (
     <div className="flex items-center gap-1 rounded-[14px] border border-white/14 bg-white/8 p-1">
       <Link href={prevHref} aria-label="Dia anterior" scroll={false} className={ARROW}>
@@ -150,11 +170,23 @@ export function DayPicker({
       <input
         id="list-day"
         type="date"
-        value={date}
+        value={draft}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') {
+            event.preventDefault();
+            commit(event.currentTarget.value);
+          } else if (event.key !== 'Tab' && event.key !== 'Escape') typing.current = true;
+        }}
+        onPointerDown={() => {
+          typing.current = false;
+        }}
         onChange={(event) => {
           const value = event.target.value;
-          if (value === '') navigate({ date: null });
-          else if (localDate.safeParse(value).success) navigate({ date: value });
+          setDraft(value);
+          if (!typing.current) commit(value, true);
+        }}
+        onBlur={(event) => {
+          if (typing.current) commit(event.currentTarget.value);
         }}
         className="h-10 rounded-input border-0 bg-transparent px-2.5 text-[15px] text-white [color-scheme:dark]"
       />
