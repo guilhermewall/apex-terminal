@@ -1,8 +1,9 @@
 import { occupiesSlot } from '@apex/contracts';
 import { saoPauloDayRange } from '@/core/time/sao-paulo-day';
 import {
-  type FreeSlotsQuery,
+  type ListSlotsByDayQuery,
   SlotAvailabilityReader,
+  type SlotWithAvailability,
 } from '@/modules/slots/domain/slot/application/repositories/slot-availability.reader';
 import { compareNamesPtBr } from '@/modules/slots/domain/slot/enterprise/services/compare-resources';
 import type { InMemoryReservationsRepository } from './in-memory-reservations.repository';
@@ -19,21 +20,22 @@ export class InMemorySlotAvailabilityReader extends SlotAvailabilityReader {
     super();
   }
 
-  async listFree(query: FreeSlotsQuery) {
-    const { start, end } = saoPauloDayRange(query.date);
-    const [slots, reservations] = await Promise.all([
-      slotsSnapshot(this.slots),
-      reservationsSnapshot(this.reservations),
-    ]);
-    const occupied = new Set(
-      reservations.filter((r) => occupiesSlot(r.status)).map((r) => r.slotId),
-    );
+  private async occupiedSlotIds(): Promise<Set<string>> {
+    const reservations = await reservationsSnapshot(this.reservations);
+    return new Set(reservations.filter((r) => occupiesSlot(r.status)).map((r) => r.slotId));
+  }
 
-    const items = [];
+  async listByDay(query: ListSlotsByDayQuery): Promise<SlotWithAvailability[]> {
+    const { start, end } = saoPauloDayRange(query.date);
+    const slots = await slotsSnapshot(this.slots);
+    const occupied = await this.occupiedSlotIds();
+
+    const items: SlotWithAvailability[] = [];
     for (const slot of slots) {
       const startsAt = slot.window.startsAt;
-      if (slot.isRemoved || occupied.has(slot.id.toString())) continue;
-      if (startsAt <= query.now) continue;
+      const available = !occupied.has(slot.id.toString());
+      if (slot.isRemoved || startsAt <= query.now) continue;
+      if (!available && query.availability === 'free') continue;
       if (startsAt < start || startsAt >= end) continue;
 
       const resource = await this.resources.findById(slot.resourceId.toString());
@@ -47,7 +49,7 @@ export class InMemorySlotAvailabilityReader extends SlotAvailabilityReader {
       ) {
         continue;
       }
-      items.push({ slot, resource });
+      items.push({ slot, resource, available });
     }
 
     return items.sort(
@@ -55,5 +57,16 @@ export class InMemorySlotAvailabilityReader extends SlotAvailabilityReader {
         a.slot.window.startsAt.getTime() - b.slot.window.startsAt.getTime() ||
         compareNamesPtBr(a.resource.name, b.resource.name),
     );
+  }
+
+  async findById(id: string, now: Date): Promise<SlotWithAvailability | null> {
+    const slots = await slotsSnapshot(this.slots);
+    const slot = slots.find((s) => s.id.toString() === id);
+    if (!slot || slot.isRemoved) return null;
+    const resource = await this.resources.findById(slot.resourceId.toString());
+    if (!resource) return null;
+    const occupied = await this.occupiedSlotIds();
+    const available = slot.window.startsAt > now && !occupied.has(id);
+    return { slot, resource, available };
   }
 }

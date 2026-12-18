@@ -133,4 +133,74 @@ describe('ListAvailableSlotsUseCase', () => {
 
     expect(result.value).toMatchObject({ items: [{ resource: { slug: 'gate' } }] });
   });
+
+  describe('availability', () => {
+    it('padrão "free": todos os itens vêm com available true', async () => {
+      const { w, useCase } = setup();
+      const r = w.addResource();
+      const free = w.addSlot(r.id, '2026-12-18T13:00:00Z', '2026-12-18T14:00:00Z');
+      const taken = w.addSlot(r.id, '2026-12-18T15:00:00Z', '2026-12-18T16:00:00Z');
+      w.addReservation(taken.id, { status: 'CONFIRMED' });
+
+      const result = await useCase.execute({ date: '2026-12-18' });
+
+      expect(result.value).toMatchObject({
+        items: [{ slot: { id: free.id }, available: true }],
+      });
+    });
+
+    it('"all" inclui os ocupados (available false) na ordem por início', async () => {
+      const { w, useCase } = setup();
+      const r = w.addResource();
+      const taken = w.addSlot(r.id, '2026-12-18T13:00:00Z', '2026-12-18T14:00:00Z');
+      const free = w.addSlot(r.id, '2026-12-18T15:00:00Z', '2026-12-18T16:00:00Z');
+      w.addReservation(taken.id, { status: 'CHECKED_IN' });
+
+      const result = await useCase.execute({ date: '2026-12-18', availability: 'all' });
+
+      const items = (
+        result.value as { items: { slot: { id: { toString(): string } }; available: boolean }[] }
+      ).items;
+      expect(items.map((i) => [i.slot.id.toString(), i.available])).toEqual([
+        [taken.id.toString(), false],
+        [free.id.toString(), true],
+      ]);
+    });
+
+    it('"all" continua excluindo removidos e já iniciados', async () => {
+      const { w, useCase } = setup();
+      const r = w.addResource();
+      w.addSlot(r.id, '2026-12-17T11:00:00Z', '2026-12-17T13:00:00Z'); // começou (agora 12:00)
+      w.addSlot(r.id, '2026-12-17T20:00:00Z', '2026-12-17T21:00:00Z', {
+        deletedAt: new Date('2026-12-17T10:00:00Z'),
+      });
+      const future = w.addSlot(r.id, '2026-12-17T22:00:00Z', '2026-12-17T23:00:00Z');
+
+      const result = await useCase.execute({ date: '2026-12-17', availability: 'all' });
+
+      expect(await ids(result)).toEqual([future.id.toString()]);
+    });
+
+    it('"all" respeita os filtros de tipo e de capacidade', async () => {
+      const { w, useCase } = setup();
+      const small = w.addResource({
+        slug: 'lounge',
+        name: 'Lounge',
+        type: 'VIP_LOUNGE',
+        capacity: 2,
+      });
+      const big = w.addResource({ slug: 'gate', name: 'Portão', type: 'GATE', capacity: 10 });
+      w.addSlot(small.id, '2026-12-18T13:00:00Z', '2026-12-18T14:00:00Z');
+      const bigSlot = w.addSlot(big.id, '2026-12-18T13:00:00Z', '2026-12-18T14:00:00Z');
+      w.addReservation(bigSlot.id, { status: 'CONFIRMED' });
+
+      const result = await useCase.execute({
+        date: '2026-12-18',
+        availability: 'all',
+        partySize: 5,
+      });
+
+      expect(await ids(result)).toEqual([bigSlot.id.toString()]);
+    });
+  });
 });

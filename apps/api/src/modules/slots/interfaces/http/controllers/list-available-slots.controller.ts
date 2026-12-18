@@ -21,6 +21,6 @@ export class ListAvailableSlotsController {
   @ApiDomainErrors(ErrorCode.VALIDATION_ERROR)
   async handle(@Query(new ZodValidationPipe(listSlotsQuery)) query: ListSlotsQuery) {
     const { items } = unwrap(await this.listAvailableSlots.execute(query));
-    return items.map(({ slot }) => SlotPresenter.toHTTP(slot));
+    return items.map(({ slot, available }) => SlotPresenter.toAvailabilityHTTP(slot, available));
   }
 }

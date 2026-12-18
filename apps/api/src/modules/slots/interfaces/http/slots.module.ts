@@ -8,6 +8,7 @@ import { SlotBoardReader } from '@/modules/slots/domain/slot/application/reposit
 import { SlotReservationsCounter } from '@/modules/slots/domain/slot/application/repositories/slot-reservations-counter';
 import { SlotsRepository } from '@/modules/slots/domain/slot/application/repositories/slots.repository';
 import { CreateSlotUseCase } from '@/modules/slots/domain/slot/application/use-cases/create-slot.use-case';
+import { GetPublicSlotUseCase } from '@/modules/slots/domain/slot/application/use-cases/get-public-slot.use-case';
 import { GetResourceUseCase } from '@/modules/slots/domain/slot/application/use-cases/get-resource.use-case';
 import { GetSlotBoardUseCase } from '@/modules/slots/domain/slot/application/use-cases/get-slot-board.use-case';
 import { ListAvailableSlotsUseCase } from '@/modules/slots/domain/slot/application/use-cases/list-available-slots.use-case';
@@ -19,6 +20,7 @@ import { PrismaSlotBoardReader } from '@/modules/slots/infra/database/repositori
 import { PrismaSlotReservationsCounter } from '@/modules/slots/infra/database/repositories/prisma-slot-reservations-counter';
 import { PrismaSlotsRepository } from '@/modules/slots/infra/database/repositories/prisma-slots';
 import { CreateSlotController } from './controllers/create-slot.controller';
+import { GetPublicSlotController } from './controllers/get-public-slot.controller';
 import { GetResourceController } from './controllers/get-resource.controller';
 import { GetSlotBoardController } from './controllers/get-slot-board.controller';
 import { ListAvailableSlotsController } from './controllers/list-available-slots.controller';
@@ -35,6 +37,7 @@ import { RemoveSlotController } from './controllers/remove-slot.controller';
     GetResourceController,
     ListAvailableSlotsController,
     GetSlotBoardController,
+    GetPublicSlotController,
     CreateSlotController,
     RemoveSlotController,
   ],
@@ -59,6 +62,12 @@ import { RemoveSlotController } from './controllers/remove-slot.controller';
       inject: [SlotAvailabilityReader, DateProvider],
       useFactory: (availability: SlotAvailabilityReader, dates: DateProvider) =>
         new ListAvailableSlotsUseCase(availability, dates),
+    },
+    {
+      provide: GetPublicSlotUseCase,
+      inject: [SlotAvailabilityReader, DateProvider],
+      useFactory: (availability: SlotAvailabilityReader, dates: DateProvider) =>
+        new GetPublicSlotUseCase(availability, dates),
     },
     {
       provide: GetSlotBoardUseCase,

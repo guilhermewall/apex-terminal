@@ -3,7 +3,9 @@ import {
   meResponse,
   resourceResponse,
   slotBoardResponse,
+  publicSlotResponse,
   slotResponse,
+  slotSummary,
 } from '@apex/contracts';
 import type { INestApplication } from '@nestjs/common';
 import type { Resource, User } from '@prisma/client';
@@ -150,6 +152,15 @@ describe('auth', () => {
     expect(sibling.body.code).toBe('INVALID_REFRESH_TOKEN');
   });
 
+  it('refreshToken de 257 caracteres dá 422 em /auth/refresh e /auth/logout', async () => {
+    const tooLong = 'a'.repeat(257);
+    for (const path of ['/auth/refresh', '/auth/logout']) {
+      const res = await http().post(path).send({ refreshToken: tooLong });
+      expect(res.status, path).toBe(422);
+      expect(res.body.code, path).toBe('VALIDATION_ERROR');
+    }
+  });
+
   it('refresh com token desconhecido ou corpo vazio: 401 e 422', async () => {
     const unknown = await http().post('/auth/refresh').send({ refreshToken: 'nao-existe' });
     expect(unknown.status).toBe(401);
@@ -232,7 +243,7 @@ describe('logout (público, credencial é o refresh token)', () => {
   });
 
   it('logout é idempotente: token inexistente ou lixo dá 200; corpo vazio dá 422', async () => {
-    for (const refreshToken of ['nunca-emitido', 'x'.repeat(500)]) {
+    for (const refreshToken of ['nunca-emitido', 'x'.repeat(256)]) {
       const res = await api().post('/auth/logout').send({ refreshToken });
       expect(res.status).toBe(200);
     }
@@ -502,8 +513,39 @@ describe('slots', () => {
         resourceId: resource.id,
         startsAt: at(13),
         endsAt: at(14),
+        available: true,
       });
+      expect(res.body.every((s: { available: boolean }) => s.available)).toBe(true);
       expect(JSON.stringify(res.body)).not.toMatch(/passenger|reservation|status/i);
+    });
+
+    it('availability=all inclui os já ocupados com available false, só com as chaves do slot', async () => {
+      const free = await seedSlot(prisma, resource.id, admin.id, at(13), at(14));
+      const taken = await seedSlot(prisma, resource.id, admin.id, at(15), at(16));
+      const pendingOnly = await seedSlot(prisma, resource.id, admin.id, at(17), at(18));
+      await seedSlot(prisma, resource.id, admin.id, at(19), at(20), new Date());
+      await seedReservation(prisma, taken.id, agent.id, { status: 'CONFIRMED' });
+      await seedReservation(prisma, pendingOnly.id, agent.id, { status: 'PENDING' });
+
+      const res = await http().get(`/slots?date=${DAY}&availability=all`);
+
+      expect(res.status).toBe(200);
+      expect(res.body.map((s: { id: string; available: boolean }) => [s.id, s.available])).toEqual([
+        [free.id, true],
+        [taken.id, false],
+        [pendingOnly.id, true],
+      ]);
+      for (const item of res.body) {
+        expect(keys(item)).toEqual(['available', 'endsAt', 'id', 'resourceId', 'startsAt']);
+        expect(slotResponse.safeParse(item).success).toBe(true);
+      }
+      expect(JSON.stringify(res.body)).not.toMatch(/passenger|reservation|status/i);
+    });
+
+    it('availability inválido dá 422 VALIDATION_ERROR', async () => {
+      const res = await http().get(`/slots?date=${DAY}&availability=busy`);
+      expect(res.status).toBe(422);
+      expect(res.body.code).toBe('VALIDATION_ERROR');
     });
 
     it('é público, também com Authorization inválido', async () => {
@@ -541,6 +583,76 @@ describe('slots', () => {
         expect(res.status, query).toBe(422);
         expect(res.body.code, query).toBe('VALIDATION_ERROR');
       }
+    });
+  });
+
+  describe('GET /slots/:id', () => {
+    it('é público: 200 com o slot, o recurso e available, sem dado de reserva', async () => {
+      const slot = await seedSlot(prisma, resource.id, admin.id, at(13), at(14));
+
+      const res = await http().get(`/slots/${slot.id}`);
+
+      expect(res.status).toBe(200);
+      expect(publicSlotResponse.safeParse(res.body).success).toBe(true);
+      expect(keys(res.body)).toEqual(keys(publicSlotResponse.shape));
+      expect(res.body).toMatchObject({
+        id: slot.id,
+        resourceId: resource.id,
+        startsAt: at(13),
+        endsAt: at(14),
+        available: true,
+        resource: { id: resource.id, slug: 'sala-vip-1', name: 'Sala VIP 1' },
+      });
+      expect(JSON.stringify(res.body)).not.toMatch(/passenger|reservation|status/i);
+    });
+
+    it('com ocupante: available false; com Authorization inválido continua público', async () => {
+      const taken = await seedSlot(prisma, resource.id, admin.id, at(13), at(14));
+      await seedReservation(prisma, taken.id, agent.id, { status: 'CONFIRMED' });
+
+      const res = await http()
+        .get(`/slots/${taken.id}`)
+        .set('Authorization', 'Bearer lixo.total.aqui');
+
+      expect(res.status).toBe(200);
+      expect(res.body.available).toBe(false);
+      expect(keys(res.body)).toEqual(keys(publicSlotResponse.shape));
+    });
+
+    it('slot que já começou é devolvido com available false', async () => {
+      const started = await seedSlot(
+        prisma,
+        resource.id,
+        admin.id,
+        '2020-01-01T10:00:00.000Z',
+        '2020-01-01T11:00:00.000Z',
+      );
+
+      const res = await http().get(`/slots/${started.id}`);
+
+      expect(res.status).toBe(200);
+      expect(res.body.available).toBe(false);
+    });
+
+    it('removido ou inexistente: 404 SLOT_NOT_FOUND', async () => {
+      const removed = await seedSlot(prisma, resource.id, admin.id, at(13), at(14), new Date());
+      for (const id of [removed.id, '0b7e5c34-6f3c-4a43-9f75-2f1d5b7b7c11']) {
+        const res = await http().get(`/slots/${id}`);
+        expect(res.status, id).toBe(404);
+        expect(res.body.code, id).toBe('SLOT_NOT_FOUND');
+      }
+    });
+
+    it('id que não é UUID dá 404 SLOT_NOT_FOUND, nunca 500', async () => {
+      for (const id of ['nao-e-uuid', '123', 'x'.repeat(100)]) {
+        const res = await http().get(`/slots/${id}`);
+        expect(res.status, id).toBe(404);
+        expect(res.body.code, id).toBe('SLOT_NOT_FOUND');
+      }
+    });
+
+    it('GET /slots/board continua roteando para o painel (não vira :id)', async () => {
+      expect((await http().get(`/slots/board?date=${DAY}`)).status).toBe(401);
     });
   });
 
@@ -630,8 +742,8 @@ describe('slots', () => {
         .send({ resourceId: resource.id, startsAt: at(13), endsAt: at(14) });
 
       expect(res.status).toBe(201);
-      expect(slotResponse.safeParse(res.body).success).toBe(true);
-      expect(keys(res.body)).toEqual(keys(slotResponse.shape));
+      expect(slotSummary.safeParse(res.body).success).toBe(true);
+      expect(keys(res.body)).toEqual(keys(slotSummary.shape));
       expect(res.body).toMatchObject({ resourceId: resource.id, startsAt: at(13), endsAt: at(14) });
 
       const listed = await http().get(`/slots?date=${DAY}`);
@@ -844,7 +956,13 @@ describe('Swagger', () => {
         .filter((p) => p.in === 'query')
         .map((p) => p.name)
         .sort();
-    expect(queryNames('/slots')).toEqual(['date', 'partySize', 'resourceId', 'resourceType']);
+    expect(queryNames('/slots')).toEqual([
+      'availability',
+      'date',
+      'partySize',
+      'resourceId',
+      'resourceType',
+    ]);
     expect(queryNames('/slots/board')).toEqual(['date']);
 
     // Schemas de resposta registrados.
@@ -858,6 +976,7 @@ describe('Swagger', () => {
       ['/resources/{id}', 'get', '200'],
       ['/slots', 'get', '200'],
       ['/slots/board', 'get', '200'],
+      ['/slots/{id}', 'get', '200'],
       ['/slots', 'post', '201'],
     ] as const) {
       expect(responseSchema(path, method, status), `${method} ${path} ${status}`).toBeDefined();
