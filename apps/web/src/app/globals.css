@@ -13,6 +13,7 @@
   --color-tint: #eaf0fa; /* seleção, item ativo, chips de comodidade e de horário livre */
   --color-lightbox: #0a1428;
   --color-link-light: #c7d3e8; /* links e "terminal" do logo sobre navy */
+  --color-on-navy-muted: #d5deee; /* texto e links secundários sobre a foto do login */
 
   /* Superfícies e bordas */
   --color-canvas: #f4f6fa;
@@ -34,6 +35,9 @@
   /* Placeholder de foto */
   --color-photo-placeholder: #dce5f3;
   --color-photo-placeholder-text: #3b5a8f;
+  /* Placeholder da foto cheia do login (saguão), por trás do véu navy */
+  --color-photo-placeholder-dark: #1b3a6e;
+  --color-photo-placeholder-dark-text: #9db2d6;
 
   /* Status: fundo / texto / ponto */
   --color-status-pending-bg: #fff3dc;
@@ -91,6 +95,7 @@
   /* Sombras: só em elementos flutuantes (cartão de embarque, modais) */
   --shadow-floating: 0 12px 40px rgb(10 42 94 / 0.14);
   --shadow-floating-strong: 0 24px 60px rgb(6 26 61 / 0.35); /* diálogo e card do login */
+  --shadow-login-card-sm: 0 16px 40px rgb(6 26 61 / 0.22); /* card do login no celular */
   --shadow-chip: 0 2px 8px rgb(6 26 61 / 0.14); /* chip de capacidade sobre a foto */
   --shadow-selected-ring: 0 0 0 2px #fff, 0 0 0 4px #c9a56a;
   /* TicketCard (v3.3): drop-shadow segue o recorte do picote */
@@ -245,6 +250,25 @@
       bottom / 100% 51% no-repeat;
   -webkit-mask: var(--tk-mask);
   mask: var(--tk-mask);
+}
+
+/* Véu navy sobre a foto do login: horizontal no desktop (Main.dc.html), vertical no celular
+   (MobileLogin.dc.html). Em sRGB, como no protótipo (o bg-linear do Tailwind interpola em oklab). */
+@utility login-veil {
+  background: linear-gradient(
+    90deg,
+    rgb(6 26 61 / 0.9) 0%,
+    rgb(6 26 61 / 0.55) 50%,
+    rgb(6 26 61 / 0.25) 100%
+  );
+}
+@utility login-veil-mobile {
+  background: linear-gradient(
+    180deg,
+    rgb(6 26 61 / 0.7) 0%,
+    rgb(6 26 61 / 0.35) 45%,
+    rgb(6 26 61 / 0.9) 100%
+  );
 }
 
 /* O drop-shadow-* do Tailwind aceita uma sombra só; o contorno precisa de duas. */

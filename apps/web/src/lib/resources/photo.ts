@@ -9,7 +9,7 @@ import type {
 } from '@/components/reservations/resource-photo';
 
 /** O arquivo existe dentro de public/? Caminhos fora dele (../, absolutos, URLs) contam como não. */
-function existsInPublic(publicDir: string, urlPath: string): boolean {
+export function existsInPublic(publicDir: string, urlPath: string): boolean {
   if (!urlPath.startsWith('/') || urlPath.startsWith('//')) return false;
   const root = resolve(publicDir);
   const file = resolve(join(root, urlPath));

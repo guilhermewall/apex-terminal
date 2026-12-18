@@ -42,7 +42,7 @@ export function Field({
 
   return (
     <div className={cx('flex flex-col gap-1.5', className)}>
-      <label htmlFor={controlId} className="text-sm font-medium text-ink">
+      <label htmlFor={controlId} className="text-sm/[normal] font-medium text-ink">
         {label}
         {optional && (
           <>

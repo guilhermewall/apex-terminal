@@ -11,10 +11,10 @@ import { cx } from './cx';
 export type ControlSize = 'md' | 'lg';
 
 const BASE =
-  'w-full border border-border-input bg-surface text-ink placeholder:text-ink-secondary aria-[invalid=true]:border-error-border disabled:cursor-not-allowed disabled:bg-canvas disabled:text-ink-disabled';
+  'w-full border border-border-input text-ink placeholder:text-ink-secondary aria-[invalid=true]:border-error-border disabled:cursor-not-allowed disabled:bg-canvas disabled:text-ink-disabled';
 
 const CONTROL: Record<ControlSize, string> = {
-  md: 'h-[50px] rounded-input-mobile px-3.5 text-base md:h-[46px] md:rounded-input md:px-3 md:text-[15px]',
+  md: 'bg-surface h-[50px] rounded-input-mobile px-3.5 text-base md:h-[46px] md:rounded-input md:px-3 md:text-[15px]',
   lg: 'h-[50px] rounded-input-mobile bg-input-muted px-3.5 text-base aria-[invalid=true]:bg-surface',
 };
 
@@ -39,7 +39,7 @@ export function Textarea({ className, ...rest }: TextareaHTMLAttributes<HTMLText
       {...rest}
       className={cx(
         BASE,
-        'block rounded-input-mobile px-3.5 py-3 text-base resize-none md:rounded-input md:px-3 md:py-2.5 md:text-[15px] md:resize-y',
+        'block bg-surface rounded-input-mobile px-3.5 py-3 text-base resize-none md:rounded-input md:px-3 md:py-2.5 md:text-[15px] md:resize-y',
         className,
       )}
     />
