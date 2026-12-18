@@ -100,6 +100,8 @@ export class EventStreamController implements BeforeApplicationShutdown {
     }
     this.openStreams.add(close);
     res.on('close', cleanup);
+    // Sem ouvinte, um 'error' na resposta (EPIPE, socket quebrado) derrubaria o processo.
+    res.on('error', cleanup);
 
     // O cliente pode ter desistido enquanto o ticket era trocado: o `close` já passou.
     if (res.destroyed) {

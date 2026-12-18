@@ -1,6 +1,7 @@
 import { get, type IncomingMessage } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import type { INestApplication } from '@nestjs/common';
+import type { User } from '@prisma/client';
 import request from 'supertest';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { PrismaService } from '@/infra/database/prisma.service';
@@ -77,10 +78,11 @@ function openStream(
   });
 }
 
-async function newTicket(): Promise<string> {
-  const user = await seedUser(prisma, { role: 'VIEWER' });
-  const token = await accessTokenFor(app, user);
-  const res = await request(app.getHttpServer())
+/** Ticket emitido pela rota real; sem `user`, cria um VIEWER. Falha se a emissão não for 201. */
+async function newTicket(user?: User, target: INestApplication = app): Promise<string> {
+  const owner = user ?? (await seedUser(prisma, { role: 'VIEWER' }));
+  const token = await accessTokenFor(target, owner);
+  const res = await request(target.getHttpServer())
     .post('/events/ticket')
     .set('Authorization', `Bearer ${token}`);
   expect(res.status).toBe(201);
@@ -141,13 +143,7 @@ describe('GET /events/stream', () => {
 
   it('o 6º stream do mesmo usuário é 429 TOO_MANY_STREAMS no formato padrão', async () => {
     const user = await seedUser(prisma, { role: 'AGENT' });
-    const token = await accessTokenFor(app, user);
-    const ticket = async () =>
-      (
-        await request(app.getHttpServer())
-          .post('/events/ticket')
-          .set('Authorization', `Bearer ${token}`)
-      ).body.ticket as string;
+    const ticket = () => newTicket(user);
     for (let i = 0; i < 5; i++) {
       const stream = await openStream(`/events/stream?ticket=${await ticket()}`);
       await stream.waitFor('retry:');
@@ -174,23 +170,25 @@ describe('GET /events/stream', () => {
 
   it('app.close() encerra os streams abertos em vez de esperar por eles', async () => {
     const other = await createTestApp();
-    await other.listen(0);
-    const { port } = other.getHttpServer().address() as AddressInfo;
-    const user = await seedUser(prisma, { role: 'VIEWER' });
-    const token = await accessTokenFor(other, user);
-    const { body } = await request(other.getHttpServer())
-      .post('/events/ticket')
-      .set('Authorization', `Bearer ${token}`);
-    const stream = await openStream(
-      `/events/stream?ticket=${body.ticket}`,
-      {},
-      `http://127.0.0.1:${port}`,
-    );
-    await stream.waitFor('retry:');
+    let closed = false;
+    try {
+      await other.listen(0);
+      const { port } = other.getHttpServer().address() as AddressInfo;
+      const ticket = await newTicket(undefined, other);
+      const stream = await openStream(
+        `/events/stream?ticket=${ticket}`,
+        {},
+        `http://127.0.0.1:${port}`,
+      );
+      await stream.waitFor('retry:');
 
-    await other.close();
+      await other.close();
+      closed = true;
 
-    expect(await stream.body()).toBe('retry: 3000\n\n');
+      expect(await stream.body()).toBe('retry: 3000\n\n');
+    } finally {
+      if (!closed) await other.close();
+    }
   });
 
   it.todo('com o stream aberto, criar um slot como ADMIN faz chegar `data:` com slot.created');

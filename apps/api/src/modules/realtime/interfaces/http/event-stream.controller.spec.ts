@@ -176,6 +176,18 @@ describe('EventStreamController', () => {
     expect(res.body).not.toContain('data:');
   });
 
+  it('um erro na resposta (socket quebrado) não derruba o processo e limpa inscrição e timers', async () => {
+    const { res } = await open(await ticketFor());
+
+    // Sem ouvinte de 'error', o EventEmitter lançaria aqui (e derrubaria o processo).
+    expect(() => res.emit('error', new Error('EPIPE'))).not.toThrow();
+    hub.publish(event);
+
+    expect(hub.subscriberCount('u1')).toBe(0);
+    expect(vi.getTimerCount()).toBe(0);
+    expect(res.body).not.toContain('data:');
+  });
+
   it('o 6º stream do mesmo usuário é TOO_MANY_STREAMS; outro usuário abre normalmente', async () => {
     for (let i = 0; i < 5; i++) await open(await ticketFor('u1'));
     const res = new FakeResponse();
