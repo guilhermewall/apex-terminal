@@ -105,8 +105,10 @@ describe('seed de reset', () => {
     expect(capacities['sala-vip-austral']).toBe(20);
     for (const r of resources) {
       expect(r.coverImage).toBe(`/resources/${r.slug}/cover.webp`);
-      expect(r.gallery.length).toBeGreaterThan(0);
-      expect(r.gallery[0]).toBe(`/resources/${r.slug}/1.webp`);
+      const isSpace = ['VIP_LOUNGE', 'GATE', 'HANGAR'].includes(r.type);
+      expect(r.gallery).toEqual(
+        isSpace ? [`/resources/${r.slug}/1.webp`, `/resources/${r.slug}/2.webp`] : [],
+      );
       if (r.type === 'HANGAR') expect(r.capacityLabel).toBe('1 aeronave');
     }
   });
