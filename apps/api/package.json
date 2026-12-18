@@ -4,6 +4,7 @@
   "private": true,
   "description": "API NestJS do Apex Terminal (reservas de terminal de aviação executiva).",
   "scripts": {
+    "postinstall": "prisma generate",
     "build": "nest build",
     "dev": "nest start --watch",
     "start": "node dist/main.js",
