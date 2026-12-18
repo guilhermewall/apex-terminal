@@ -18,7 +18,9 @@ describe('UserMenu (header mobile)', () => {
   it('abre com nome, papel e "Sair"; Esc fecha e devolve o foco', async () => {
     const user = userEvent.setup();
     render(<UserMenu user={{ name: 'Lia Campos', role: 'VIEWER' }} />);
-    const trigger = screen.getByRole('button', { name: /Conta de Lia Campos/ });
+    const trigger = screen.getByRole('button', {
+      name: 'Conta de Lia Campos, acesso de leitura',
+    });
     await user.click(trigger);
     expect(trigger).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByText('Leitura')).toBeInTheDocument();
@@ -36,7 +38,7 @@ describe('UserMenu (header mobile)', () => {
         <UserMenu user={{ name: 'Paulo Reis', role: 'ADMIN' }} />
       </div>,
     );
-    await user.click(screen.getByRole('button', { name: /Conta de Paulo Reis/ }));
+    await user.click(screen.getByRole('button', { name: 'Conta de Paulo Reis, admin' }));
     await user.click(screen.getByText('fora'));
     expect(screen.queryByRole('button', { name: 'Sair' })).toBeNull();
   });

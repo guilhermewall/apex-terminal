@@ -19,4 +19,11 @@ describe('MobileHeader', () => {
     expect(screen.getByRole('heading', { name: 'Reservas' })).toBeInTheDocument();
     expect(screen.getByRole('banner')).toHaveClass('bg-navy', 'md:hidden');
   });
+
+  it('VIEWER: "Conta de Lia Campos, acesso de leitura"', () => {
+    render(<MobileHeader user={{ name: 'Lia Campos', role: 'VIEWER' }} />);
+    expect(
+      screen.getByRole('button', { name: 'Conta de Lia Campos, acesso de leitura' }),
+    ).toBeInTheDocument();
+  });
 });

@@ -11,6 +11,13 @@ import { type ShellUser, initialsOf, roleLabel } from './user-identity';
  * login; aqui abre um menu pequeno com quem está logado e "Sair". O painel não tem desenho no
  * protótipo: usa o card branco (raio 16, sombra flutuante) e os textos da área do usuário do desktop.
  */
+/** Papel no rótulo do avatar ("Conta de Marina Alves, agente"); "leitura" sozinho não se lê bem. */
+const ACCOUNT_ROLE: Record<ShellUser['role'], string> = {
+  AGENT: 'agente',
+  ADMIN: 'admin',
+  VIEWER: 'acesso de leitura',
+};
+
 export function UserMenu({ user }: { user: ShellUser }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -41,7 +48,7 @@ export function UserMenu({ user }: { user: ShellUser }) {
       <button
         ref={triggerRef}
         type="button"
-        aria-label={`Conta de ${user.name}, ${role.toLocaleLowerCase('pt-BR')}`}
+        aria-label={`Conta de ${user.name}, ${ACCOUNT_ROLE[user.role]}`}
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen((value) => !value)}
