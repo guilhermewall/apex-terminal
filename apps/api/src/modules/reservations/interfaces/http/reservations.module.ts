@@ -60,7 +60,7 @@ import { ReservationResponder } from './reservation-responder';
     { provide: IdempotencyStore, useClass: PrismaIdempotencyStore },
     IdempotencyInterceptor,
     ReservationResponder,
-    // Registra os handlers de eventos no DomainEvents global (onModuleInit). EventsModule fica só infra.
+    // Registra os handlers de eventos no DomainEvents da aplicação (onModuleInit); o EventsModule cria uma instância por app.
     ReservationEventSubscribers,
     {
       provide: CreateReservationUseCase,

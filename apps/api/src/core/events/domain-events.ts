@@ -46,6 +46,7 @@ export class DomainEvents {
         } catch (error) {
           this.logger.error('Falha em handler de evento pós-commit', {
             event: event.name,
+            handler: handler.constructor.name,
             aggregateId: event.aggregateId().toString(),
             error,
           });

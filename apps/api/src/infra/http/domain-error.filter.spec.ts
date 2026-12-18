@@ -38,4 +38,34 @@ describe('DomainErrorFilter', () => {
     expect(logger.warn).toHaveBeenCalledTimes(1);
     expect(logger.error).not.toHaveBeenCalled();
   });
+
+  it('erro do Prisma: loga só nome, código e alvo, sem mensagem nem stack (a mensagem leva os dados da consulta)', () => {
+    const error = Object.assign(
+      new Error(
+        'Invalid `create()`: passengerName: "Maria Silva", passengerDocument: "123.456.789-09"',
+      ),
+      {
+        name: 'PrismaClientValidationError',
+        code: 'P2002',
+        meta: { target: ['slotId'], modelName: 'Reservation', value: '123.456.789-09' },
+      },
+    );
+    const { logger, status } = run(error);
+
+    expect(status).toHaveBeenCalledWith(500);
+    expect(logger.error).toHaveBeenCalledTimes(1);
+    const [fields, message] = logger.error.mock.calls[0]!;
+    expect(fields).toEqual({
+      errName: 'PrismaClientValidationError',
+      code: 'P2002',
+      target: ['slotId'],
+      modelName: 'Reservation',
+      requestId: 'req-42',
+      method: 'GET',
+      url: '/x',
+    });
+    const logged = JSON.stringify([fields, message]);
+    expect(logged).not.toContain('123.456.789-09');
+    expect(logged).not.toContain('Maria Silva');
+  });
 });

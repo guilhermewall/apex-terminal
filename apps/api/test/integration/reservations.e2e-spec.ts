@@ -1076,6 +1076,12 @@ describe('Domain event handlers (histórico, log e e-mail)', () => {
     );
     expect(logged).toHaveBeenCalled();
     expect(JSON.stringify(logged.mock.calls)).toContain('Falha em handler de evento pós-commit');
+    const [fields] = logged.mock.calls.find(
+      ([, message]) => message === 'Falha em handler de evento pós-commit',
+    )!;
+    expect(fields).toMatchObject({ event: 'reservation.confirmed', errName: 'Error' });
+    // A mensagem do erro (pode ter e-mail do passageiro) nunca vai para o log.
+    expect(JSON.stringify(fields)).not.toContain('smtp caiu');
   });
 
   it('falha ao gravar o histórico (pré-commit) desfaz a transição: 500 e a reserva segue PENDING', async () => {

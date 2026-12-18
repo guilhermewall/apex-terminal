@@ -128,9 +128,36 @@ export class DomainErrorFilter implements ExceptionFilter {
   }
 
   private logUnexpected(error: unknown, request: Request & { id?: unknown }): void {
-    this.logger.error(
-      { err: error, requestId: request.id, method: request.method, url: request.url },
-      'Erro não tratado',
-    );
+    const context = { requestId: request.id, method: request.method, url: request.url };
+    if (isPrismaError(error)) {
+      // A mensagem e a stack de um erro do Prisma embutem os argumentos da consulta (nome, CPF e
+      // e-mail do passageiro): só nome, código e alvo (colunas/modelo, sem valores) vão ao log.
+      this.logger.error({ ...prismaErrorSummary(error), ...context }, 'Erro não tratado');
+      return;
+    }
+    this.logger.error({ err: error, ...context }, 'Erro não tratado');
   }
+}
+
+function isPrismaError(error: unknown): error is { name: string } {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    typeof (error as { name?: unknown }).name === 'string' &&
+    (error as { name: string }).name.startsWith('PrismaClient')
+  );
+}
+
+function prismaErrorSummary(error: { name: string }) {
+  const { code, meta } = error as { code?: unknown; meta?: unknown };
+  const { target, modelName } = (typeof meta === 'object' && meta !== null ? meta : {}) as {
+    target?: unknown;
+    modelName?: unknown;
+  };
+  return {
+    errName: error.name,
+    code: typeof code === 'string' ? code : undefined,
+    target,
+    modelName: typeof modelName === 'string' ? modelName : undefined,
+  };
 }
