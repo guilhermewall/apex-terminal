@@ -248,6 +248,18 @@ describe('useLiveConnection', () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
+  it('ticket 403 (origem recusada): offline e para de tentar', async () => {
+    fetchMock.mockImplementation(async () => Response.json({ ok: false }, { status: 403 }));
+    const { state } = setup();
+    await flush();
+    expect(state()).toBe('offline');
+
+    await advance(120_000);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(FakeEventSource.instances).toHaveLength(0);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   it('sem EventSource no navegador: offline, sem pedir ticket', async () => {
     vi.stubGlobal('EventSource', undefined);
     const { state } = setup();

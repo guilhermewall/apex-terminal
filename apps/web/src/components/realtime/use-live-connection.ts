@@ -19,7 +19,7 @@ import { useEffect, useRef, useState } from 'react';
  *   responde 200 e derruba em seguida faria uma tentativa por segundo para sempre (os `: ping` do
  *   heartbeat são comentários, o EventSource não os entrega);
  * - `event: expired` (fim da vida máxima do stream): ticket novo na hora, sem sair de `live`;
- * - rota do ticket com 401 (sessão encerrada): `offline` e para;
+ * - rota do ticket com 401 (sessão encerrada) ou 403 (origem recusada): `offline` e para;
  * - sem `EventSource` no navegador: `offline`;
  * - depois de qualquer reconexão que abriu, `onEvent({ type: 'resync' })` uma vez: eventos podem
  *   ter se perdido no intervalo;
@@ -64,7 +64,7 @@ async function requestTicket(signal: AbortSignal): Promise<TicketOutcome> {
       headers: { accept: 'application/json' },
       signal,
     });
-    if (res.status === 401) return { kind: 'ended' };
+    if (res.status === 401 || res.status === 403) return { kind: 'ended' };
     if (!res.ok) return { kind: 'retry' };
     const body = (await res.json()) as { ok?: unknown; streamUrl?: unknown } | null;
     return body?.ok === true && typeof body.streamUrl === 'string'
