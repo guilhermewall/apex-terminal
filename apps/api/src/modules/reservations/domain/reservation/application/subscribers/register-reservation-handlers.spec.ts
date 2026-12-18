@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { DomainEvents } from '@/core/events/domain-events';
+import { DetachedBackgroundJobs } from '@/infra/events/detached-background-jobs';
 import { FakeMailer } from '@test/fakes/fake-mailer';
 import { makeReservationsWorld, agent } from '@test/support/reservations-world';
 import { makeCode, makeReservation } from '@test/factories/make-reservation';
@@ -20,7 +21,8 @@ function setup() {
   );
   const mailer = new FakeMailer();
   const logger = { info: vi.fn(), debug: vi.fn() };
-  const deps = { history, details, mailer, logger };
+  const jobs = new DetachedBackgroundJobs({ error: vi.fn() });
+  const deps = { history, details, mailer, logger, jobs };
   const confirm = new ConfirmReservationUseCase(
     world.reservations,
     world.slots,
@@ -33,17 +35,18 @@ function setup() {
     world.reservations.items.push(r);
     return r;
   };
-  return { world, deps, history, mailer, logger, confirm, pending };
+  return { world, deps, history, mailer, logger, jobs, confirm, pending };
 }
 
 describe('registerReservationHandlers', () => {
   it('confirmar com R12: histórico USER do vencedor e SYSTEM do perdedor, e e-mail para ambos', async () => {
-    const { world, deps, history, mailer, logger, confirm, pending } = setup();
+    const { world, deps, history, mailer, logger, jobs, confirm, pending } = setup();
     registerReservationHandlers(world.domainEvents, deps);
     const winner = pending('APX-AAAA');
     const loser = pending('APX-BBBB');
 
     const result = await confirm.execute({ actor: agent, reservationId: winner.id.toString() });
+    await jobs.drain();
 
     expect(result.isRight()).toBe(true);
     expect(history.items).toHaveLength(2);
@@ -64,6 +67,27 @@ describe('registerReservationHandlers', () => {
     expect(logger.info).toHaveBeenCalledWith(
       expect.objectContaining({ event: 'reservation.confirmed', code: 'APX-AAAA' }),
     );
+  });
+
+  it('o e-mail sai em BackgroundJobs (rótulo send-reservation-email): o despacho não espera o envio', async () => {
+    const { world, deps, mailer, jobs, confirm, pending } = setup();
+    const run = vi.spyOn(jobs, 'run');
+    let release!: () => void;
+    vi.spyOn(mailer, 'send').mockImplementation(
+      () => new Promise<void>((resolve) => (release = resolve)),
+    );
+    registerReservationHandlers(world.domainEvents, deps);
+    const r = pending('APX-AAAA');
+
+    const result = await confirm.execute({ actor: agent, reservationId: r.id.toString() });
+
+    expect(result.isRight()).toBe(true);
+    expect(run.mock.calls.map(([label]) => label)).toEqual(['send-reservation-email']);
+    expect(jobs.pendingCount()).toBe(1);
+    await vi.waitFor(() => expect(mailer.send).toHaveBeenCalledTimes(1));
+    release();
+    await jobs.drain();
+    expect(jobs.pendingCount()).toBe(0);
   });
 
   it('registrar duas vezes no mesmo DomainEvents não duplica handlers', async () => {

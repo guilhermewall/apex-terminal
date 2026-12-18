@@ -1,3 +1,4 @@
+import { BackgroundEventHandler, type BackgroundJobs } from '@/core/events/background-jobs';
 import type { DomainEvents } from '@/core/events/domain-events';
 import type { Mailer } from '@/modules/notifications/domain/mailer';
 import type { ReservationDetailsReader } from '../repositories/reservation-details.reader';
@@ -20,6 +21,7 @@ export interface ReservationHandlerDeps {
   details: ReservationDetailsReader;
   mailer: Mailer;
   logger: EventLogger;
+  jobs: BackgroundJobs;
 }
 
 /** Instâncias já ligadas: registrar duas vezes no mesmo DomainEvents é inofensivo. */
@@ -28,6 +30,7 @@ const registered = new WeakSet<DomainEvents>();
 /**
  * Liga os handlers de reserva a UMA instância de DomainEvents. Pré-commit (mesma transação):
  * histórico de todo `reservation.*`. Pós-commit: log e e-mail da confirmação, e-mail do cancelamento.
+ * O e-mail roda em `BackgroundJobs`: a resposta HTTP da reserva não espera o provedor.
  */
 export function registerReservationHandlers(
   domainEvents: DomainEvents,
@@ -39,7 +42,11 @@ export function registerReservationHandlers(
   const history = new RecordStatusHistoryHandler(deps.history);
   for (const name of RESERVATION_EVENT_NAMES) domainEvents.register(name, history, 'pre-commit');
 
-  const email = new SendReservationEmailHandler(deps.details, deps.mailer, deps.logger);
+  const email = new BackgroundEventHandler(
+    'send-reservation-email',
+    new SendReservationEmailHandler(deps.details, deps.mailer, deps.logger),
+    deps.jobs,
+  );
   domainEvents.register(
     'reservation.confirmed',
     new LogReservationConfirmedHandler(deps.logger),
