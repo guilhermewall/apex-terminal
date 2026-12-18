@@ -15,4 +15,9 @@ export class Email {
     if (!emailSchema.safeParse(normalized).success) return left(new InvalidEmailError());
     return right(new Email(normalized));
   }
+
+  /** Reidratação a partir da persistência: não valida nem normaliza de novo. */
+  static restore(value: string): Email {
+    return new Email(value);
+  }
 }

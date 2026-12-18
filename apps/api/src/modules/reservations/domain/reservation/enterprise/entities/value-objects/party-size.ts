@@ -17,4 +17,9 @@ export class PartySize {
     }
     return right(new PartySize(n));
   }
+
+  /** Reidratação a partir da persistência: não valida de novo (limites podem mudar com o tempo). */
+  static restore(n: number): PartySize {
+    return new PartySize(n);
+  }
 }

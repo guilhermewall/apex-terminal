@@ -24,6 +24,15 @@ export class Document {
     return right(new Document(parsed.value, parsed.kind));
   }
 
+  /**
+   * Reidratação a partir da persistência: não valida de novo (uma linha histórica nunca deve
+   * ser recusada na leitura). A coluna guarda o valor já normalizado, então o tipo se deduz:
+   * 11 dígitos é CPF (o único formato que `create` normaliza assim), o resto é passaporte.
+   */
+  static restore(value: string): Document {
+    return new Document(value, /^\d{11}$/.test(value) ? 'CPF' : 'PASSPORT');
+  }
+
   /** CPF: `***.982.247-**`; passaporte: só os 3 últimos caracteres visíveis. */
   masked(): string {
     if (this.kind === 'CPF') {

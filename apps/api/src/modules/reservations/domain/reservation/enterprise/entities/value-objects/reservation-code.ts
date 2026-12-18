@@ -15,4 +15,9 @@ export class ReservationCode {
     if (!FORMAT.test(raw)) return left(new InvalidReservationCodeError());
     return right(new ReservationCode(raw));
   }
+
+  /** Reidratação a partir da persistência: não revalida o formato. */
+  static restore(value: string): ReservationCode {
+    return new ReservationCode(value);
+  }
 }

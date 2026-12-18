@@ -27,6 +27,11 @@ export class Passenger extends Entity<PassengerProps> {
     return right(new Passenger({ ...props, fullName, aircraftRegistration: registration }, id));
   }
 
+  /** Reidratação a partir da persistência: não normaliza nem valida de novo. */
+  static restore(props: PassengerProps, id?: UniqueEntityId): Passenger {
+    return new Passenger(props, id);
+  }
+
   get fullName(): string {
     return this.props.fullName;
   }
