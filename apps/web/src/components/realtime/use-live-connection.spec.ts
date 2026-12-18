@@ -4,7 +4,7 @@ import { FakeEventSource } from '../../../test/fake-event-source';
 import { backoffDelay, TICKET_PATH, useLiveConnection } from './use-live-connection';
 
 /*
- * Conexão do tempo real (Plano 4, Tarefa 6): pede o ticket à rota do BFF, abre o EventSource na
+ * Conexão do tempo real: pede o ticket à rota do BFF, abre o EventSource na
  * API e reconecta com backoff (1, 2, 4, 8, 16, 30 s, ±20%). Timers falsos e EventSource falso.
  */
 const SLOT = '7d0c1f7e-4c2a-4b8e-9a51-2f0d3c4b5a61';

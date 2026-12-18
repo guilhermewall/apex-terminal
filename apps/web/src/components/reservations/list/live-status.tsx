@@ -1,7 +1,7 @@
 import { cx } from '@/components/ui/cx';
 import { formatTime } from '@/lib/format/datetime';
 
-/** O que o indicador mostra (Plano 4, Ruling R3). `connecting` aparece como `offline`. */
+/** O que o indicador mostra (Ruling R3). `connecting` aparece como `offline`. */
 export type LiveIndicatorState = 'live' | 'reconnecting' | 'offline';
 
 function label(state: LiveIndicatorState, time: string, compact: boolean): string {
@@ -24,7 +24,7 @@ const ANNOUNCED: Record<LiveIndicatorState, string> = {
 
 /**
  * Indicador da faixa navy (Reservations.dc.html:49, MobileList.dc.html:27): ponto com halo e
- * texto #A8E6D2. O "ao vivo" do protótipo voltou com o SSE (Plano 4); o protótipo só mostra esse
+ * texto #A8E6D2. O "ao vivo" do protótipo voltou com o SSE; o protótipo só mostra esse
  * estado, e os outros dois são do Ruling R3:
  * - ao vivo: "Atualizando ao vivo, última às 14:52" / "Ao vivo", ponto verde com halo;
  * - reconectando: "Reconectando, última às 14:52" / "Reconectando", ponto âmbar (o do status

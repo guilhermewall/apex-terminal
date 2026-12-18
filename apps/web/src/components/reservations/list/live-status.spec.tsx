@@ -4,7 +4,7 @@ import { LiveStatus } from './live-status';
 
 /*
  * Indicador da faixa da listagem (Reservations.dc.html:49, MobileList.dc.html:27) e os estados
- * degradados do Ruling R3 do Plano 4. 17:52Z = 14:52 em São Paulo.
+ * degradados do Ruling R3 do plano de tempo real. 17:52Z = 14:52 em São Paulo.
  */
 const AT = '2026-12-17T17:52:00Z';
 

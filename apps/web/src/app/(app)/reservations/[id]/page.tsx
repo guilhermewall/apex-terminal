@@ -51,7 +51,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
  * As duas composições vão no HTML e o CSS escolhe pelo breakpoint md, como na listagem. As ações
  * são Server Actions que revalidam este caminho: a resposta já traz a tela nova (status, botões e
  * histórico), sem navegação RSC. O provedor das ações envolve as duas composições e guarda o banner
- * do resultado, que sobrevive à releitura. Tempo real (Plano 4): <DetailLiveUpdates> relê quando
+ * do resultado, que sobrevive à releitura. Tempo real: <DetailLiveUpdates> relê quando
  * esta reserva muda por outra pessoa, sem indicador.
  */
 export default async function ReservationDetailPage({ params }: Params) {

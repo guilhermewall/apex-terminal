@@ -3,7 +3,7 @@ import { RealtimePublisher } from '../domain/realtime-publisher';
 
 export type RealtimeListener = (event: RealtimeEvent) => void;
 
-/** Streams simultâneos por usuário (valor fixo do Plano 4). */
+/** Streams simultâneos por usuário (valor fixo do tempo real). */
 export const MAX_STREAMS_PER_USER = 5;
 
 export interface InMemoryRealtimeHubOptions {

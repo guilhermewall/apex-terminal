@@ -4,7 +4,7 @@ import { type RealtimeEvent, realtimeEventSchema } from '@apex/contracts';
 import { useEffect, useRef, useState } from 'react';
 
 /**
- * Conexão do tempo real (Plano 4; spec §5 e §9). O navegador nunca vê o access token:
+ * Conexão do tempo real (spec §5 e §9). O navegador nunca vê o access token:
  * 1. pede um ticket de uso único à rota do BFF (`POST /api/realtime/ticket`, mesma origem);
  * 2. abre o `EventSource` direto na API com a `streamUrl` devolvida;
  * 3. `open` → `live`. Cada `data:` válido (`realtimeEventSchema`) vai para `onEvent`.

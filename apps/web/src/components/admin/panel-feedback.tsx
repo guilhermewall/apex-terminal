@@ -109,7 +109,7 @@ export function AdminFeedbackProvider({
 export const useAdminFeedback = () => useContext(AdminFeedbackContext);
 
 /**
- * Tempo real do admin de slots (Plano 4): relê o mapa quando qualquer reserva ou slot muda, sem
+ * Tempo real do admin de slots: relê o mapa quando qualquer reserva ou slot muda, sem
  * indicador. Fica no provedor, fora da região com chave. Enquanto uma mutação do painel está no ar
  * (`busy`, que inclui a trava do sucesso até a página de destino chegar), o refresh espera: um
  * `router.refresh()` no meio do `router.replace` da mutação brigaria com ele. Quando a trava solta,

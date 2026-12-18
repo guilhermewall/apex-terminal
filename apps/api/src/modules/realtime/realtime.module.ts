@@ -11,7 +11,7 @@ import {
   type RealtimeStreamOptions,
 } from './interfaces/http/event-stream.controller';
 
-/** Heartbeat e `retry:` são valores fixos do Plano 4; a vida máxima acompanha o access token. */
+/** Heartbeat e `retry:` são valores fixos do tempo real; a vida máxima acompanha o access token. */
 const HEARTBEAT_MS = 25_000;
 const RETRY_MS = 3_000;
 

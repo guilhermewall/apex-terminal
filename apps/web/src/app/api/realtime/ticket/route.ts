@@ -10,7 +10,7 @@ import { getSession } from '@/lib/auth/session';
 import { REFRESH_COOKIE } from '@/lib/auth/tokens';
 
 /**
- * Ticket do tempo real (Plano 4, Ruling R1: rota do BFF, não Server Action, como as mutações do
+ * Ticket do tempo real (Ruling R1: rota do BFF, não Server Action, como as mutações do
  * admin). O navegador nunca vê o access token: esta rota lê a sessão do cookie httpOnly, troca o
  * token por um ticket de uso único (30 s) na API e devolve só a URL do stream com o ticket. O
  * navegador abre o `EventSource` direto na API (`API_PUBLIC_URL`), sem passar pela Vercel.

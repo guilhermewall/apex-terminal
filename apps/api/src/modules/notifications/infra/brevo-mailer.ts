@@ -3,7 +3,7 @@ import { type MailMessage, Mailer } from '../domain/mailer';
 import { maskEmail } from './console-mailer';
 
 const BREVO_URL = 'https://api.brevo.com/v3/smtp/email';
-/** Timeout da Brevo (valor fixo do Plano 4). */
+/** Timeout da Brevo (valor fixo do tempo real). */
 const TIMEOUT_MS = 8_000;
 
 export interface BrevoMailerOptions {

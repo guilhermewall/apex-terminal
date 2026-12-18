@@ -55,9 +55,9 @@ export const metadata: Metadata = { title: 'Reservas' };
  * suspenso em linhas do payload RSC que já tinham chegado.
  *
  * Token recusado pela API vai para o login "expirado" (o banner âmbar desta tela só faz sentido
- * com SSE, no Plano 4).
+ * com sessão renovável em segundo plano, como o SSE faz).
  *
- * Tempo real (Plano 4): <LiveUpdates match="all"> envolve tudo e relê a página quando uma reserva
+ * Tempo real: <LiveUpdates match="all"> envolve tudo e relê a página quando uma reserva
  * ou um slot muda; o indicador das faixas (<LiveIndicator>) mostra o estado da conexão.
  */
 export default async function ReservationsPage({

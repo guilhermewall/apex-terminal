@@ -17,7 +17,7 @@ import {
 } from './use-live-connection';
 
 /**
- * Telas autenticadas que se atualizam sozinhas (Plano 4). Abre uma conexão de tempo real
+ * Telas autenticadas que se atualizam sozinhas. Abre uma conexão de tempo real
  * (`useLiveConnection`) e reage aos eventos com `router.refresh()`: os dados vêm pelo caminho
  * autenticado de sempre (o evento só traz tipo, ids e hora).
  *

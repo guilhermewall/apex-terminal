@@ -1,6 +1,6 @@
 import { WebCacheRevalidator, type WebCacheTag } from '@/core/events/web-cache-revalidator';
 
-/** Janela de agrupamento e timeout (valores fixos do Plano 4). */
+/** Janela de agrupamento e timeout (valores fixos do tempo real). */
 const BATCH_WINDOW_MS = 250;
 const TIMEOUT_MS = 3_000;
 

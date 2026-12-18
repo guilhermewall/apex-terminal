@@ -76,7 +76,7 @@ export const metadata: Metadata = { title: 'Slots' };
  * servidor e sai da barra de endereço logo depois (`NoteCleanup`). O painel precisa de JavaScript. Depois de uma mutação o foco
  * vai para o resultado (erro ou aviso) ou para o título do painel.
  *
- * Tempo real (Plano 4): <AdminLiveUpdates> relê o mapa quando outra pessoa muda uma reserva ou um
+ * Tempo real: <AdminLiveUpdates> relê o mapa quando outra pessoa muda uma reserva ou um
  * slot, sem indicador; espera enquanto se digita no formulário, a folha (diálogo) está aberta ou
  * uma mutação do painel está no ar.
  */

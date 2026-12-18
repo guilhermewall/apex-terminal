@@ -80,7 +80,7 @@ const NETWORK_BANNER: DetailBanner = {
 };
 
 /**
- * Tempo real do Detalhe (Plano 4): relê quando ESTA reserva muda (outra pessoa confirmou,
+ * Tempo real do Detalhe: relê quando ESTA reserva muda (outra pessoa confirmou,
  * cancelou...), sem indicador. Fica no provedor, fora do limite que remonta a cada resposta. O
  * refresh espera enquanto uma ação desta tela está no ar (`busy`): a resposta da Server Action já
  * traz a página relida, e duas releituras juntas brigariam. O diálogo de cancelamento aberto também
