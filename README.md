@@ -151,6 +151,7 @@ Ficam em `apps/api/.env` (criado pelo `pnpm setup`; o modelo é `apps/api/.env.e
 | `MAIL_PROVIDER`               | `console`                                             | `console` só registra o e-mail no log; `brevo` envia de verdade (exige `BREVO_API_KEY`).                           |
 | `BREVO_API_KEY`               | obrigatória só com `MAIL_PROVIDER=brevo`              | Chave da API do provedor de e-mail.                                                                                |
 | `MAIL_FROM`                   | `nao-responda@apex.dev`                               | Remetente dos e-mails.                                                                                             |
+| `MAIL_FROM_NAME` | `Apex Terminal` | Nome do remetente que aparece na caixa de entrada. |
 | `REVALIDATE_SECRET`           | **obrigatória** (gerada pelo `pnpm setup`)            | Segredo compartilhado com o front para revalidar o cache (mínimo 16 caracteres).                                   |
 | `BFF_SHARED_SECRET`           | **obrigatória** (gerada pelo `pnpm setup`)            | Segredo que o BFF envia à API para ela confiar no IP do cliente no rate limit (mínimo 32). O front usa o mesmo.    |
 | `AUTH_RATE_LIMIT`             | `10`                                                  | Requisições por janela, por IP, nas rotas de auth.                                                                 |

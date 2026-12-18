@@ -6,7 +6,7 @@ export interface MailMessage {
 }
 
 /**
- * Porta de envio de e-mail. Implementações: ConsoleMailer (padrão) e, no Plano 4, BrevoMailer.
+ * Porta de envio de e-mail. Implementações: ConsoleMailer (padrão) e BrevoMailer, escolhidos por MAIL_PROVIDER.
  * Quem chama (handlers pós-commit) trata falha como log; o envio nunca desfaz a reserva.
  */
 export abstract class Mailer {
