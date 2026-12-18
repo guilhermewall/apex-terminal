@@ -9,7 +9,10 @@ import type { INestApplication } from '@nestjs/common';
 import type { Resource, User } from '@prisma/client';
 import request from 'supertest';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { PinoLogger } from 'nestjs-pino';
 import { PrismaService } from '@/infra/database/prisma.service';
+import { Mailer } from '@/modules/notifications/domain/mailer';
+import { ReservationHistoryRepository } from '@/modules/reservations/domain/reservation/application/repositories/reservation-history.repository';
 import { IdempotencyStore } from '@/modules/reservations/interfaces/http/idempotency/idempotency.store';
 import { CreateReservationUseCase } from '@/modules/reservations/domain/reservation/application/use-cases/create-reservation.use-case';
 import { accessTokenFor } from './helpers/access-token';
@@ -829,7 +832,7 @@ describe('Idempotency-Key em POST /reservations', () => {
     // A reserva vira CANCELLED para o slot voltar a aceitar um pedido novo.
     await prisma.reservation.update({
       where: { id: first.body.id },
-      data: { status: 'CANCELLED' },
+      data: { status: 'CANCELLED', cancellationCause: 'USER' },
     });
     await prisma.idempotencyKey.updateMany({ data: { expiresAt: new Date(Date.now() - 1000) } });
 
@@ -967,5 +970,148 @@ describe('Swagger', () => {
       responses: Record<string, { content?: unknown }>;
     };
     expect(ok.responses['200']?.content).toBeDefined();
+  });
+});
+
+describe('Domain event handlers (histórico, log e e-mail)', () => {
+  const sendMock = () => vi.spyOn(app.get(Mailer), 'send').mockResolvedValue(undefined);
+
+  it('GET /history lista criação, confirmação e cancelamento em ordem, com o nome do ator', async () => {
+    const { slot } = await makeSlot();
+    const created = await postReservation(agent, {
+      slotId: slot.id,
+      partySize: 2,
+      passenger: passenger(),
+    });
+    const id = created.body.id as string;
+    sendMock();
+
+    expect((await patch(agent2, id, 'confirm')).status).toBe(200);
+    expect(
+      (
+        await http()
+          .delete(`/reservations/${id}`)
+          .set('Authorization', await bearer(admin))
+      ).status,
+    ).toBe(200);
+
+    const res = await http()
+      .get(`/reservations/${id}/history`)
+      .set('Authorization', await bearer(viewer));
+    expect(res.status).toBe(200);
+    expect(reservationHistoryResponse.safeParse(res.body).success).toBe(true);
+    expect(
+      res.body.items.map((i: { fromStatus: string | null; toStatus: string }) => [
+        i.fromStatus,
+        i.toStatus,
+      ]),
+    ).toEqual([
+      [null, 'PENDING'],
+      ['PENDING', 'CONFIRMED'],
+      ['CONFIRMED', 'CANCELLED'],
+    ]);
+    expect(res.body.items.map((i: { actor: { name: string } }) => i.actor.name)).toEqual([
+      'Marina Alves',
+      'Bruno Costa',
+      'Ada Admin',
+    ]);
+    expect(res.body.items.every((i: { actorKind: string }) => i.actorKind === 'USER')).toBe(true);
+  });
+
+  it('R12: o perdedor ganha uma linha SYSTEM (ator nulo) na mesma transação e recebe o e-mail de cancelamento', async () => {
+    const { slot } = await makeSlot();
+    const winner = await pendingOn(slot.id, { code: 'APX-WINR' });
+    const loser = await pendingOn(slot.id, {
+      code: 'APX-LOSR',
+      passengerEmail: 'perdedor@example.com',
+    });
+    const send = sendMock();
+
+    expect((await patch(agent, winner.id, 'confirm')).status).toBe(200);
+
+    const res = await http()
+      .get(`/reservations/${loser.id}/history`)
+      .set('Authorization', await bearer(viewer));
+    expect(res.body.items).toHaveLength(1);
+    expect(res.body.items[0]).toMatchObject({
+      fromStatus: 'PENDING',
+      toStatus: 'CANCELLED',
+      actor: null,
+      actorKind: 'SYSTEM',
+    });
+    const subjects = send.mock.calls.map(([m]) => [m.to, m.subject]);
+    expect(subjects).toContainEqual(['perdedor@example.com', 'Reserva APX-LOSR cancelada']);
+    expect(subjects).toContainEqual([
+      'maria@example.com',
+      expect.stringMatching(/^Reserva APX-WINR confirmada: /),
+    ]);
+  });
+
+  it('e-mail de confirmação sai pelo Mailer com o assunto no fuso de São Paulo', async () => {
+    const { slot, resource } = await makeSlot({ startsAtMs: Date.parse('2030-06-15T02:30:00Z') });
+    const r = await pendingOn(slot.id, { code: 'APX-K7QM' });
+    const send = sendMock();
+
+    await patch(agent, r.id, 'confirm');
+
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send.mock.calls[0]![0]).toMatchObject({
+      to: 'maria@example.com',
+      subject: `Reserva APX-K7QM confirmada: ${resource.name}, 14/06 23:30`,
+    });
+  });
+
+  it('falha do Mailer não desfaz a confirmação: 200, CONFIRMED e erro logado', async () => {
+    const { slot } = await makeSlot();
+    const r = await pendingOn(slot.id);
+    vi.spyOn(app.get(Mailer), 'send').mockRejectedValue(new Error('smtp caiu'));
+    const logged = vi.spyOn(PinoLogger.prototype, 'error');
+
+    const res = await patch(agent, r.id, 'confirm');
+
+    expect(res.status).toBe(200);
+    expect(res.body.status).toBe('CONFIRMED');
+    expect((await prisma.reservation.findUniqueOrThrow({ where: { id: r.id } })).status).toBe(
+      'CONFIRMED',
+    );
+    expect(logged).toHaveBeenCalled();
+    expect(JSON.stringify(logged.mock.calls)).toContain('Falha em handler de evento pós-commit');
+  });
+
+  it('falha ao gravar o histórico (pré-commit) desfaz a transição: 500 e a reserva segue PENDING', async () => {
+    const { slot } = await makeSlot();
+    const r = await pendingOn(slot.id);
+    const send = sendMock();
+    vi.spyOn(app.get(ReservationHistoryRepository), 'append').mockRejectedValue(
+      new Error('disco cheio'),
+    );
+
+    const res = await patch(agent, r.id, 'confirm');
+
+    expect(res.status).toBe(500);
+    expect(res.body).toMatchObject({ code: 'INTERNAL_ERROR' });
+    expect((await prisma.reservation.findUniqueOrThrow({ where: { id: r.id } })).status).toBe(
+      'PENDING',
+    );
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('handlers não se acumulam entre apps de teste: uma linha de histórico por transição', async () => {
+    const extra = await createTestApp();
+    const other = await createTestApp();
+    try {
+      const { slot } = await makeSlot();
+      const r = await pendingOn(slot.id);
+      sendMock();
+
+      await patch(agent, r.id, 'confirm');
+
+      expect(await prisma.reservationStatusChange.count({ where: { reservationId: r.id } })).toBe(
+        1,
+      );
+    } finally {
+      await extra.close();
+      await other.close();
+    }
   });
 });

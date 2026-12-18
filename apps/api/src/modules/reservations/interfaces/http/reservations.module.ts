@@ -4,6 +4,7 @@ import { DateProvider } from '@/core/ports/date-provider';
 import { TransactionManager } from '@/core/ports/transaction-manager';
 import { ResourcesRepository } from '@/modules/slots/domain/slot/application/repositories/resources.repository';
 import { SlotsRepository } from '@/modules/slots/domain/slot/application/repositories/slots.repository';
+import { NotificationsModule } from '@/modules/notifications/notifications.module';
 import { SlotsModule } from '@/modules/slots/interfaces/http/slots.module';
 import { ReservationDetailsReader } from '../../domain/reservation/application/repositories/reservation-details.reader';
 import { ReservationHistoryRepository } from '../../domain/reservation/application/repositories/reservation-history.repository';
@@ -17,6 +18,7 @@ import { CreateReservationUseCase } from '../../domain/reservation/application/u
 import { GetReservationByIdUseCase } from '../../domain/reservation/application/use-cases/get-reservation-by-id.use-case';
 import { GetReservationHistoryUseCase } from '../../domain/reservation/application/use-cases/get-reservation-history.use-case';
 import { ListReservationsUseCase } from '../../domain/reservation/application/use-cases/list-reservations.use-case';
+import { ReservationEventSubscribers } from '../../infra/events/reservation-event-subscribers';
 import { PrismaReservationDetailsReader } from '../../infra/database/repositories/prisma-reservation-details.reader';
 import { PrismaReservationHistoryRepository } from '../../infra/database/repositories/prisma-reservation-history';
 import { PrismaReservationsRepository } from '../../infra/database/repositories/prisma-reservations';
@@ -39,7 +41,7 @@ import { ReservationResponder } from './reservation-responder';
  * liga e exporta essas portas ao Prisma (não são religadas aqui).
  */
 @Module({
-  imports: [SlotsModule],
+  imports: [SlotsModule, NotificationsModule],
   controllers: [
     CreateReservationController,
     ListReservationsController,
@@ -58,6 +60,8 @@ import { ReservationResponder } from './reservation-responder';
     { provide: IdempotencyStore, useClass: PrismaIdempotencyStore },
     IdempotencyInterceptor,
     ReservationResponder,
+    // Registra os handlers de eventos no DomainEvents global (onModuleInit). EventsModule fica só infra.
+    ReservationEventSubscribers,
     {
       provide: CreateReservationUseCase,
       inject: [
@@ -137,7 +141,6 @@ import { ReservationResponder } from './reservation-responder';
         new GetReservationHistoryUseCase(...deps),
     },
   ],
-  // O histórico (Tarefa 15) registra o handler de eventos por cima destas portas.
   exports: [ReservationsRepository, ReservationHistoryRepository, ReservationDetailsReader],
 })
 export class ReservationsModule {}
