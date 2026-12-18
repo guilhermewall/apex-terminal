@@ -1,6 +1,7 @@
 import { capacityText } from '@/components/reservations/capacity-chip';
 import { formatDayCompact } from '@/lib/format/datetime';
 import type { PublicAvailability } from './availability';
+import { galleryHref } from './results';
 
 /** O que o cartão "Próximo horário livre" do hero mostra (Home.dc.html:72-84). */
 export type NextFreeCardData = {
@@ -34,7 +35,6 @@ export function nextFreeCard(
 
   const day = formatDayCompact(nextFree.startsAt);
   const capacity = capacityText(resource);
-  const params = new URLSearchParams({ data: nextFree.date, pessoas: String(people) });
   const label = [
     `Próximo horário livre: ${resource.name}`,
     day.toLocaleLowerCase('pt-BR'),
@@ -43,7 +43,7 @@ export function nextFreeCard(
   ].join(', ');
 
   return {
-    href: `/resources/${resource.slug}?${params.toString()}`,
+    href: galleryHref(resource.slug, nextFree.date, people),
     resourceName: resource.name,
     start: nextFree.time,
     end: nextFree.endTime,

@@ -17,11 +17,13 @@ export type ResourcePhotoData = {
   serviceIcon?: ServiceType;
 };
 
-export type ResourcePhotoVariant = 'cover' | 'strip' | 'thumb' | 'hero' | 'backdrop';
+export type ResourcePhotoVariant = 'cover' | 'card' | 'strip' | 'thumb' | 'hero' | 'backdrop';
 
 const FRAME: Record<ResourcePhotoVariant, string> = {
   // Capa 16:10 dos cards da Nova reserva.
   cover: 'relative aspect-[16/10] w-full',
+  // Capa 4:3 dos cards da Home (Home.dc.html:22 `.ph`, MobileHome.dc.html:18).
+  card: 'relative aspect-[4/3] w-full',
   // Faixa do topo do Detalhe: 190px colada nas bordas no mobile, 240px raio 20 no desktop.
   strip: 'relative h-[190px] w-full md:h-[240px] md:rounded-modal',
   // Miniatura da lista de recursos do celular (MobileNew.dc.html:19, `.th`).
@@ -34,6 +36,7 @@ const FRAME: Record<ResourcePhotoVariant, string> = {
 
 const PLACEHOLDER: Record<ResourcePhotoVariant, string> = {
   cover: 'items-center justify-center p-2 text-center text-[13px]',
+  card: 'items-center justify-center p-2.5 text-center text-xs md:p-3 md:text-[13px]',
   // O texto fica acima da área que o cartão sobreposto cobre.
   strip: 'items-center justify-center pb-10 text-sm md:items-start md:pt-[72px] md:pb-0',
   thumb: 'items-center justify-center p-1.5 text-center text-[11px]',
@@ -44,6 +47,7 @@ const PLACEHOLDER: Record<ResourcePhotoVariant, string> = {
 /** Placeholder claro (#DCE5F3) nos cards; escuro (#1B3A6E) na foto cheia sob o véu navy. */
 const PLACEHOLDER_TONE: Record<ResourcePhotoVariant, string> = {
   cover: 'bg-photo-placeholder text-photo-placeholder-text',
+  card: 'bg-photo-placeholder text-photo-placeholder-text',
   strip: 'bg-photo-placeholder text-photo-placeholder-text',
   thumb: 'bg-photo-placeholder text-photo-placeholder-text',
   hero: 'bg-photo-placeholder text-photo-placeholder-text',
@@ -52,6 +56,7 @@ const PLACEHOLDER_TONE: Record<ResourcePhotoVariant, string> = {
 
 const SIZES: Record<ResourcePhotoVariant, string> = {
   cover: '(min-width: 768px) 320px, 100vw',
+  card: '(min-width: 768px) 300px, 244px',
   strip: '(min-width: 768px) 1200px, 100vw',
   thumb: '88px',
   hero: '100vw',
@@ -61,6 +66,7 @@ const SIZES: Record<ResourcePhotoVariant, string> = {
 /** Ícone de serviço por variante: 56px traço 1.2 na capa; 40px traço 1.3 na miniatura (MobileNew:112). */
 const SERVICE_ICON: Record<ResourcePhotoVariant, { size: number; stroke: number }> = {
   cover: { size: 56, stroke: 1.2 },
+  card: { size: 56, stroke: 1.2 },
   strip: { size: 56, stroke: 1.2 },
   thumb: { size: 40, stroke: 1.3 },
   hero: { size: 56, stroke: 1.2 },

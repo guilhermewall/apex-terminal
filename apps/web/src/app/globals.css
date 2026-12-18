@@ -115,6 +115,13 @@
   --shadow-slot-selected: 0 0 0 3px #c9a56a; /* horário escolhido: anel latão (MobileNew:139) */
   --shadow-hero-card: 0 10px 30px rgb(10 42 94 / 0.14); /* card sobre a foto (MobileNew:32) */
   --shadow-photo-button: 0 2px 10px rgb(6 26 61 / 0.2); /* botão redondo sobre a foto (MobileNew:30) */
+  /* Home: card de busca sobre a foto (Home.dc.html:97, MobileHome.dc.html:47) */
+  --shadow-search: 0 20px 50px rgb(10 42 94 / 0.18);
+  --shadow-search-mobile: 0 18px 44px rgb(10 42 94 / 0.2);
+  /* Home: card de recurso sob o ponteiro (Home.dc.html:26, `.rc:hover`) */
+  --shadow-resource-hover: 0 10px 30px rgb(10 42 94 / 0.1);
+  /* Home: halo do ponto "Atualizado às" sobre fundo claro (Home.dc.html:134) */
+  --shadow-updated-halo: 0 0 0 4px #d3f0e6;
   /* TicketCard (v3.3): drop-shadow segue o recorte do picote */
   --drop-shadow-ticket: 0 12px 24px rgb(10 42 94 / 0.14);
   --drop-shadow-ticket-sm: 0 10px 18px rgb(10 42 94 / 0.14); /* MobileDetail */

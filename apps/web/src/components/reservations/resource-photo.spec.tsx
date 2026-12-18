@@ -106,4 +106,32 @@ describe('ResourcePhoto', () => {
     );
     expect(screen.getByRole('img', { name: 'Pátio' })).toHaveAttribute('sizes', '100vw');
   });
+
+  it('card da Home (Home.dc.html:22, MobileHome.dc.html:18): 4:3, legenda 12px no celular e 13px no desktop', () => {
+    render(
+      <ResourcePhoto variant="card" photo={{ src: null, alt: 'Gate E1', caption: 'Gate E1' }} />,
+    );
+    const slot = document.querySelector('[data-picture-slot]') as HTMLElement;
+    expect(slot.parentElement).toHaveClass('aspect-[4/3]', 'w-full');
+    expect(slot).toHaveClass(
+      'p-2.5',
+      'text-xs',
+      'md:p-3',
+      'md:text-[13px]',
+      'bg-photo-placeholder',
+    );
+  });
+
+  it('serviço no card da Home (`.svc`): ícone de 56px traço 1.2 em 4:3', () => {
+    render(
+      <ResourcePhoto
+        variant="card"
+        photo={{ src: null, alt: 'Catering', serviceIcon: 'CATERING' }}
+      />,
+    );
+    const frame = document.querySelector('[data-service-icon="CATERING"]') as HTMLElement;
+    expect(frame).toHaveClass('aspect-[4/3]', 'bg-tint', 'text-navy');
+    expect(frame.querySelector('svg')).toHaveAttribute('width', '56');
+    expect(frame.querySelector('svg')).toHaveAttribute('stroke-width', '1.2');
+  });
 });
