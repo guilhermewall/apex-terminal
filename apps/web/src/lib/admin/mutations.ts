@@ -144,16 +144,21 @@ export function readReservationTarget(data: FormData): ReservationTarget {
 }
 
 /**
- * Estado das actions do painel (`useActionState`). Sucesso que muda de painel (criar, remover,
- * confirmar) nem chega aqui: a action redireciona para o estado novo. `refresh`: a API recusou por
- * algo que mudou (409/422/404) e a página foi relida junto; `code`: o código do catálogo, para o
- * formulário trocar a mensagem genérica pela frase do protótipo.
+ * Estado das actions do painel (`useActionState`). As actions não redirecionam (Ruling R13): o
+ * sucesso que muda de painel (criar, remover, confirmar) volta com `href`, o estado novo (com o
+ * aviso efêmero `?note=`), e o cliente navega para ele com `router.replace`. `refresh`: a API
+ * recusou por algo que mudou (409/422/404) e a página foi relida junto; `code`: o código do
+ * catálogo, para o formulário trocar a mensagem genérica pela frase do protótipo. Numa falha,
+ * `href` e `feedbackKey` levam o painel a outra seleção e prendem o banner a ela (o slot que
+ * sumiu vira o novo slot no lugar dele; a janela sugerida enviada vira a seleção da URL).
  */
 export type AdminActionResult = {
   ok: boolean;
   banner?: DetailBanner;
   refresh?: boolean;
   code?: string;
+  href?: string;
+  feedbackKey?: string;
 };
 
 /** Detalhe do banner quando o mapa é relido depois de uma recusa (o do Detalhe fala da reserva). */

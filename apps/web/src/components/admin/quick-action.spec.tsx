@@ -8,6 +8,11 @@ import { S_CHECKIN } from '@/lib/admin/board.fixtures';
 type Action = (prev: AdminActionResult, data: FormData) => Promise<AdminActionResult>;
 const checkInAction = vi.fn<Action>();
 const completeAction = vi.fn<Action>();
+const replace = vi.fn();
+vi.mock('next/navigation', async (original) => ({
+  ...(await original<typeof import('next/navigation')>()),
+  useRouter: () => ({ replace }),
+}));
 vi.mock('@/app/(app)/admin/slots/actions', () => ({
   checkInAction: (prev: AdminActionResult, data: FormData) => checkInAction(prev, data),
   completeAction: (prev: AdminActionResult, data: FormData) => completeAction(prev, data),

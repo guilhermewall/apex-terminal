@@ -8,7 +8,13 @@ import { cx } from '@/components/ui/cx';
 import { validateProposal } from '@/lib/admin/board';
 import { boardHref } from '@/lib/admin/board-query';
 import { FREE_TIME_MESSAGE, proposalMessage } from '@/lib/admin/mutations';
-import { type NewPanelModel, type PanelVariant, selectionKey } from '@/lib/admin/panel';
+import {
+  type NewPanelModel,
+  PANEL_HEADING_ID,
+  type PanelVariant,
+  selectionKey,
+} from '@/lib/admin/panel';
+import { keepPanelFocus } from './panel/panel-focus';
 import { CONTROL, NewSlotField } from './panel/styles';
 import { bannerText, useAdminFeedback, usePanelAction } from './panel-feedback';
 
@@ -28,7 +34,7 @@ const ERROR_BOX =
  *   horário. Início e fim reescrevem a URL com o `history.replaceState` nativo, que o App Router
  *   acompanha sem buscar a página: a região com chave não remonta e o campo não perde o foco a
  *   cada tecla (`LiveProposal` relê a URL). Recurso e data fazem `router.replace`: a lista e o
- *   mapa são de outro recurso ou dia, e o foco volta ao campo depois (`PanelFocus`).
+ *   mapa são de outro recurso ou dia, e o foco volta ao campo depois (`keepPanelFocus`).
  * - A recusa da API (409 SLOT_OVERLAP, 422 no passado, rede) aparece na mesma caixa. Com o mapa
  *   relido, o conflito novo já cai na validação local, e a frase é a do protótipo.
  */
@@ -63,12 +69,23 @@ export function NewSlotForm({ model, variant }: { model: NewPanelModel; variant:
   const rewrite = (next: { start?: string; end?: string }) =>
     window.history.replaceState(null, '', href(next));
   /** Outro recurso ou dia: a página é relida (lista, mapa e painel do recurso novo). */
-  const navigate = (next: { date?: string; resourceId?: string }) =>
+  const navigate = (next: { date?: string; resourceId?: string }) => {
+    // O foco volta a este controle quando a página relida chegar (e não ao título do painel).
+    keepPanelFocus(
+      selectionKey({
+        kind: 'new',
+        resourceId: (next.resourceId ?? resourceId) || null,
+        start,
+        end,
+      }),
+    );
     router.replace(href(next), { scroll: false });
+  };
 
   const timeClass = cx(CONTROL[variant], local && 'border-error-border');
   return (
-    <form action={formAction} className="contents">
+    // O <form> tem o nome do título do painel, como no protótipo (AdminSlots.dc.html:128).
+    <form action={formAction} aria-labelledby={PANEL_HEADING_ID[variant]} className="contents">
       <NewSlotField id={id('r')} label="Recurso">
         <select
           id={id('r')}

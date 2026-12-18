@@ -17,6 +17,12 @@ export type LiveProposalProps = {
   fallback: BoardSelection | null;
   /** ISO do servidor: horário no passado fica vermelho, como no formulário. */
   now: string | null;
+  /**
+   * O início e o fim crus que a página leu da URL (`rawTimes`). Se a URL ao vivo traz outros, o
+   * formulário os reescreveu, e eles mandam (válidos ou não). Sem isto, qualquer horário na URL
+   * conta como editado.
+   */
+  rendered?: { start: string | null; end: string | null };
 };
 
 /**
@@ -32,6 +38,7 @@ export function LiveProposal({
   resourceId,
   fallback,
   now,
+  rendered,
 }: LiveProposalProps & { board: ProposalBoard; resourceId: string }) {
   const params = useSearchParams();
   const instant = now ? new Date(now) : undefined;
@@ -44,7 +51,14 @@ export function LiveProposal({
       board.resources.some(({ resource }) => resource.id === requested.resourceId))
       ? requested
       : null;
-  const selection = live ?? fallback;
+  // Horário editado no formulário (a URL ao vivo difere do que a página leu): a URL manda, e o
+  // inválido (fim antes do início) não desenha nada (AdminSlots.dc.html:290, `!badOrder`), em vez
+  // de voltar à seleção velha do servidor. Sem edição, a URL ruim cai na janela que o painel
+  // sugere, a mesma que o formulário mostra.
+  const edited =
+    (params.has('start') || params.has('end')) &&
+    (!rendered || params.get('start') !== rendered.start || params.get('end') !== rendered.end);
+  const selection = edited ? live : (live ?? fallback);
   const overlay = selection && proposalOverlay(board, selection, instant);
   if (!overlay || overlay.resourceId !== resourceId) return null;
   const { proposal, clash } = overlay;

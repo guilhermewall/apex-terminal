@@ -105,6 +105,26 @@ describe('DayNav (AdminSlots.dc.html:66-71)', () => {
     );
   });
 
+  it('horário inválido na URL ao vivo (fim antes do início): nada de novo slot velho', () => {
+    search = new URLSearchParams({
+      date: '2026-12-17',
+      resource: RES,
+      start: '19:00',
+      end: '18:00',
+    });
+    render(
+      <DayNav
+        date="2026-12-17"
+        selection={{ kind: 'new', resourceId: RES, start: '15:00', end: '16:00' }}
+        focusResourceId={RES}
+      />,
+    );
+    expect(screen.getByRole('link', { name: 'Próximo dia' })).toHaveAttribute(
+      'href',
+      `/admin/slots?date=2026-12-18&resource=${RES}`,
+    );
+  });
+
   it('com um slot selecionado, a URL manda (nada de novo slot)', () => {
     search = new URLSearchParams({ date: '2026-12-17', slot: SLOT });
     render(

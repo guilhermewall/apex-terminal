@@ -59,8 +59,19 @@ describe('createSlotAction: falhas', () => {
         title: 'O recurso já tem um slot que se sobrepõe a esta janela.',
         detail: MAP,
       },
+      // A janela enviada vira a seleção da URL: sem seleção, a sugestão relida mudaria de horário
+      // e o banner (preso a esta janela) sumiria.
+      href: `/admin/slots?date=${DAY}&resource=${H3}&start=15:00&end=17:00`,
+      feedbackKey: `new:${H3}:15:00-17:00`,
     });
     expect(revalidatePath).toHaveBeenCalledWith('/admin/slots');
+  });
+
+  it('rede: banner sem releitura e sem navegar', async () => {
+    fail(0, 'NETWORK_ERROR', 'x');
+    const result = await createSlotAction(INITIAL, form(fields));
+    expect(result).toMatchObject({ ok: false, refresh: false });
+    expect(result).not.toHaveProperty('href');
   });
 });
 
@@ -77,6 +88,18 @@ describe('removeSlotAction: falhas (tweak removerFalha, AdminSlots.dc.html:164)'
       banner: { tone: 'error', title: 'Este slot tem reservas ativas e não pode ser removido.' },
     });
     expect(revalidatePath).toHaveBeenCalledWith('/admin/slots');
+  });
+
+  it('404 SLOT_NOT_FOUND (removido por outra pessoa): o painel de novo slot com o banner', async () => {
+    fail(404, 'SLOT_NOT_FOUND', 'Slot não encontrado.');
+    expect(await removeSlotAction(INITIAL, form(fields))).toEqual({
+      ok: false,
+      code: 'SLOT_NOT_FOUND',
+      refresh: true,
+      banner: { tone: 'error', title: 'Slot não encontrado.', detail: MAP },
+      href: `/admin/slots?date=${DAY}&resource=${H3}&start=14:00&end=16:00`,
+      feedbackKey: `new:${H3}:14:00-16:00`,
+    });
   });
 
   it('rede: o mesmo banner com o texto de rede, sem reler', async () => {

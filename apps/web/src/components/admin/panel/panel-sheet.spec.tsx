@@ -6,6 +6,7 @@ import { board, H3 } from '@/lib/admin/board.fixtures';
 import type { PanelModel } from '@/lib/admin/panel';
 import { Panel } from './panel';
 import { PanelSheet } from './panel-sheet';
+import { clearPanelMutation, markPanelMutation } from './panel-focus';
 
 const push = vi.fn();
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push, replace: vi.fn() }) }));
@@ -67,15 +68,17 @@ const NEW: PanelModel = {
 };
 
 const CLOSE_HREF = '/admin/slots?date=2026-12-17&resource=a';
+const STATE_HREF = '/admin/slots?date=2026-12-17&resource=a&start=17:00&end=16:00';
 
 const renderSheet = (model: PanelModel, open = true) =>
   render(
-    <PanelSheet open={open} closeHref={CLOSE_HREF}>
+    <PanelSheet open={open} closeHref={CLOSE_HREF} stateHref={STATE_HREF}>
       <Panel model={model} variant="sheet" />
     </PanelSheet>,
   );
 
 beforeEach(() => {
+  clearPanelMutation();
   push.mockReset();
   viewport(true);
 });
@@ -158,5 +161,18 @@ describe('PanelSheet (celular)', () => {
     expect(note).toHaveAttribute('id', 'sheet-panel-notice');
     expect(note).toHaveClass('rounded-input-mobile');
     expect(note).toHaveFocus();
+  });
+
+  it('erro do formulário ao abrir, sem mutação (ex.: trocou o recurso): o foco não pula para ele', () => {
+    renderSheet({ ...NEW, start: '17:00', end: '16:00' });
+    expect(document.getElementById('sheet-ns-err')).toBeInTheDocument();
+    expect(document.getElementById('sheet-ns-err')).not.toHaveFocus();
+    expect(screen.getByRole('dialog')).toContainElement(document.activeElement as HTMLElement);
+  });
+
+  it('logo depois de uma mutação: a folha abre com o foco no erro do formulário', () => {
+    markPanelMutation();
+    renderSheet({ ...NEW, start: '17:00', end: '16:00' });
+    expect(document.getElementById('sheet-ns-err')).toHaveFocus();
   });
 });

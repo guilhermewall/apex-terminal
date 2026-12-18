@@ -4,6 +4,7 @@ import * as RadixDialog from '@radix-ui/react-dialog';
 import { useRouter } from 'next/navigation';
 import { type ReactNode, useState, useSyncExternalStore } from 'react';
 import { cx } from '@/components/ui/cx';
+import { takeSheetMutation } from './panel-focus';
 import { feedbackId, noticeId } from './styles';
 
 /** Abaixo do `md` do Tailwind (48rem): o celular, onde o painel vira folha. */
@@ -31,15 +32,19 @@ function useIsMobile(): boolean {
  * estado. A folha some na hora; a página nova chega em seguida.
  * No desktop nunca abre: lá o mesmo painel está no card ao lado do mapa.
  * Depois de uma mutação a folha remonta com o resultado: o foco abre nele (erro ou aviso de
- * sucesso), e não no primeiro controle, para o leitor de tela dizer o que aconteceu.
+ * sucesso), e não no primeiro controle, para o leitor de tela dizer o que aconteceu. O erro do
+ * formulário de novo slot só conta como resultado logo depois da mutação (`takeSheetMutation`).
  */
 export function PanelSheet({
   open,
   closeHref,
+  stateHref,
   children,
 }: {
   open: boolean;
   closeHref: string;
+  /** O endereço do estado desenhado: a folha sabe se abriu com o resultado de uma mutação. */
+  stateHref: string;
   children: ReactNode;
 }) {
   const router = useRouter();
@@ -61,10 +66,13 @@ export function PanelSheet({
           <RadixDialog.Content
             aria-describedby={undefined}
             onOpenAutoFocus={(event) => {
+              // O erro do formulário só depois de uma mutação: fora disso ele é a validação ao
+              // digitar (ex.: trocou o recurso) e o foco fica no primeiro controle.
+              const mutation = takeSheetMutation(stateHref);
               const result =
                 document.getElementById(feedbackId('sheet')) ??
                 document.getElementById(noticeId('sheet')) ??
-                document.getElementById('sheet-ns-err');
+                (mutation ? document.getElementById('sheet-ns-err') : null);
               if (!result) return;
               event.preventDefault();
               result.focus({ preventScroll: true });

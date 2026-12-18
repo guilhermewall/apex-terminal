@@ -2,7 +2,6 @@
 
 import { slotSummary } from '@apex/contracts';
 import { revalidatePath, revalidateTag } from 'next/cache';
-import { redirect, RedirectType } from 'next/navigation';
 import { z } from 'zod';
 import { ADMIN_SLOTS_PATH, boardHref, noteHref } from '@/lib/admin/board-query';
 import {
@@ -13,6 +12,7 @@ import {
   readSlotTarget,
   REMOVE_BLOCKED,
 } from '@/lib/admin/mutations';
+import { selectionKey } from '@/lib/admin/panel';
 import {
   apiMutation,
   type MutationOutcome,
@@ -28,12 +28,19 @@ import {
  * API (403 vira banner). Os campos chegam de inputs escondidos e são conferidos antes da chamada.
  *
  * Depois do sucesso:
- * - criar, remover e confirmar trocam o painel: `redirect` (replace) para o estado novo, que a
- *   página lê da URL. Remover e confirmar levam o aviso efêmero (`?note=`), que o painel mostra
- *   e `NoteCleanup` tira da barra de endereço;
+ * - criar, remover e confirmar trocam o painel: devolvem `href`, o estado novo, e o cliente navega
+ *   para ele (`router.replace`). Remover e confirmar levam o aviso efêmero (`?note=`), que o painel
+ *   mostra e `NoteCleanup` tira da barra de endereço;
  * - check-in e concluir ficam no mesmo slot: a revalidação já devolve a página nova.
  * Todas revalidam a tag `slots` (página pública) e `/admin/slots`; as de reserva também
  * `/reservations` e `/reservations/{id}`.
+ *
+ * Sem `redirect()` no sucesso (Ruling R13): redirect + revalidação na mesma action travava a
+ * transição no build de produção (a promessa da action rejeita com o redirect, o RedirectBoundary
+ * busca a página de novo, porque a revalidação impede o Next de semear o cache com a resposta, e
+ * essa segunda transição, presa à da action, não terminava). A navegação do cliente é o caminho que
+ * o contorno da região com chave já cobre. O 401 continua com `redirect` para o login (no núcleo):
+ * ali nada é revalidado, o Next semeia o cache com a resposta e não há segunda busca.
  */
 
 function revalidateBoard() {
@@ -73,14 +80,24 @@ export async function createSlotAction(
       refreshDetail: MAP_REFRESHED,
     },
   );
-  if (!outcome.ok) return failed(outcome);
-  redirect(boardHref(input.date, { kind: 'slot', slotId: outcome.data.id }), RedirectType.replace);
+  if (!outcome.ok) {
+    if (!outcome.refresh) return failed(outcome);
+    // Relida, a janela sugerida (sem seleção) pode mudar: a enviada vira a seleção da URL.
+    return {
+      ...failed(outcome),
+      href: boardHref(input.date, input.selection),
+      feedbackKey: selectionKey(input.selection),
+    };
+  }
+  return { ok: true, href: boardHref(input.date, { kind: 'slot', slotId: outcome.data.id }) };
 }
 
 /**
  * "Remover slot": `DELETE /slots/:id` (204). O painel volta ao novo slot com o mesmo recurso,
  * início e fim, e a nota verde (AdminSlots.dc.html:328). Slot com reservas ativas (409
- * SLOT_HAS_RESERVATIONS) mostra o banner literal do tweak `removerFalha` (:164).
+ * SLOT_HAS_RESERVATIONS) mostra o banner literal do tweak `removerFalha` (:164). Slot que já
+ * sumiu (404 SLOT_NOT_FOUND) leva ao mesmo novo slot, com o banner preso a ele: a seleção do slot
+ * removido não existe mais na página relida.
  */
 export async function removeSlotAction(
   _prev: AdminActionResult,
@@ -89,6 +106,7 @@ export async function removeSlotAction(
   const target = readSlotTarget(formData);
   if (!target.ok) return invalid(target.message);
   const { date, slotId, resourceId, start, end } = target;
+  const replacement = { kind: 'new' as const, resourceId, start, end };
   const outcome = await apiMutation(
     { path: `/slots/${slotId}`, method: 'DELETE', schema: z.undefined() },
     {
@@ -98,13 +116,19 @@ export async function removeSlotAction(
     },
   );
   if (!outcome.ok) {
-    if (outcome.code !== 'SLOT_HAS_RESERVATIONS') return failed(outcome);
-    return { ...failed(outcome), banner: { tone: 'error', title: REMOVE_BLOCKED } };
+    if (outcome.code === 'SLOT_HAS_RESERVATIONS') {
+      return { ...failed(outcome), banner: { tone: 'error', title: REMOVE_BLOCKED } };
+    }
+    if (outcome.code === 'SLOT_NOT_FOUND') {
+      return {
+        ...failed(outcome),
+        href: boardHref(date, replacement),
+        feedbackKey: selectionKey(replacement),
+      };
+    }
+    return failed(outcome);
   }
-  redirect(
-    noteHref(boardHref(date, { kind: 'new', resourceId, start, end }), { kind: 'removed' }),
-    RedirectType.replace,
-  );
+  return { ok: true, href: noteHref(boardHref(date, replacement), { kind: 'removed' }) };
 }
 
 /** Uma transição de reserva a partir do painel, no slot `slotId` do dia `date`. */
@@ -137,10 +161,10 @@ export async function confirmRequestAction(
     RESERVATION_TRANSITION.confirm,
   );
   if (!outcome?.ok || !back) return result;
-  redirect(
-    noteHref(back, { kind: 'confirmed', rejected: outcome.data.rejectedCount }),
-    RedirectType.replace,
-  );
+  return {
+    ok: true,
+    href: noteHref(back, { kind: 'confirmed', rejected: outcome.data.rejectedCount }),
+  };
 }
 
 /** "Fazer check-in" (confirmada → check-in feito). */

@@ -159,3 +159,22 @@ export function noteHref(href: string, note: BoardNote): string {
   if (note.kind === 'confirmed') query.set('rejected', String(note.rejected));
   return `${href}&${query.toString()}`;
 }
+
+/**
+ * Dois endereços do admin são o mesmo estado? Mesmo caminho e os mesmos parâmetros, em qualquer
+ * ordem e com ou sem ":" codificado. Serve para o cliente saber se a action pede outra página
+ * (`href`) e se a página que chegou é a que a mutação esperava.
+ */
+export function sameBoardHref(a: string, b: string): boolean {
+  const normalize = (href: string) => {
+    const url = new URL(href, 'http://apex.local');
+    const entries = [...url.searchParams.entries()].map(([k, v]) => `${k}=${v}`).sort();
+    return `${url.pathname}?${entries.join('&')}`;
+  };
+  return normalize(a) === normalize(b);
+}
+
+/** O início e o fim crus da URL (como chegaram, válidos ou não): o que a página desenhou. */
+export function rawTimes(params: RawSearchParams): { start: string | null; end: string | null } {
+  return { start: first(params.start) ?? null, end: first(params.end) ?? null };
+}

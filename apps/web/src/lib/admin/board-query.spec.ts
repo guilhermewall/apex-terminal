@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import {
   boardHref,
   noteHref,
+  rawTimes,
+  sameBoardHref,
   parseBoardNote,
   parseBoardQuery,
   reconcileSelection,
@@ -247,5 +249,30 @@ describe('noteHref', () => {
       `${href}&note=confirmed&rejected=2`,
     );
     expect(noteHref(href, { kind: 'removed' })).toBe(`${href}&note=removed`);
+  });
+});
+
+describe('sameBoardHref', () => {
+  it('mesmo estado com outra ordem ou ":" codificado: igual', () => {
+    expect(
+      sameBoardHref(
+        '/admin/slots?date=2026-12-17&resource=r&start=15:00&end=16:00',
+        '/admin/slots?start=15%3A00&end=16%3A00&date=2026-12-17&resource=r',
+      ),
+    ).toBe(true);
+  });
+
+  it('com e sem o aviso, ou outro slot: diferente', () => {
+    const href = boardHref('2026-12-17', { kind: 'slot', slotId: SLOT });
+    expect(sameBoardHref(href, noteHref(href, { kind: 'removed' }))).toBe(false);
+    expect(sameBoardHref(href, '/admin/slots?date=2026-12-17&slot=x')).toBe(false);
+  });
+});
+
+describe('rawTimes', () => {
+  it('o início e o fim como vieram, inclusive inválidos; ausentes viram null', () => {
+    expect(rawTimes({ start: '17:00', end: '15:00' })).toEqual({ start: '17:00', end: '15:00' });
+    expect(rawTimes({ start: ['09:00', 'x'] })).toEqual({ start: '09:00', end: null });
+    expect(rawTimes({})).toEqual({ start: null, end: null });
   });
 });

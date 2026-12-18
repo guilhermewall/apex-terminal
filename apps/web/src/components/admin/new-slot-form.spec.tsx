@@ -17,6 +17,12 @@ vi.mock('next/navigation', () => ({
   unstable_rethrow: () => {},
 }));
 
+const keepPanelFocus = vi.fn();
+vi.mock('./panel/panel-focus', async (original) => ({
+  ...(await original<typeof import('./panel/panel-focus')>()),
+  keepPanelFocus: (key: string) => keepPanelFocus(key),
+}));
+
 import { NewSlotForm } from './new-slot-form';
 import { AdminFeedbackProvider } from './panel-feedback';
 
@@ -98,6 +104,8 @@ describe('NewSlotForm (AdminSlots.dc.html:127-143; MobileAdminSlots.dc.html:80-9
   it('trocar o recurso relê a página (lista e mapa do recurso novo), com o mesmo horário', () => {
     renderForm();
     fireEvent.change(screen.getByLabelText('Recurso'), { target: { value: AURORA } });
+    // O foco volta ao select quando a página do recurso novo chegar (não ao título).
+    expect(keepPanelFocus).toHaveBeenCalledWith(`new:${AURORA}:16:00-17:00`);
     expect(replace).toHaveBeenCalledWith(
       `/admin/slots?date=${DAY}&resource=${AURORA}&start=16:00&end=17:00`,
       { scroll: false },
@@ -192,6 +200,57 @@ describe('NewSlotForm (AdminSlots.dc.html:127-143; MobileAdminSlots.dc.html:80-9
     // Editar o horário tira o erro antigo.
     fireEvent.change(field('Fim'), { target: { value: '18:00' } });
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('o <form> tem o nome do título do painel (AdminSlots.dc.html:128)', () => {
+    const { container } = renderForm();
+    expect(container.querySelector('form')).toHaveAttribute('aria-labelledby', 'panel-heading');
+    renderForm('sheet');
+    expect(document.querySelectorAll('form')[1]).toHaveAttribute(
+      'aria-labelledby',
+      'sheet-heading',
+    );
+  });
+
+  it('sucesso: abre o slot criado com replace, sem rolar', async () => {
+    createSlotAction.mockResolvedValue({ ok: true, href: `/admin/slots?date=${DAY}&slot=novo` });
+    renderForm();
+    await userEvent.setup().click(submit());
+    await waitFor(() =>
+      expect(replace).toHaveBeenCalledWith(`/admin/slots?date=${DAY}&slot=novo`, {
+        scroll: false,
+      }),
+    );
+  });
+
+  it('sem seleção (janela sugerida) e 409: vai para a janela enviada, e o banner fica nela', async () => {
+    const window = `/admin/slots?date=${DAY}&resource=${H3}&start=16:00&end=17:00`;
+    const key = selectionKey({ kind: 'new', resourceId: H3, start: '16:00', end: '17:00' });
+    createSlotAction.mockResolvedValue({
+      ok: false,
+      refresh: true,
+      code: 'SLOT_OVERLAP',
+      banner: {
+        tone: 'error',
+        title: 'Conflito na API.',
+        detail: 'O mapa já mostra a situação atual.',
+      },
+      href: window,
+      feedbackKey: key,
+    });
+    const view = render(
+      <AdminFeedbackProvider selectionKey="none">
+        <NewSlotForm model={model()} variant="aside" />
+      </AdminFeedbackProvider>,
+    );
+    await userEvent.setup().click(submit());
+    await waitFor(() => expect(replace).toHaveBeenCalledWith(window, { scroll: false }));
+    view.rerender(
+      <AdminFeedbackProvider selectionKey={key}>
+        <NewSlotForm model={model()} variant="aside" key="landed" />
+      </AdminFeedbackProvider>,
+    );
+    expect(await screen.findByRole('alert')).toHaveTextContent('Conflito na API.');
   });
 
   it('no celular: ids da folha, erro sem ícone, botão de 54px', () => {

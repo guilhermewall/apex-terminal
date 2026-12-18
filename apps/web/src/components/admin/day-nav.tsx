@@ -16,6 +16,7 @@ import { addDays } from '@/lib/reservations/list-query';
  * o slot selecionado (ele é de outro dia) e mantém o novo slot e o recurso em foco (`dayHref`).
  * Limpar o campo volta para hoje. O horário do novo slot vem da URL atual: o formulário o reescreve
  * sem recarregar a página (`history.replaceState`), e a seleção que o servidor mandou fica velha.
+ * Horário inválido na URL (fim antes do início) não segue: o outro dia abre sem novo slot.
  */
 export function DayNav({
   date,
@@ -27,9 +28,11 @@ export function DayNav({
   focusResourceId: string | null;
 }) {
   const router = useRouter();
-  const live = parseBoardQuery(Object.fromEntries(useSearchParams().entries()), new Date());
-  const current =
-    selection.kind !== 'slot' && live.selection.kind === 'new' ? live.selection : selection;
+  const params = useSearchParams();
+  const live = parseBoardQuery(Object.fromEntries(params.entries()), new Date());
+  // Com início ou fim na URL, ela manda (inclusive o horário inválido, que não segue como slot).
+  const urlHasTimes = params.has('start') || params.has('end');
+  const current = selection.kind !== 'slot' && urlHasTimes ? live.selection : selection;
   return (
     <DateNav
       id="sd"

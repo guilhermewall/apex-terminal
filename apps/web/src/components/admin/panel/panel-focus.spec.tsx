@@ -26,7 +26,7 @@ function viewport(desktop: boolean) {
 function region(
   PanelFocus: Awaited<ReturnType<typeof load>>,
   key: string,
-  extra?: { feedback?: boolean; field?: boolean },
+  extra?: { feedback?: boolean; field?: boolean; href?: string },
 ) {
   return (
     <div>
@@ -45,6 +45,7 @@ function region(
       <button type="button">Fora do painel</button>
       <PanelFocus
         selectionKey={key}
+        stateHref={extra?.href ?? `/admin/slots?k=${key}`}
         targetId="panel-heading"
         containerId="panel-box"
         feedbackIds={['panel-feedback']}
@@ -143,13 +144,48 @@ describe('PanelFocus', () => {
     expect(document.body).toHaveFocus();
   });
 
-  it('o foco estava num controle do painel (Recurso): volta para ele na remontagem', async () => {
+  it('um controle do painel navegou (Recurso, keepPanelFocus): o foco volta para ele', async () => {
+    const { PanelFocus, keepPanelFocus } = await loadModule();
+    const first = render(region(PanelFocus, 'new:a:10:00-11:00', { field: true }));
+    document.getElementById('panel-field')!.focus();
+    keepPanelFocus('new:b:10:00-11:00');
+    first.unmount();
+    render(region(PanelFocus, 'new:b:10:00-11:00', { field: true }));
+    expect(document.getElementById('panel-field')).toHaveFocus();
+  });
+
+  it('seleção nova no mapa com o foco ainda no painel (Safari não foca o botão): o título', async () => {
     const PanelFocus = await load();
     const first = render(region(PanelFocus, 'new:a:10:00-11:00', { field: true }));
     document.getElementById('panel-field')!.focus();
     first.unmount();
     render(region(PanelFocus, 'new:b:10:00-11:00', { field: true }));
-    expect(document.getElementById('panel-field')).toHaveFocus();
+    expect(heading()).toHaveFocus();
+  });
+
+  it('mutação que navega: a resposta da action (outro endereço) não consome; o destino mostra o resultado', async () => {
+    const { PanelFocus, markPanelMutation, expectPanelAt } = await loadModule();
+    render(region(PanelFocus, 'slot:a', { href: '/admin/slots?date=d&slot=a' })).unmount();
+    markPanelMutation();
+    expectPanelAt('/admin/slots?date=d&slot=a&note=confirmed&rejected=1');
+    render(region(PanelFocus, 'slot:a', { href: '/admin/slots?date=d&slot=a' })).unmount();
+    render(
+      region(PanelFocus, 'slot:a', {
+        feedback: true,
+        href: '/admin/slots?date=d&slot=a&note=confirmed&rejected=1',
+      }),
+    );
+    expect(document.getElementById('panel-feedback')).toHaveFocus();
+  });
+
+  it('a navegação terminou sem chegar ao destino: a mutação não vale para depois', async () => {
+    const { PanelFocus, markPanelMutation, expectPanelAt, endPanelNavigation } = await loadModule();
+    render(region(PanelFocus, 'slot:a')).unmount();
+    markPanelMutation();
+    expectPanelAt('/admin/slots?date=d&slot=b');
+    endPanelNavigation();
+    render(region(PanelFocus, 'slot:a', { feedback: true }));
+    expect(document.body).toHaveFocus();
   });
 
   it('o foco estava num controle do painel que sumiu: o título', async () => {

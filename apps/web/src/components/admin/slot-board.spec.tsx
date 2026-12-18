@@ -132,6 +132,21 @@ describe('SlotBoard (AdminSlots.dc.html:76-107)', () => {
     expect(screen.getByRole('img', { name: 'Novo slot proposto, 16:00 às 17:00' })).toBeVisible();
   });
 
+  it('fim antes do início na URL ao vivo: nenhuma proposta (AdminSlots.dc.html:290)', () => {
+    search = url('17:00', '16:00');
+    render(
+      <SlotBoard
+        view={buildBoardView(board, { kind: 'new', resourceId: H3, start: '16:00', end: '17:00' })}
+        proposal={{
+          fallback: { kind: 'new', resourceId: H3, start: '16:00', end: '17:00' },
+          now: null,
+          rendered: { start: '16:00', end: '17:00' },
+        }}
+      />,
+    );
+    expect(screen.queryByRole('img', { name: /Novo slot proposto/ })).toBeNull();
+  });
+
   it('com um slot selecionado: nenhuma proposta', () => {
     search = new URLSearchParams({ date: DAY, slot: S_H3_FREE });
     render(

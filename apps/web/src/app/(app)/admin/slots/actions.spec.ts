@@ -83,9 +83,12 @@ describe('createSlotAction', () => {
       startsAt: at('22:00'),
       endsAt: '2026-12-18T02:59:00.000Z',
     });
+    // Sem redirect (R13): o cliente navega para `href` (contorno da região com chave).
     expect(await run(() => createSlotAction(INITIAL, form(fields)))).toEqual({
-      redirectedTo: `/admin/slots?date=${DAY}&slot=d0000000-0000-4000-8000-000000000001`,
-      type: 'replace',
+      result: {
+        ok: true,
+        href: `/admin/slots?date=${DAY}&slot=d0000000-0000-4000-8000-000000000001`,
+      },
     });
     const [path, options] = apiFetchMock.mock.calls[0]!;
     expect(path).toBe('/slots');
@@ -126,8 +129,10 @@ describe('removeSlotAction', () => {
   it('DELETE /slots/:id; volta ao novo slot com o mesmo recurso e horário e a nota', async () => {
     apiFetchMock.mockResolvedValue(undefined);
     expect(await run(() => removeSlotAction(INITIAL, form(fields)))).toEqual({
-      redirectedTo: `/admin/slots?date=${DAY}&resource=${H3}&start=14:00&end=16:00&note=removed`,
-      type: 'replace',
+      result: {
+        ok: true,
+        href: `/admin/slots?date=${DAY}&resource=${H3}&start=14:00&end=16:00&note=removed`,
+      },
     });
     const [path, options] = apiFetchMock.mock.calls[0]!;
     expect(path).toBe(`/slots/${S_H3_FREE}`);
@@ -150,8 +155,10 @@ describe('confirmRequestAction', () => {
   it('PATCH /confirm; o painel vira a reserva com o aviso e o nº de recusados da API', async () => {
     apiFetchMock.mockResolvedValue({ code: 'APX-5K1M', rejectedCount: 2 });
     expect(await run(() => confirmRequestAction(INITIAL, form(fields)))).toEqual({
-      redirectedTo: `/admin/slots?date=${DAY}&slot=${S_H3_FREE}&note=confirmed&rejected=2`,
-      type: 'replace',
+      result: {
+        ok: true,
+        href: `/admin/slots?date=${DAY}&slot=${S_H3_FREE}&note=confirmed&rejected=2`,
+      },
     });
     expect(apiFetchMock.mock.calls[0]![0]).toBe(`/reservations/${RESV}/confirm`);
     expect(apiFetchMock.mock.calls[0]![1]).toMatchObject({ method: 'PATCH', cache: 'no-store' });

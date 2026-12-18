@@ -19,10 +19,12 @@ import { loadSlotBoard } from '@/lib/admin/board-data';
 import {
   ADMIN_SLOTS_PATH,
   boardHref,
+  noteHref,
   parseBoardNote,
   parseBoardQuery,
   type BoardSelection,
   type RawSearchParams,
+  rawTimes,
   reconcileSelection,
 } from '@/lib/admin/board-query';
 import {
@@ -63,8 +65,10 @@ export const metadata: Metadata = { title: 'Slots' };
  *
  * Mutações (Tarefa 8): os botões do painel chamam as Server Actions (actions.ts). O erro de uma
  * delas fica em `AdminFeedbackProvider`, fora da região com chave (que remonta com a releitura);
- * o sucesso que troca de painel chega pela URL (`?note=`, `parseBoardNote`), é desenhado aqui no
- * servidor e sai da barra de endereço logo depois (`NoteCleanup`). Depois de uma mutação o foco
+ * o sucesso que troca de painel volta com o endereço novo, o provedor navega para ele
+ * (`router.replace`, sem redirect na action: Ruling R13), e o aviso chega pela URL (`?note=`,
+ * `parseBoardNote`), é desenhado aqui no servidor e sai da barra de endereço logo depois
+ * (`NoteCleanup`). Depois de uma mutação o foco
  * vai para o resultado (erro ou aviso) ou para o título do painel.
  */
 export default async function AdminSlotsPage({
@@ -112,7 +116,13 @@ export default async function AdminSlotsPage({
     },
   );
   if (panelResult.kind === 'unauthenticated') redirect(loginRedirect(requested, true));
-  const panel = panelWithNotice(panelResult, parseBoardNote(params, selection), result.board);
+  const note = parseBoardNote(params, selection);
+  const panel = panelWithNotice(panelResult, note, result.board);
+  // O endereço do estado desenhado, com o aviso: o foco sabe se esta é a página que a mutação
+  // pediu (`href` da action) ou a resposta intermediária da própria action.
+  const stateHref = note
+    ? noteHref(boardHref(query.date, selection), note)
+    : boardHref(query.date, selection, query.focusResourceId);
   const user = shellUser ?? { name: session.name ?? 'Sua conta', role: session.role };
   // Um limite de Suspense novo a cada resposta (não só a cada URL): um refresh da mesma URL também
   // travava a transição quando reaproveitava o limite.
@@ -127,6 +137,7 @@ export default async function AdminSlotsPage({
           ? { kind: 'new', resourceId: panel.resourceId, start: panel.start, end: panel.end }
           : null,
     now: now.toISOString(),
+    rendered: rawTimes(params),
   };
 
   return (
@@ -189,14 +200,20 @@ export default async function AdminSlotsPage({
         {/* Celular, dados (MobileAdminSlots.dc.html:44-78) */}
         <div className="flex flex-1 flex-col md:hidden">
           <Suspense key={regionKey} fallback={<MobileRegionSkeleton />}>
-            <MobileData view={view} panel={panel} selection={selection} />
+            <MobileData view={view} panel={panel} selection={selection} stateHref={stateHref} />
           </Suspense>
         </div>
 
         {/* Desktop, dados (AdminSlots.dc.html:74-206) */}
         <div className="-mt-[72px] box-border hidden max-w-[1240px] flex-wrap items-start gap-6 px-12 pb-10 md:flex">
           <Suspense key={regionKey} fallback={<BoardRegionSkeleton />}>
-            <DesktopData view={view} panel={panel} selection={selection} proposal={proposal} />
+            <DesktopData
+              view={view}
+              panel={panel}
+              selection={selection}
+              stateHref={stateHref}
+              proposal={proposal}
+            />
           </Suspense>
         </div>
       </div>
@@ -212,6 +229,7 @@ async function DesktopData({
   view,
   panel,
   selection,
+  stateHref,
   proposal,
 }: RegionProps & { proposal: LiveProposalProps }) {
   return (
@@ -230,6 +248,7 @@ async function DesktopData({
         <Panel model={panel} variant="aside" />
         <PanelFocus
           selectionKey={selectionKey(selection)}
+          stateHref={stateHref}
           targetId={PANEL_HEADING_ID.aside}
           containerId={PANEL_CONTAINER_ID}
           feedbackIds={[feedbackId('aside'), noticeId('aside'), 'aside-ns-err']}
@@ -239,7 +258,12 @@ async function DesktopData({
   );
 }
 
-type RegionProps = { view: BoardView; panel: PanelModel; selection: BoardSelection };
+type RegionProps = {
+  view: BoardView;
+  panel: PanelModel;
+  selection: BoardSelection;
+  stateHref: string;
+};
 
 /** O <aside> do painel: `PanelFocus` sabe se o foco estava dentro dele antes de remontar. */
 const PANEL_CONTAINER_ID = 'selection-panel';
@@ -249,12 +273,13 @@ const PANEL_CONTAINER_ID = 'selection-panel';
  * (MobileAdminSlots.dc.html:44-78). A folha do slot ou do novo slot abre por cima quando há
  * seleção (:80-161); fechar volta ao dia, com o mesmo recurso em foco.
  */
-async function MobileData({ view, panel, selection }: RegionProps) {
+async function MobileData({ view, panel, selection, stateHref }: RegionProps) {
   return (
     <>
       <PanelSheet
         open={selection.kind !== 'none'}
         closeHref={boardHref(view.date, { kind: 'none' }, view.focus?.resourceId ?? null)}
+        stateHref={stateHref}
       >
         <Panel model={panel} variant="sheet" />
       </PanelSheet>

@@ -7,6 +7,11 @@ import { board, S_PENDING } from '@/lib/admin/board.fixtures';
 
 const confirmRequestAction =
   vi.fn<(prev: AdminActionResult, data: FormData) => Promise<AdminActionResult>>();
+const replace = vi.fn();
+vi.mock('next/navigation', async (original) => ({
+  ...(await original<typeof import('next/navigation')>()),
+  useRouter: () => ({ replace }),
+}));
 vi.mock('@/app/(app)/admin/slots/actions', () => ({
   confirmRequestAction: (prev: AdminActionResult, data: FormData) =>
     confirmRequestAction(prev, data),
@@ -46,7 +51,8 @@ beforeEach(() => {
 
 describe('ConfirmRequestButton (AdminSlots.dc.html:179; Mobile :135)', () => {
   it('"Confirmar" com o nome acessível do pedido; manda reserva, slot e dia', async () => {
-    confirmRequestAction.mockResolvedValue({ ok: true });
+    const href = `/admin/slots?date=2026-12-17&slot=${S_PENDING}&note=confirmed&rejected=1`;
+    confirmRequestAction.mockResolvedValue({ ok: true, href });
     renderList();
     const button = screen.getByRole('button', {
       name: 'Confirmar pedido de Otávio Mendes, APX-5K1M',
@@ -59,6 +65,8 @@ describe('ConfirmRequestButton (AdminSlots.dc.html:179; Mobile :135)', () => {
       slotId: S_PENDING,
       reservationId: RESV_A,
     });
+    // O painel vira a reserva com o aviso: navegação no cliente, não redirect (R13).
+    await waitFor(() => expect(replace).toHaveBeenCalledWith(href, { scroll: false }));
   });
 
   it('pedido já resolvido por outra pessoa (409): banner do mapeamento no painel', async () => {

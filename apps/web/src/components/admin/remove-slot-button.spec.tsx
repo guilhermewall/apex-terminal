@@ -7,6 +7,11 @@ import { board, H3, S_H3_FREE } from '@/lib/admin/board.fixtures';
 
 const removeSlotAction =
   vi.fn<(prev: AdminActionResult, data: FormData) => Promise<AdminActionResult>>();
+const replace = vi.fn();
+vi.mock('next/navigation', async (original) => ({
+  ...(await original<typeof import('next/navigation')>()),
+  useRouter: () => ({ replace }),
+}));
 vi.mock('@/app/(app)/admin/slots/actions', () => ({
   removeSlotAction: (prev: AdminActionResult, data: FormData) => removeSlotAction(prev, data),
 }));
@@ -32,7 +37,8 @@ beforeEach(() => {
 
 describe('RemoveSlotButton (AdminSlots.dc.html:167; Mobile :123)', () => {
   it('"Remover slot" de perigo, com o slot, o dia, o recurso e o horário escondidos', async () => {
-    removeSlotAction.mockResolvedValue({ ok: true });
+    const href = `/admin/slots?date=2026-12-17&resource=${H3}&start=14:00&end=16:00&note=removed`;
+    removeSlotAction.mockResolvedValue({ ok: true, href });
     renderButton();
     const button = screen.getByRole('button', { name: 'Remover slot' });
     expect(button.className).toContain('text-error');
@@ -47,6 +53,7 @@ describe('RemoveSlotButton (AdminSlots.dc.html:167; Mobile :123)', () => {
       start: '14:00',
       end: '16:00',
     });
+    await waitFor(() => expect(replace).toHaveBeenCalledWith(href, { scroll: false }));
   });
 
   it('409 com reservas ativas: o banner literal do protótipo no painel', async () => {
